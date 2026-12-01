@@ -6,6 +6,7 @@ import AdminOverviewPage from './pages/admin/AdminOverviewPage';
 import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminRequestsPage from './pages/admin/AdminRequestsPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
 import UserHistoryPage from './pages/user/UserHistoryPage';
 import UserProductsPage from './pages/user/UserProductsPage';
 import UserRequestsPage from './pages/user/UserRequestsPage';
@@ -136,10 +137,7 @@ export default function App() {
             path="/admin/users"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AdminPlaceholderPage
-                  title="จัดการพนักงาน"
-                  description="หน้าจัดการบัญชีผู้ใช้งานและสิทธิ์พร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
-                />
+                <AdminUsersPage />
               </ProtectedRoute>
             }
           />
