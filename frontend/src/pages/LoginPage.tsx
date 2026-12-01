@@ -1,5 +1,7 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import siamItLogo from '../assets/siamit-logo.png';
+import { useAuth } from '../context/AuthContext';
 import { loginUser } from '../services/authService';
 import './LoginPage.css';
 
@@ -68,13 +70,20 @@ function UserIcon() {
 }
 
 export default function LoginPage() {
+  const { user, setSession } = useAuth();
+  const navigate = useNavigate();
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    navigate(user.role === 'admin' ? '/admin' : '/user/products', { replace: true });
+  }, [user, navigate]);
 
   const validate = (): boolean => {
     const errors: FieldErrors = {};
@@ -91,7 +100,6 @@ export default function LoginPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
-    setFormSuccess(null);
 
     if (!validate()) {
       return;
@@ -99,16 +107,15 @@ export default function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const result = await loginUser({
+      const session = await loginUser({
         username: username.trim(),
         password,
       });
 
-      if (result.accessToken) {
-        localStorage.setItem('accessToken', result.accessToken);
-      }
-
-      setFormSuccess(result.message ?? 'เข้าสู่ระบบสำเร็จ');
+      setSession(session.user, session.accessToken);
+      navigate(session.user.role === 'admin' ? '/admin' : '/user/products', {
+        replace: true,
+      });
     } catch (error) {
       if (error instanceof TypeError) {
         setFormError('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบการเชื่อมต่อ');
@@ -216,12 +223,6 @@ export default function LoginPage() {
           {formError && (
             <div className="form-alert form-alert--error" role="alert">
               {formError}
-            </div>
-          )}
-
-          {formSuccess && (
-            <div className="form-alert form-alert--success" role="status">
-              {formSuccess}
             </div>
           )}
 

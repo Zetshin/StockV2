@@ -1,0 +1,10 @@
+{
+  "name": "SiamIT Stock - ระบบจัดการและตรวจสอบคลังสินค้า",
+  "short_name": "SiamIT Stock",
+  "description": "เว็บแอปพลิเคชันจัดการและตรวจสอบสต๊อกคลังสินค้า Siam IT Thailand",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eff4fc",
+  "theme_color": "#122b58",
+  "lang": "th"
+}

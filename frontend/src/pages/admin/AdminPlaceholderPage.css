@@ -1,0 +1,74 @@
+.admin-placeholder {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.admin-placeholder__card {
+  width: 100%;
+  max-width: 420px;
+  background-color: #ffffff;
+  border-radius: 24px;
+  padding: 32px 26px;
+  text-align: center;
+  box-shadow: 0 20px 44px -16px rgba(18, 43, 88, 0.12);
+}
+
+.admin-placeholder__badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.admin-placeholder__card h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #0b224b;
+}
+
+.admin-placeholder__card p {
+  margin: 10px 0 22px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #64748b;
+}
+
+.admin-placeholder__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-placeholder__btn {
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-placeholder__btn--primary {
+  background-color: #122b58;
+  color: #ffffff;
+}
+
+.admin-placeholder__btn--primary:hover {
+  background-color: #0c2046;
+}
+
+.admin-placeholder__btn--logout {
+  background-color: #fff1f2;
+  color: #e11d48;
+}
+
+.admin-placeholder__btn--logout:hover {
+  background-color: #ffe4e6;
+}

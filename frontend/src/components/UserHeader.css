@@ -1,0 +1,168 @@
+.webapp-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.08);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.75);
+}
+
+.webapp-header__inner {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+}
+
+.webapp-header__brand {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.webapp-header__logo {
+  display: block;
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+.webapp-header__brand-name {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0b224b;
+  letter-spacing: -0.02em;
+}
+
+.webapp-header__right {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.user-header__profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.user-header__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1.5px solid #e5ece0;
+}
+
+.user-header__avatar img,
+.user-header__avatar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.user-header__greeting {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.user-header__icon-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.user-header__icon-btn:active {
+  transform: scale(0.95);
+}
+
+.user-header__bell-btn {
+  background-color: transparent;
+  color: #1e293b;
+}
+
+.user-header__bell-btn:hover {
+  background-color: #f1f5f9;
+}
+
+.user-header__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: #dc2626;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.user-header__logout-btn {
+  background-color: #fff1f2;
+  color: #e11d48;
+}
+
+.user-header__logout-btn:hover {
+  background-color: #ffe4e6;
+}
+
+/* Desktop Web App Header Mode */
+@media (min-width: 768px) {
+  .webapp-header {
+    border-radius: 0;
+    box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.08);
+  }
+
+  .webapp-header__inner {
+    padding: 12px 28px;
+  }
+
+  .webapp-header__brand {
+    display: inline-flex;
+  }
+
+  .webapp-header__right {
+    width: auto;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+}
