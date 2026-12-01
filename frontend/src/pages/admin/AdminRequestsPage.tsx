@@ -1,0 +1,287 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import AdminLayout from '../../components/admin/AdminLayout';
+import AdminRequestCard from '../../components/admin/AdminRequestCard';
+import AdminReviewModal from '../../components/admin/AdminReviewModal';
+import { useAuth } from '../../context/AuthContext';
+import {
+  approveProductRequest,
+  loadRequests,
+  rejectProductRequest,
+} from '../../services/requestService';
+import type { AdminHistoryFilter, ProductRequest } from '../../types/request';
+import './AdminRequestsPage.css';
+
+type AdminRequestTab = 'pending' | 'history';
+
+function SearchIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+export default function AdminRequestsPage() {
+  const { user } = useAuth();
+  const [requests, setRequests] = useState<ProductRequest[]>(() => loadRequests());
+  const [activeTab, setActiveTab] = useState<AdminRequestTab>('pending');
+  const [historyFilter, setHistoryFilter] = useState<AdminHistoryFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [reviewState, setReviewState] = useState<{
+    mode: 'approve' | 'reject' | null;
+    request: ProductRequest | null;
+  }>({ mode: null, request: null });
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2600);
+  };
+
+  const pendingRequests = useMemo(
+    () => requests.filter((item) => item.status === 'pending'),
+    [requests],
+  );
+
+  const historyRequests = useMemo(
+    () => requests.filter((item) => item.status !== 'pending'),
+    [requests],
+  );
+
+  const historyCounts = useMemo(() => {
+    let approved = 0;
+    let rejected = 0;
+    for (const item of historyRequests) {
+      if (item.status === 'approved') approved += 1;
+      else if (item.status === 'rejected') rejected += 1;
+    }
+    return {
+      all: historyRequests.length,
+      approved,
+      rejected,
+    };
+  }, [historyRequests]);
+
+  const matchesSearch = (item: ProductRequest, query: string) => {
+    if (!query) return true;
+    const searchable = [
+      item.requesterName,
+      item.department ?? '',
+      item.productName,
+      item.unit,
+      item.reason ?? '',
+      item.extraNote ?? '',
+      item.adminComment ?? '',
+      item.rejectReason ?? '',
+      item.reviewedBy ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return searchable.includes(query);
+  };
+
+  const filteredPending = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return pendingRequests.filter((item) => matchesSearch(item, query));
+  }, [pendingRequests, searchQuery]);
+
+  const filteredHistory = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return historyRequests.filter((item) => {
+      if (historyFilter !== 'all' && item.status !== historyFilter) {
+        return false;
+      }
+      return matchesSearch(item, query);
+    });
+  }, [historyRequests, historyFilter, searchQuery]);
+
+  const handleConfirmReview = (note: string) => {
+    if (!reviewState.mode || !reviewState.request) return;
+    const reviewerName = user?.name || user?.username || 'Donut';
+    const target = reviewState.request;
+
+    if (reviewState.mode === 'approve') {
+      const updated = approveProductRequest(requests, target.id, reviewerName, note);
+      setRequests(updated);
+      showToast(`อนุมัติคำขอ "${target.productName}" เรียบร้อยแล้ว`);
+    } else {
+      const updated = rejectProductRequest(requests, target.id, reviewerName, note);
+      setRequests(updated);
+      showToast(`ปฏิเสธคำขอ "${target.productName}" เรียบร้อยแล้ว`);
+    }
+
+    setReviewState({ mode: null, request: null });
+  };
+
+  return (
+    <AdminLayout pendingRequestCount={pendingRequests.length}>
+      <main className="admin-requests-page">
+        {/* Top Search + Main Tabs Toolbar */}
+        <div className="admin-req-controls">
+          <div className="admin-req-search">
+            <span className="admin-req-search__icon">
+              <SearchIcon />
+            </span>
+            <input
+              type="search"
+              className="admin-req-search__input"
+              placeholder="ค้นหาชื่อพนักงาน หรือรายการสินค้า..."
+              aria-label="ค้นหาชื่อพนักงาน หรือรายการสินค้า"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="admin-req-search__clear"
+                onClick={() => setSearchQuery('')}
+                aria-label="ล้างคำค้นหา"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          <div className="admin-req-tabs" role="tablist" aria-label="ประเภทคำขอสินค้า">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'pending'}
+              className={`admin-req-tab ${
+                activeTab === 'pending' ? 'admin-req-tab--active' : ''
+              }`}
+              onClick={() => setActiveTab('pending')}
+            >
+              คำขอสินค้า ({pendingRequests.length})
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'history'}
+              className={`admin-req-tab ${
+                activeTab === 'history' ? 'admin-req-tab--active' : ''
+              }`}
+              onClick={() => setActiveTab('history')}
+            >
+              ประวัติคำขอสินค้า ({historyRequests.length})
+            </button>
+          </div>
+        </div>
+
+        {/* Sub-filter Pills for History Tab */}
+        {activeTab === 'history' && (
+          <div className="admin-history-pills" role="group" aria-label="กรองประวัติคำขอ">
+            <button
+              type="button"
+              className={`admin-history-pill ${
+                historyFilter === 'all' ? 'admin-history-pill--active' : ''
+              }`}
+              onClick={() => setHistoryFilter('all')}
+            >
+              ทั้งหมด ({historyCounts.all})
+            </button>
+
+            <button
+              type="button"
+              className={`admin-history-pill ${
+                historyFilter === 'approved' ? 'admin-history-pill--active' : ''
+              }`}
+              onClick={() => setHistoryFilter('approved')}
+            >
+              อนุมัติแล้ว ({historyCounts.approved})
+            </button>
+
+            <button
+              type="button"
+              className={`admin-history-pill ${
+                historyFilter === 'rejected' ? 'admin-history-pill--active' : ''
+              }`}
+              onClick={() => setHistoryFilter('rejected')}
+            >
+              ไม่อนุมัติ ({historyCounts.rejected})
+            </button>
+          </div>
+        )}
+
+        {/* Cards List / Empty State */}
+        {activeTab === 'pending' ? (
+          filteredPending.length === 0 ? (
+            <div className="admin-req-empty">
+              <p>
+                {searchQuery.trim()
+                  ? 'ไม่พบคำขอสินค้าที่ตรงกับคำค้นหา'
+                  : 'ยังไม่มีคำขอสินค้าจากพนักงาน'}
+              </p>
+            </div>
+          ) : (
+            <section className="admin-req-grid" aria-label="รายการคำขอที่รอตรวจสอบ">
+              {filteredPending.map((item) => (
+                <AdminRequestCard
+                  key={item.id}
+                  request={item}
+                  onApproveClick={(req) =>
+                    setReviewState({ mode: 'approve', request: req })
+                  }
+                  onRejectClick={(req) =>
+                    setReviewState({ mode: 'reject', request: req })
+                  }
+                />
+              ))}
+            </section>
+          )
+        ) : filteredHistory.length === 0 ? (
+          <div className="admin-req-empty">
+            <p>ไม่พบประวัติคำขอสินค้า</p>
+          </div>
+        ) : (
+          <section className="admin-req-grid" aria-label="ประวัติคำขอสินค้า">
+            {filteredHistory.map((item) => (
+              <AdminRequestCard key={item.id} request={item} />
+            ))}
+          </section>
+        )}
+      </main>
+
+      <AdminReviewModal
+        mode={reviewState.mode}
+        request={reviewState.request}
+        onClose={() => setReviewState({ mode: null, request: null })}
+        onConfirm={handleConfirmReview}
+      />
+
+      {toastMessage && (
+        <div className="admin-toast" role="status" aria-live="polite">
+          {toastMessage}
+        </div>
+      )}
+    </AdminLayout>
+  );
+}

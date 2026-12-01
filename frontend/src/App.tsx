@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
 import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
+import AdminRequestsPage from './pages/admin/AdminRequestsPage';
 import UserPlaceholderPage from './pages/user/UserPlaceholderPage';
 import UserProductsPage from './pages/user/UserProductsPage';
 import UserRequestsPage from './pages/user/UserRequestsPage';
@@ -25,7 +26,7 @@ function ProtectedRoute({
   if (!allowedRoles.includes(user.role)) {
     return (
       <Navigate
-        to={user.role === 'admin' ? '/admin' : '/user/products'}
+        to={user.role === 'admin' ? '/admin/requests' : '/user/products'}
         replace
       />
     );
@@ -41,7 +42,7 @@ function HomeRedirect() {
   }
   return (
     <Navigate
-      to={user.role === 'admin' ? '/admin' : '/user/products'}
+      to={user.role === 'admin' ? '/admin/requests' : '/user/products'}
       replace
     />
   );
@@ -54,6 +55,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
 
+          {/* User Routes */}
           <Route
             path="/user/products"
             element={
@@ -90,11 +92,64 @@ export default function App() {
             }
           />
 
+          {/* Admin Routes */}
           <Route
             path="/admin"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AdminPlaceholderPage />
+                <Navigate to="/admin/requests" replace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/requests"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminRequestsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/overview"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminPlaceholderPage
+                  title="ภาพรวมคลังสินค้า"
+                  description="หน้าสรุปภาพรวมสต๊อกสำหรับ Admin พร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
+                />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/products"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminPlaceholderPage
+                  title="จัดการสินค้า (Admin)"
+                  description="หน้าจัดการรายการสินค้าสำหรับ Admin พร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
+                />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminPlaceholderPage
+                  title="จัดการพนักงาน"
+                  description="หน้าจัดการบัญชีผู้ใช้งานและสิทธิ์พร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
+                />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/reports"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminPlaceholderPage
+                  title="รายงานสรุป"
+                  description="หน้ารายงานสรุปคลังสินค้าพร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
+                />
               </ProtectedRoute>
             }
           />

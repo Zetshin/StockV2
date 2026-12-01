@@ -2,15 +2,20 @@ export type RequestStatus = 'pending' | 'approved' | 'rejected';
 
 export type RequestStatusFilter = 'all' | RequestStatus;
 
+export type AdminHistoryFilter = 'all' | 'approved' | 'rejected';
+
 export interface ProductRequest {
   id: string;
   requesterName: string;
+  department?: string;
   productName: string;
   quantity: number;
   unit: string;
   reason?: string;
   extraNote?: string;
   status: RequestStatus;
+  reviewedBy?: string;
+  adminComment?: string;
   approvedStatusText?: string;
   rejectReason?: string;
   createdAtLabel: string;
@@ -23,6 +28,7 @@ export interface NewProductRequestValues {
   unit: string;
   extraNote?: string;
   reason?: string;
+  department?: string;
 }
 
 export const REQUEST_STATUS_FILTER_LABELS: Record<RequestStatusFilter, string> = {

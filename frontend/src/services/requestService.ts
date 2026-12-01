@@ -1,7 +1,7 @@
 import { INITIAL_MOCK_REQUESTS } from '../data/mockRequests';
 import type { NewProductRequestValues, ProductRequest } from '../types/request';
 
-const STORAGE_KEY = 'siamit_stock_requests_v1';
+const STORAGE_KEY = 'siamit_stock_requests_v2';
 
 const THAI_SHORT_MONTHS = [
   'ม.ค.',
@@ -18,7 +18,7 @@ const THAI_SHORT_MONTHS = [
   'ธ.ค.',
 ];
 
-function formatThaiTimestamp(date: Date): string {
+export function formatThaiTimestamp(date: Date): string {
   const day = date.getDate();
   const month = THAI_SHORT_MONTHS[date.getMonth()];
   const year = date.getFullYear();
@@ -60,6 +60,7 @@ export function createProductRequest(
   const nextRequest: ProductRequest = {
     id: `req-${Date.now()}`,
     requesterName: requesterName.trim() || 'Donut',
+    department: values.department?.trim() || 'พนักงาน',
     productName: values.productName.trim(),
     quantity: Math.max(1, Math.floor(values.quantity)),
     unit: values.unit.trim() || 'ชิ้น',
@@ -79,6 +80,57 @@ export function cancelProductRequest(
   requestId: string,
 ): ProductRequest[] {
   const next = existing.filter((item) => item.id !== requestId);
+  saveRequests(next);
+  return next;
+}
+
+export function approveProductRequest(
+  existing: ProductRequest[],
+  requestId: string,
+  reviewerName: string,
+  comment?: string,
+): ProductRequest[] {
+  const nowLabel = formatThaiTimestamp(new Date());
+  const finalComment =
+    comment?.trim() || 'อนุมัติคำขอสินค้าแล้ว · รอจัดซื้อ';
+
+  const next = existing.map((item) =>
+    item.id === requestId
+      ? {
+          ...item,
+          status: 'approved' as const,
+          reviewedBy: reviewerName.trim() || 'Admin',
+          adminComment: finalComment,
+          approvedStatusText: 'อนุมัติแล้ว · รอจัดซื้อ',
+          rejectReason: undefined,
+          updatedAtLabel: nowLabel,
+        }
+      : item,
+  );
+  saveRequests(next);
+  return next;
+}
+
+export function rejectProductRequest(
+  existing: ProductRequest[],
+  requestId: string,
+  reviewerName: string,
+  rejectReason: string,
+): ProductRequest[] {
+  const nowLabel = formatThaiTimestamp(new Date());
+  const next = existing.map((item) =>
+    item.id === requestId
+      ? {
+          ...item,
+          status: 'rejected' as const,
+          reviewedBy: reviewerName.trim() || 'Admin',
+          rejectReason: rejectReason.trim() || 'ไม่อนุมัติคำขอ',
+          adminComment: undefined,
+          approvedStatusText: undefined,
+          updatedAtLabel: nowLabel,
+        }
+      : item,
+  );
   saveRequests(next);
   return next;
 }
