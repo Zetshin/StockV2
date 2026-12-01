@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
 import UserPlaceholderPage from './pages/user/UserPlaceholderPage';
 import UserProductsPage from './pages/user/UserProductsPage';
+import UserRequestsPage from './pages/user/UserRequestsPage';
 import UserUpdateStatusPage from './pages/user/UserUpdateStatusPage';
 import type { UserRole } from './types/auth';
 
@@ -73,10 +74,7 @@ export default function App() {
             path="/user/requests"
             element={
               <ProtectedRoute allowedRoles={['user', 'admin']}>
-                <UserPlaceholderPage
-                  title="คำขอสินค้า"
-                  description="หน้าคำขอสินค้าพร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
-                />
+                <UserRequestsPage />
               </ProtectedRoute>
             }
           />
