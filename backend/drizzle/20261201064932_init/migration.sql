@@ -44,7 +44,7 @@ CREATE TABLE `products` (
 	`count_method` text NOT NULL,
 	`current_qty` real,
 	`min_qty` real,
-	`unit` text NOT NULL,
+	`unit` text ,
 	`current_status` text,
 	`created_at` text NOT NULL,
 	`updated_at` text NOT NULL
