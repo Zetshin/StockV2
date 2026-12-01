@@ -4,6 +4,8 @@ import BottomNav from '../../components/BottomNav';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
 import UserHeader from '../../components/UserHeader';
+import { useAuth } from '../../context/AuthContext';
+import { recordStockHistory } from '../../services/historyService';
 import {
   createProduct,
   deleteProduct,
@@ -52,8 +54,10 @@ const STATUS_SORT_WEIGHT: Record<StockStatus, number> = {
 };
 
 export default function UserProductsPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const actorName = user?.name || user?.username || 'Donut';
   const [products, setProducts] = useState<Product[]>(() => loadProducts());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
@@ -179,15 +183,35 @@ export default function UserProductsPage() {
     const updated = updateProductQuantity(products, productId, nextQuantity);
     setProducts(updated);
     if (target) {
+      recordStockHistory({
+        actorName,
+        productId: target.id,
+        productName: target.name,
+        actionType: 'adjust_qty',
+        actionLabel: 'ปรับยอด',
+        previousQuantity: target.quantity,
+        newQuantity: nextQuantity,
+        unit: target.unit,
+      });
       showToast(`บันทึกยอด "${target.name}" เป็น ${nextQuantity} ${target.unit} แล้ว`);
     }
   };
 
   const handleChangeStatus = (productId: string, nextStatus: StockStatus) => {
     const target = products.find((p) => p.id === productId);
+    const prevStatus = target ? getProductStatus(target) : undefined;
     const updated = updateProductStatus(products, productId, nextStatus);
     setProducts(updated);
     if (target) {
+      recordStockHistory({
+        actorName,
+        productId: target.id,
+        productName: target.name,
+        actionType: 'update_status',
+        actionLabel: 'อัปเดตสถานะ',
+        previousStatus: prevStatus,
+        newStatus: nextStatus,
+      });
       showToast(`อัปเดตสถานะ "${target.name}" เป็น ${STATUS_LABELS[nextStatus]}`);
     }
   };
@@ -210,10 +234,35 @@ export default function UserProductsPage() {
     if (editingProduct) {
       const updated = updateProduct(products, editingProduct.id, values);
       setProducts(updated);
+      recordStockHistory({
+        actorName,
+        productId: editingProduct.id,
+        productName: values.name,
+        actionType: 'edit_product',
+        actionLabel: 'แก้ไขสินค้า',
+        detailNote:
+          values.trackingType === 'quantity'
+            ? `จำนวน ${values.quantity} ${values.unit} · ขั้นต่ำ ${values.minStock}`
+            : `สถานะ ${STATUS_LABELS[values.manualStatus]}`,
+      });
       showToast(`แก้ไข "${values.name}" เรียบร้อยแล้ว`);
     } else {
       const updated = createProduct(products, values);
       setProducts(updated);
+      const created = updated[0];
+      if (created) {
+        recordStockHistory({
+          actorName,
+          productId: created.id,
+          productName: created.name,
+          actionType: 'add_product',
+          actionLabel: 'เพิ่มสินค้าใหม่',
+          detailNote:
+            created.trackingType === 'quantity'
+              ? `ตั้งต้น ${created.quantity} ${created.unit}`
+              : `สถานะ ${STATUS_LABELS[created.manualStatus ?? 'in_stock']}`,
+        });
+      }
       showToast(`เพิ่มสินค้า "${values.name}" เรียบร้อยแล้ว`);
     }
     setModalOpen(false);

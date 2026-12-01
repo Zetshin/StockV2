@@ -5,7 +5,7 @@ import LoginPage from './pages/LoginPage';
 import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminRequestsPage from './pages/admin/AdminRequestsPage';
-import UserPlaceholderPage from './pages/user/UserPlaceholderPage';
+import UserHistoryPage from './pages/user/UserHistoryPage';
 import UserProductsPage from './pages/user/UserProductsPage';
 import UserRequestsPage from './pages/user/UserRequestsPage';
 import UserUpdateStatusPage from './pages/user/UserUpdateStatusPage';
@@ -85,10 +85,7 @@ export default function App() {
             path="/user/history"
             element={
               <ProtectedRoute allowedRoles={['user', 'admin']}>
-                <UserPlaceholderPage
-                  title="ประวัติการอัปเดตสต๊อก"
-                  description="หน้าประวัติการใช้งานพร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
-                />
+                <UserHistoryPage />
               </ProtectedRoute>
             }
           />

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import UserHeader from '../../components/UserHeader';
+import { useAuth } from '../../context/AuthContext';
+import { recordStockHistory } from '../../services/historyService';
 import { loadProducts, updateProductStatus } from '../../services/productService';
 import {
   getDisplayCategoryLabel,
@@ -43,6 +45,7 @@ interface UserUpdateStatusPageProps {
 export default function UserUpdateStatusPage({
   mode = 'user',
 }: UserUpdateStatusPageProps) {
+  const { user } = useAuth();
   const { productId } = useParams<{ productId: string }>();
   const navigate = useNavigate();
   const basePath = mode === 'admin' ? '/admin/products' : '/user/products';
@@ -72,7 +75,17 @@ export default function UserUpdateStatusPage({
 
   const handleSaveStatus = () => {
     if (!product) return;
+    const prevStatus = getProductStatus(product);
     updateProductStatus(products, product.id, selectedStatus);
+    recordStockHistory({
+      actorName: user?.name || user?.username || 'Donut',
+      productId: product.id,
+      productName: product.name,
+      actionType: 'update_status',
+      actionLabel: 'อัปเดตสถานะ',
+      previousStatus: prevStatus,
+      newStatus: selectedStatus,
+    });
     navigate(basePath, {
       replace: true,
       state: {
