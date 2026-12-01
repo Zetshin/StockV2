@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
+import AdminOverviewPage from './pages/admin/AdminOverviewPage';
 import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminRequestsPage from './pages/admin/AdminRequestsPage';
@@ -27,7 +28,7 @@ function ProtectedRoute({
   if (!allowedRoles.includes(user.role)) {
     return (
       <Navigate
-        to={user.role === 'admin' ? '/admin/requests' : '/user/products'}
+        to={user.role === 'admin' ? '/admin/overview' : '/user/products'}
         replace
       />
     );
@@ -43,7 +44,7 @@ function HomeRedirect() {
   }
   return (
     <Navigate
-      to={user.role === 'admin' ? '/admin/requests' : '/user/products'}
+      to={user.role === 'admin' ? '/admin/overview' : '/user/products'}
       replace
     />
   );
@@ -95,7 +96,7 @@ export default function App() {
             path="/admin"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <Navigate to="/admin/requests" replace />
+                <Navigate to="/admin/overview" replace />
               </ProtectedRoute>
             }
           />
@@ -111,10 +112,7 @@ export default function App() {
             path="/admin/overview"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AdminPlaceholderPage
-                  title="ภาพรวมคลังสินค้า"
-                  description="หน้าสรุปภาพรวมสต๊อกสำหรับ Admin พร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
-                />
+                <AdminOverviewPage />
               </ProtectedRoute>
             }
           />
