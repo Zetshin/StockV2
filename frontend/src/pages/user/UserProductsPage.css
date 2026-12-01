@@ -333,7 +333,7 @@
 /* Tablet & Desktop Web App Layout */
 @media (min-width: 768px) {
   .user-shell__container {
-    padding-bottom: 92px;
+    padding-bottom: 36px;
   }
 
   .products-content {
@@ -382,7 +382,7 @@
   }
 
   .toast-banner {
-    bottom: 80px;
+    bottom: 28px;
   }
 }
 

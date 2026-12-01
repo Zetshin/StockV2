@@ -4,12 +4,33 @@ import siamItLogo from '../assets/siamit-logo.png';
 import { useAuth } from '../context/AuthContext';
 import type { Product } from '../types/product';
 import NotificationPopover from './NotificationPopover';
+import UserSidebar from './UserSidebar';
 import './UserHeader.css';
 
 interface UserHeaderProps {
   urgentItems?: Product[];
   badgeCount?: number;
   onSelectNotification?: (product: Product) => void;
+}
+
+function HamburgerIcon() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="20" y2="18" />
+    </svg>
+  );
 }
 
 function DefaultAvatar() {
@@ -97,6 +118,7 @@ export default function UserHeader({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -118,71 +140,91 @@ export default function UserHeader({
   const displayName = user?.name || user?.username || 'Donut';
 
   return (
-    <header className="webapp-header" ref={headerRef}>
-      <div className="webapp-header__inner">
-        {/* Desktop Brand */}
-        <Link to="/user/products" className="webapp-header__brand">
-          <img
-            src={siamItLogo}
-            alt="SiamIT"
-            className="webapp-header__logo"
-            width={58}
-            height={28}
-          />
-          <span className="webapp-header__brand-name">SiamIT Stock</span>
-        </Link>
+    <>
+      <header className="webapp-header" ref={headerRef}>
+        <div className="webapp-header__inner">
+          {/* Desktop Hamburger + Brand */}
+          <div className="webapp-header__left">
+            <button
+              type="button"
+              className="webapp-header__hamburger"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label="เปิดเมนูด้านข้าง"
+              aria-expanded={sidebarOpen}
+            >
+              <HamburgerIcon />
+            </button>
 
-        {/* Profile & Utility Actions */}
-        <div className="webapp-header__right">
-          <div className="user-header__profile">
-            <div className="user-header__avatar">
-              {user?.avatarUrl ? (
-                <img src={user.avatarUrl} alt={displayName} />
-              ) : (
-                <DefaultAvatar />
-              )}
+            <Link to="/user/products" className="webapp-header__brand">
+              <img
+                src={siamItLogo}
+                alt="SiamIT"
+                className="webapp-header__logo"
+                width={58}
+                height={28}
+              />
+              <span className="webapp-header__brand-name">SiamIT Stock</span>
+            </Link>
+          </div>
+
+          {/* Profile & Utility Actions */}
+          <div className="webapp-header__right">
+            <div className="user-header__profile">
+              <div className="user-header__avatar">
+                {user?.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={displayName} />
+                ) : (
+                  <DefaultAvatar />
+                )}
+              </div>
+              <span className="user-header__greeting">สวัสดี {displayName}</span>
             </div>
-            <span className="user-header__greeting">สวัสดี {displayName}</span>
+
+            <div className="user-header__actions">
+              <button
+                type="button"
+                className="user-header__icon-btn user-header__bell-btn"
+                onClick={() => setNotifOpen((prev) => !prev)}
+                aria-label="การแจ้งเตือนสินค้า"
+                aria-expanded={notifOpen}
+              >
+                <BellIcon />
+                {badgeCount > 0 && (
+                  <span
+                    className="user-header__badge"
+                    aria-label={`${badgeCount} รายการเร่งด่วน`}
+                  >
+                    {badgeCount > 99 ? '99+' : badgeCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className="user-header__icon-btn user-header__logout-btn"
+                onClick={handleLogout}
+                aria-label="ออกจากระบบ"
+                title="ออกจากระบบ"
+              >
+                <LogoutIcon />
+              </button>
+            </div>
           </div>
 
-          <div className="user-header__actions">
-            <button
-              type="button"
-              className="user-header__icon-btn user-header__bell-btn"
-              onClick={() => setNotifOpen((prev) => !prev)}
-              aria-label="การแจ้งเตือนสินค้า"
-              aria-expanded={notifOpen}
-            >
-              <BellIcon />
-              {badgeCount > 0 && (
-                <span
-                  className="user-header__badge"
-                  aria-label={`${badgeCount} รายการเร่งด่วน`}
-                >
-                  {badgeCount > 99 ? '99+' : badgeCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              className="user-header__icon-btn user-header__logout-btn"
-              onClick={handleLogout}
-              aria-label="ออกจากระบบ"
-              title="ออกจากระบบ"
-            >
-              <LogoutIcon />
-            </button>
-          </div>
+          <NotificationPopover
+            isOpen={notifOpen}
+            items={urgentItems}
+            onSelectItem={(product) => onSelectNotification?.(product)}
+            onClose={() => setNotifOpen(false)}
+          />
         </div>
+      </header>
 
-        <NotificationPopover
-          isOpen={notifOpen}
-          items={urgentItems}
-          onSelectItem={(product) => onSelectNotification?.(product)}
-          onClose={() => setNotifOpen(false)}
-        />
-      </div>
-    </header>
+      <UserSidebar
+        isOpen={sidebarOpen}
+        user={user}
+        onClose={() => setSidebarOpen(false)}
+      />
+    </>
   );
 }
