@@ -136,3 +136,13 @@ export function deleteProduct(existing: Product[], productId: string): Product[]
   saveProducts(next);
   return next;
 }
+
+export function deleteProducts(
+  existing: Product[],
+  productIds: string[],
+): Product[] {
+  const idSet = new Set(productIds);
+  const next = existing.filter((item) => !idSet.has(item.id));
+  saveProducts(next);
+  return next;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import AdminLayout from '../../components/admin/AdminLayout';
 import UserHeader from '../../components/UserHeader';
 import { loadProducts, updateProductStatus } from '../../services/productService';
 import {
@@ -35,9 +36,16 @@ const STATUS_CHOICES: StatusChoice[] = [
   },
 ];
 
-export default function UserUpdateStatusPage() {
+interface UserUpdateStatusPageProps {
+  mode?: 'user' | 'admin';
+}
+
+export default function UserUpdateStatusPage({
+  mode = 'user',
+}: UserUpdateStatusPageProps) {
   const { productId } = useParams<{ productId: string }>();
   const navigate = useNavigate();
+  const basePath = mode === 'admin' ? '/admin/products' : '/user/products';
 
   const [products] = useState<Product[]>(() => loadProducts());
 
@@ -65,7 +73,7 @@ export default function UserUpdateStatusPage() {
   const handleSaveStatus = () => {
     if (!product) return;
     updateProductStatus(products, product.id, selectedStatus);
-    navigate('/user/products', {
+    navigate(basePath, {
       replace: true,
       state: {
         toastMessage: `บันทึกสถานะ "${product.name}" เป็น ${STATUS_DETAIL_LABELS[selectedStatus]} แล้ว`,
@@ -74,22 +82,15 @@ export default function UserUpdateStatusPage() {
   };
 
   const handleCancel = () => {
-    navigate('/user/products');
+    navigate(basePath);
   };
 
-  return (
-    <div className="status-page">
-      <UserHeader
-        urgentItems={urgentStats.urgentItems}
-        badgeCount={urgentStats.outCount}
-        onSelectNotification={(item) => navigate(`/user/products/${item.id}/status`)}
-      />
-
-      <div className="status-page__container">
-        <main className="status-page__main">
-          <Link to="/user/products" className="status-page__back-link">
-            กลับไปหน้าสินค้า
-          </Link>
+  const innerContent = (
+    <div className="status-page__container">
+      <main className="status-page__main">
+        <Link to={basePath} className="status-page__back-link">
+          กลับไปหน้าสินค้า
+        </Link>
 
           <header className="status-page__heading">
             <h1>อัปเดตสถานะสินค้า</h1>
@@ -172,30 +173,44 @@ export default function UserUpdateStatusPage() {
           )}
         </main>
 
-        {product && (
-          <footer className="status-footer">
-            <div className="status-footer__inner">
-              <p className="status-footer__note">การเปลี่ยนแปลงจะมีผลเมื่อกดบันทึก</p>
-              <div className="status-footer__actions">
-                <button
-                  type="button"
-                  className="status-footer__btn status-footer__btn--cancel"
-                  onClick={handleCancel}
-                >
-                  ยกเลิก
-                </button>
-                <button
-                  type="button"
-                  className="status-footer__btn status-footer__btn--save"
-                  onClick={handleSaveStatus}
-                >
-                  บันทึกสถานะ
-                </button>
-              </div>
+      {product && (
+        <footer className="status-footer">
+          <div className="status-footer__inner">
+            <p className="status-footer__note">การเปลี่ยนแปลงจะมีผลเมื่อกดบันทึก</p>
+            <div className="status-footer__actions">
+              <button
+                type="button"
+                className="status-footer__btn status-footer__btn--cancel"
+                onClick={handleCancel}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                className="status-footer__btn status-footer__btn--save"
+                onClick={handleSaveStatus}
+              >
+                บันทึกสถานะ
+              </button>
             </div>
-          </footer>
-        )}
-      </div>
+          </div>
+        </footer>
+      )}
+    </div>
+  );
+
+  if (mode === 'admin') {
+    return <AdminLayout hideMobileBottomNav>{innerContent}</AdminLayout>;
+  }
+
+  return (
+    <div className="status-page">
+      <UserHeader
+        urgentItems={urgentStats.urgentItems}
+        badgeCount={urgentStats.outCount}
+        onSelectNotification={(item) => navigate(`/user/products/${item.id}/status`)}
+      />
+      {innerContent}
     </div>
   );
 }

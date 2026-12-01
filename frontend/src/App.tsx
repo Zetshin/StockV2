@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
 import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
+import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminRequestsPage from './pages/admin/AdminRequestsPage';
 import UserPlaceholderPage from './pages/user/UserPlaceholderPage';
 import UserProductsPage from './pages/user/UserProductsPage';
@@ -124,10 +125,15 @@ export default function App() {
             path="/admin/products"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AdminPlaceholderPage
-                  title="จัดการสินค้า (Admin)"
-                  description="หน้าจัดการรายการสินค้าสำหรับ Admin พร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
-                />
+                <AdminProductsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/products/:productId/status"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <UserUpdateStatusPage mode="admin" />
               </ProtectedRoute>
             }
           />

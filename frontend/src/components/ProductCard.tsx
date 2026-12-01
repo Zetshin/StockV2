@@ -14,9 +14,30 @@ interface ProductCardProps {
   onChangeStatus: (productId: string, nextStatus: StockStatus) => void;
   onEdit: (product: Product) => void;
   onOpenStatusPage: (product: Product) => void;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (productId: string) => void;
 }
 
 const STATUS_OPTIONS: StockStatus[] = ['in_stock', 'low', 'out'];
+
+function CheckmarkIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
 
 export default function ProductCard({
   product,
@@ -24,6 +45,9 @@ export default function ProductCard({
   onChangeStatus,
   onEdit,
   onOpenStatusPage,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
 }: ProductCardProps) {
   const [draftQuantity, setDraftQuantity] = useState<string>(String(product.quantity));
 
@@ -47,8 +71,27 @@ export default function ProductCard({
   };
 
   return (
-    <article className={`product-card product-card--${status}`}>
+    <article
+      className={`product-card product-card--${status} ${
+        selectionMode && selected ? 'product-card--selected' : ''
+      }`}
+    >
       <div className="product-card__header">
+        {selectionMode && (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={selected}
+            aria-label={`เลือก ${product.name}`}
+            className={`product-card__checkbox ${
+              selected ? 'product-card__checkbox--checked' : ''
+            }`}
+            onClick={() => onToggleSelect?.(product.id)}
+          >
+            {selected && <CheckmarkIcon />}
+          </button>
+        )}
+
         <div className="product-card__info">
           <h2 className="product-card__name">{product.name}</h2>
           <p className="product-card__meta">
@@ -90,75 +133,81 @@ export default function ProductCard({
         </div>
       </div>
 
-      {product.trackingType === 'quantity' ? (
-        <div className="product-card__quantity-row">
-          <div className="qty-stepper" aria-label={`ปรับจำนวน ${product.name}`}>
+      <div
+        className={`product-card__controls-wrap ${
+          selectionMode ? 'product-card__controls-wrap--indented' : ''
+        }`}
+      >
+        {product.trackingType === 'quantity' ? (
+          <div className="product-card__quantity-row">
+            <div className="qty-stepper" aria-label={`ปรับจำนวน ${product.name}`}>
+              <button
+                type="button"
+                className="qty-stepper__btn"
+                onClick={() => handleStep(-1)}
+                aria-label="ลดจำนวน"
+                disabled={parsedDraft <= 0}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                className="qty-stepper__input"
+                value={draftQuantity}
+                aria-label={`จำนวน ${product.name}`}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/[^0-9]/g, '');
+                  setDraftQuantity(digits);
+                }}
+                onBlur={() => {
+                  setDraftQuantity(String(parsedDraft));
+                }}
+              />
+              <button
+                type="button"
+                className="qty-stepper__btn"
+                onClick={() => handleStep(1)}
+                aria-label="เพิ่มจำนวน"
+              >
+                +
+              </button>
+            </div>
+
             <button
               type="button"
-              className="qty-stepper__btn"
-              onClick={() => handleStep(-1)}
-              aria-label="ลดจำนวน"
-              disabled={parsedDraft <= 0}
+              className={`qty-save-btn ${hasUnsavedQty ? 'qty-save-btn--changed' : ''}`}
+              onClick={handleSaveClick}
             >
-              −
-            </button>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              className="qty-stepper__input"
-              value={draftQuantity}
-              aria-label={`จำนวน ${product.name}`}
-              onChange={(e) => {
-                const digits = e.target.value.replace(/[^0-9]/g, '');
-                setDraftQuantity(digits);
-              }}
-              onBlur={() => {
-                setDraftQuantity(String(parsedDraft));
-              }}
-            />
-            <button
-              type="button"
-              className="qty-stepper__btn"
-              onClick={() => handleStep(1)}
-              aria-label="เพิ่มจำนวน"
-            >
-              +
+              บันทึกยอด
             </button>
           </div>
-
-          <button
-            type="button"
-            className={`qty-save-btn ${hasUnsavedQty ? 'qty-save-btn--changed' : ''}`}
-            onClick={handleSaveClick}
+        ) : (
+          <div
+            className="product-card__status-row"
+            role="group"
+            aria-label={`เลือกสถานะ ${product.name}`}
           >
-            บันทึกยอด
-          </button>
-        </div>
-      ) : (
-        <div
-          className="product-card__status-row"
-          role="group"
-          aria-label={`เลือกสถานะ ${product.name}`}
-        >
-          {STATUS_OPTIONS.map((option) => {
-            const isActive = status === option;
-            return (
-              <button
-                key={option}
-                type="button"
-                className={`status-option-btn ${
-                  isActive ? `status-option-btn--active-${option}` : ''
-                }`}
-                aria-pressed={isActive}
-                onClick={() => onChangeStatus(product.id, option)}
-              >
-                {STATUS_LABELS[option]}
-              </button>
-            );
-          })}
-        </div>
-      )}
+            {STATUS_OPTIONS.map((option) => {
+              const isActive = status === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  className={`status-option-btn ${
+                    isActive ? `status-option-btn--active-${option}` : ''
+                  }`}
+                  aria-pressed={isActive}
+                  onClick={() => onChangeStatus(product.id, option)}
+                >
+                  {STATUS_LABELS[option]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </article>
   );
 }

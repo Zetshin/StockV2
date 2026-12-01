@@ -11,6 +11,10 @@ interface AdminLayoutProps {
   children: ReactNode;
   /** Optional live count override so pending badges update immediately without re-reading */
   pendingRequestCount?: number;
+  /** Optional live restock count override so overview badge updates immediately */
+  restockCount?: number;
+  /** Hide mobile bottom navbar on subpages that have their own sticky footer */
+  hideMobileBottomNav?: boolean;
 }
 
 function HamburgerIcon() {
@@ -214,6 +218,8 @@ function DefaultAvatar() {
 export default function AdminLayout({
   children,
   pendingRequestCount,
+  restockCount,
+  hideMobileBottomNav = false,
 }: AdminLayoutProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -226,7 +232,7 @@ export default function AdminLayout({
 
   const liveStats = useMemo(() => {
     const products = loadProducts();
-    const restockCount = products.filter((p) => {
+    const computedRestock = products.filter((p) => {
       const st = getProductStatus(p);
       return st === 'out' || st === 'low';
     }).length;
@@ -235,11 +241,11 @@ export default function AdminLayout({
     const pendingRequests = requests.filter((r) => r.status === 'pending');
 
     return {
-      restockCount,
+      restockCount: restockCount ?? computedRestock,
       pendingRequests,
       pendingCount: pendingRequestCount ?? pendingRequests.length,
     };
-  }, [pendingRequestCount, location.pathname]);
+  }, [pendingRequestCount, restockCount, location.pathname]);
 
   useEffect(() => {
     setMobileMoreOpen(false);
@@ -474,7 +480,8 @@ export default function AdminLayout({
       </div>
 
       {/* Mobile Bottom Navbar (4 slots: ภาพรวม, สินค้า, คำขอสินค้า, ☰ เพิ่มเติม) */}
-      <div className="admin-bottom-nav-wrap">
+      {!hideMobileBottomNav && (
+        <div className="admin-bottom-nav-wrap">
         <nav className="admin-bottom-nav" aria-label="เมนูหลักผู้ดูแลระบบ">
           <NavLink
             to="/admin/overview"
@@ -532,7 +539,8 @@ export default function AdminLayout({
             <HamburgerIcon />
           </button>
         </nav>
-      </div>
+        </div>
+      )}
 
       {/* Mobile More Menu Bottom Sheet */}
       {mobileMoreOpen && (
