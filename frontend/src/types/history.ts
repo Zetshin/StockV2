@@ -1,6 +1,11 @@
 import type { StockStatus } from './product';
 
-export type HistoryActionType = 'adjust_qty' | 'update_status' | 'add_product' | 'edit_product';
+export type HistoryActionType =
+  | 'adjust_qty'
+  | 'update_status'
+  | 'add_product'
+  | 'edit_product'
+  | 'delete_product';
 
 export type DateRangePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
 

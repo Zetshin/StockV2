@@ -2,7 +2,7 @@ import { INITIAL_MOCK_HISTORY } from '../data/mockHistory';
 import type { HistoryActionType, StockHistoryEntry } from '../types/history';
 import type { StockStatus } from '../types/product';
 
-const STORAGE_KEY = 'siamit_stock_history_v1';
+const STORAGE_KEY = 'siamit_stock_history_v2';
 
 const THAI_WEEKDAYS = [
   'วันอาทิตย์',

@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
+import { useAuth } from '../../context/AuthContext';
+import { recordStockHistory } from '../../services/historyService';
 import {
   createProduct,
   deleteProduct,
@@ -110,8 +112,10 @@ function CheckIcon() {
 }
 
 export default function AdminProductsPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const actorName = user?.name || user?.username || 'Donut';
 
   const [products, setProducts] = useState<Product[]>(() => loadProducts());
   const [searchQuery, setSearchQuery] = useState('');
@@ -269,9 +273,20 @@ export default function AdminProductsPage() {
 
   const handleConfirmBulkDelete = () => {
     if (selectedIds.length === 0) return;
+    const deletedTargets = products.filter((item) => selectedIds.includes(item.id));
     const count = selectedIds.length;
     const updated = deleteProducts(products, selectedIds);
     setProducts(updated);
+    for (const target of deletedTargets) {
+      recordStockHistory({
+        actorName,
+        productId: target.id,
+        productName: target.name,
+        actionType: 'delete_product',
+        actionLabel: 'ลบสินค้า',
+        detailNote: 'ลบรายการสินค้าออกจากระบบ',
+      });
+    }
     setSelectedIds([]);
     setBulkConfirmOpen(false);
     setDeleteMode(false);
@@ -283,15 +298,35 @@ export default function AdminProductsPage() {
     const updated = updateProductQuantity(products, productId, nextQuantity);
     setProducts(updated);
     if (target) {
+      recordStockHistory({
+        actorName,
+        productId: target.id,
+        productName: target.name,
+        actionType: 'adjust_qty',
+        actionLabel: 'ปรับยอด',
+        previousQuantity: target.quantity,
+        newQuantity: nextQuantity,
+        unit: target.unit,
+      });
       showToast(`บันทึกยอด "${target.name}" เป็น ${nextQuantity} ${target.unit} แล้ว`);
     }
   };
 
   const handleChangeStatus = (productId: string, nextStatus: StockStatus) => {
     const target = products.find((p) => p.id === productId);
+    const prevStatus = target ? getProductStatus(target) : undefined;
     const updated = updateProductStatus(products, productId, nextStatus);
     setProducts(updated);
     if (target) {
+      recordStockHistory({
+        actorName,
+        productId: target.id,
+        productName: target.name,
+        actionType: 'update_status',
+        actionLabel: 'เปลี่ยนสถานะ',
+        previousStatus: prevStatus,
+        newStatus: nextStatus,
+      });
       showToast(`อัปเดตสถานะ "${target.name}" เป็น ${STATUS_LABELS[nextStatus]}`);
     }
   };
@@ -300,10 +335,37 @@ export default function AdminProductsPage() {
     if (editingProduct) {
       const updated = updateProduct(products, editingProduct.id, values);
       setProducts(updated);
+      recordStockHistory({
+        actorName,
+        productId: editingProduct.id,
+        productName: values.name,
+        actionType: 'edit_product',
+        actionLabel: 'แก้ไขสินค้า',
+        detailNote:
+          values.trackingType === 'quantity'
+            ? `จำนวน ${values.quantity} ${values.unit} · ขั้นต่ำ ${values.minStock}`
+            : `สถานะ ${STATUS_LABELS[values.manualStatus]}`,
+      });
       showToast(`แก้ไข "${values.name}" เรียบร้อยแล้ว`);
     } else {
       const updated = createProduct(products, values);
       setProducts(updated);
+      const created = updated[0];
+      if (created) {
+        recordStockHistory({
+          actorName,
+          productId: created.id,
+          productName: created.name,
+          actionType: 'add_product',
+          actionLabel: 'เพิ่มสินค้า',
+          newQuantity: created.quantity,
+          unit: created.unit,
+          detailNote:
+            created.trackingType === 'quantity'
+              ? `เพิ่มสินค้าใหม่ · เริ่มที่ ${created.quantity} ${created.unit}\nมี ${created.quantity} ${created.unit}`
+              : `เพิ่มสินค้าใหม่ · สถานะ ${STATUS_LABELS[created.manualStatus ?? 'in_stock']}`,
+        });
+      }
       showToast(`เพิ่มสินค้า "${values.name}" เรียบร้อยแล้ว`);
     }
     setModalOpen(false);
@@ -318,6 +380,14 @@ export default function AdminProductsPage() {
     setModalOpen(false);
     setEditingProduct(null);
     if (target) {
+      recordStockHistory({
+        actorName,
+        productId: target.id,
+        productName: target.name,
+        actionType: 'delete_product',
+        actionLabel: 'ลบสินค้า',
+        detailNote: 'ลบรายการสินค้าออกจากระบบ',
+      });
       showToast(`ลบสินค้า "${target.name}" แล้ว`);
     }
   };

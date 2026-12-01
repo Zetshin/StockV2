@@ -3,8 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
 import AdminOverviewPage from './pages/admin/AdminOverviewPage';
-import AdminPlaceholderPage from './pages/admin/AdminPlaceholderPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
+import AdminReportsPage from './pages/admin/AdminReportsPage';
 import AdminRequestsPage from './pages/admin/AdminRequestsPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import UserHistoryPage from './pages/user/UserHistoryPage';
@@ -145,10 +145,7 @@ export default function App() {
             path="/admin/reports"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AdminPlaceholderPage
-                  title="รายงานสรุป"
-                  description="หน้ารายงานสรุปคลังสินค้าพร้อมให้พัฒนาต่อในขั้นตอนถัดไป"
-                />
+                <AdminReportsPage />
               </ProtectedRoute>
             }
           />
