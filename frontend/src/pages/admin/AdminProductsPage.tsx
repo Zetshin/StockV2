@@ -3,6 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
+import StatusFilterDropdown, {
+  type ProductStatusFilter,
+} from '../../components/StatusFilterDropdown';
 import { useAuth } from '../../context/AuthContext';
 import { recordStockHistory } from '../../services/historyService';
 import {
@@ -120,7 +123,7 @@ export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>(() => loadProducts());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
-  const [onlyRestock, setOnlyRestock] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   // Admin Delete Mode state
@@ -184,14 +187,17 @@ export default function AdminProductsPage() {
   const stats = useMemo(() => {
     let outCount = 0;
     let lowCount = 0;
+    let inStockCount = 0;
     for (const item of products) {
       const st = getProductStatus(item);
       if (st === 'out') outCount += 1;
       else if (st === 'low') lowCount += 1;
+      else inStockCount += 1;
     }
     return {
       outCount,
       lowCount,
+      inStockCount,
       restockCount: outCount + lowCount,
       totalCount: products.length,
     };
@@ -205,9 +211,8 @@ export default function AdminProductsPage() {
         if (selectedCategory !== 'all' && item.category !== selectedCategory) {
           return false;
         }
-        if (onlyRestock) {
-          const st = getProductStatus(item);
-          if (st !== 'out' && st !== 'low') return false;
+        if (statusFilter !== 'all' && getProductStatus(item) !== statusFilter) {
+          return false;
         }
         if (query) {
           const haystacks = [
@@ -226,7 +231,7 @@ export default function AdminProductsPage() {
         (a, b) =>
           STATUS_SORT_WEIGHT[getProductStatus(a)] - STATUS_SORT_WEIGHT[getProductStatus(b)],
       );
-  }, [products, selectedCategory, onlyRestock, searchQuery]);
+  }, [products, selectedCategory, statusFilter, searchQuery]);
 
   const visibleIds = useMemo(
     () => filteredProducts.map((item) => item.id),
@@ -403,29 +408,21 @@ export default function AdminProductsPage() {
   const defaultModalCategory: ProductCategory =
     selectedCategory === 'all' ? 'uncategorized' : selectedCategory;
 
-  const summarySubtitle = onlyRestock
-    ? 'กำลังแสดงเฉพาะรายการที่ต้องเติม · แตะเพื่อดูทั้งหมด'
-    : selectedCategory === 'all'
-      ? `หมด ${stats.outCount} · ใกล้หมด ${stats.lowCount} · ทั้งหมด ${stats.totalCount} รายการ`
-      : 'แตะเพื่อดูเฉพาะที่ต้องเติม';
-
   return (
     <AdminLayout restockCount={stats.restockCount}>
       <main className="admin-products-content">
         {/* Top Overview + Add New Product CTA */}
         <div className="products-top-row">
-          <button
-            type="button"
-            className={`restock-card ${onlyRestock ? 'restock-card--active' : ''}`}
-            onClick={() => setOnlyRestock((prev) => !prev)}
-            aria-pressed={onlyRestock}
-          >
+          <div className="restock-card restock-card--static">
             <span className="restock-card__count">{stats.restockCount}</span>
             <div className="restock-card__text">
               <span className="restock-card__title">รายการที่ต้องเติม</span>
-              <span className="restock-card__sub">{summarySubtitle}</span>
+              <span className="restock-card__sub">
+                หมด {stats.outCount} · ใกล้หมด {stats.lowCount} · ทั้งหมด{' '}
+                {stats.totalCount} รายการ
+              </span>
             </div>
-          </button>
+          </div>
 
           <button
             type="button"
@@ -508,15 +505,14 @@ export default function AdminProductsPage() {
                 )}
               </div>
 
-              {onlyRestock && (
-                <button
-                  type="button"
-                  className="clear-restock-chip"
-                  onClick={() => setOnlyRestock(false)}
-                >
-                  เฉพาะที่ต้องเติม ✕
-                </button>
-              )}
+              <StatusFilterDropdown
+                outCount={stats.outCount}
+                lowCount={stats.lowCount}
+                inStockCount={stats.inStockCount}
+                totalCount={stats.totalCount}
+                activeStatus={statusFilter}
+                onChangeStatus={setStatusFilter}
+              />
             </div>
 
             <button
