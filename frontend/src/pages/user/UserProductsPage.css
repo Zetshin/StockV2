@@ -61,6 +61,18 @@
   transform: scale(0.99);
 }
 
+.restock-card--static {
+  cursor: default;
+}
+
+.restock-card--static:hover {
+  border-color: #e6edf7;
+}
+
+.restock-card--static:active {
+  transform: none;
+}
+
 .restock-card--active {
   border-color: #ef4444;
   background-color: #fffafa;
@@ -264,20 +276,36 @@
   font-size: 0.85rem;
 }
 
-.clear-restock-chip {
+.clear-status-chip {
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #fecaca;
   border-radius: 999px;
-  background-color: #fef2f2;
-  color: #dc2626;
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  transition: filter 0.14s ease;
 }
 
-.clear-restock-chip:hover {
-  background-color: #fee2e2;
+.clear-status-chip:hover {
+  filter: brightness(0.96);
+}
+
+.clear-status-chip--out {
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.clear-status-chip--low {
+  border: 1px solid #fde68a;
+  background-color: #fffbeb;
+  color: #b45309;
+}
+
+.clear-status-chip--in_stock {
+  border: 1px solid #bbf7d0;
+  background-color: #ecfdf5;
+  color: #15803d;
 }
 
 /* Product List Grid */
@@ -343,7 +371,7 @@
 
   .products-top-row {
     flex-direction: row;
-    align-items: stretch;
+    align-items: center;
     gap: 16px;
   }
 
@@ -353,11 +381,12 @@
 
   .add-product-btn {
     width: auto;
-    min-width: 210px;
-    height: auto;
+    min-width: 200px;
+    height: 52px;
     padding: 0 26px;
     font-size: 0.96rem;
-    border-radius: 16px;
+    border-radius: 14px;
+    flex-shrink: 0;
   }
 
   .products-toolbar {

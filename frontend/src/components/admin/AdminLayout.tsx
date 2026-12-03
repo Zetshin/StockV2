@@ -177,6 +177,102 @@ function LogoutIcon() {
   );
 }
 
+function CloseIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
+function SidebarBrand() {
+  return (
+    <div className="admin-sidebar__brand">
+      <img
+        src={siamItLogo}
+        alt="SiamIT"
+        className="admin-sidebar__logo"
+        width={52}
+        height={26}
+      />
+      <div className="admin-sidebar__brand-text">
+        <div className="admin-sidebar__brand-row">
+          <span className="admin-sidebar__brand-name">SiamIT Stock</span>
+          <span className="admin-sidebar__role-pill">Admin</span>
+        </div>
+        <span className="admin-sidebar__brand-sub">ระบบจัดการคลังสินค้า</span>
+      </div>
+    </div>
+  );
+}
+
+function AdminSystemNav({ onLinkClick }: { onLinkClick?: () => void }) {
+  return (
+    <>
+      <div className="admin-sidebar__section-label">ระบบผู้ดูแล</div>
+      <nav className="admin-sidebar__nav">
+        <NavLink
+          to="/admin/users"
+          onClick={onLinkClick}
+          className={({ isActive }) =>
+            `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+          }
+        >
+          <UsersIcon />
+          <span>จัดการพนักงาน</span>
+        </NavLink>
+
+        <NavLink
+          to="/admin/reports"
+          onClick={onLinkClick}
+          className={({ isActive }) =>
+            `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+          }
+        >
+          <ReportIcon />
+          <span>รายงานสรุป</span>
+        </NavLink>
+      </nav>
+    </>
+  );
+}
+
+function SidebarFooter({
+  displayName,
+  onLogout,
+}: {
+  displayName: string;
+  onLogout: () => void;
+}) {
+  return (
+    <div className="admin-sidebar__footer">
+      <div className="admin-sidebar__user-row">
+        <span className="admin-sidebar__user-name">{displayName}</span>
+        <span className="admin-sidebar__user-tag">ผู้ดูแลระบบ</span>
+      </div>
+      <button
+        type="button"
+        className="admin-sidebar__logout"
+        onClick={onLogout}
+      >
+        <LogoutIcon />
+        <span>ออกจากระบบ</span>
+      </button>
+    </div>
+  );
+}
+
 function DefaultAvatar() {
   return (
     <svg
@@ -287,22 +383,7 @@ export default function AdminLayout({
     >
       {/* PC Left Sidebar */}
       <aside className="admin-sidebar" aria-label="แถบเมนูผู้ดูแลระบบ">
-        <div className="admin-sidebar__brand">
-          <img
-            src={siamItLogo}
-            alt="SiamIT"
-            className="admin-sidebar__logo"
-            width={52}
-            height={26}
-          />
-          <div className="admin-sidebar__brand-text">
-            <div className="admin-sidebar__brand-row">
-              <span className="admin-sidebar__brand-name">SiamIT Stock</span>
-              <span className="admin-sidebar__role-pill">Admin</span>
-            </div>
-            <span className="admin-sidebar__brand-sub">ระบบจัดการคลังสินค้า</span>
-          </div>
-        </div>
+        <SidebarBrand />
 
         <div className="admin-sidebar__scroll">
           <div className="admin-sidebar__section-label">จัดการคลังสินค้า</div>
@@ -348,34 +429,10 @@ export default function AdminLayout({
             </NavLink>
           </nav>
 
-          <div className="admin-sidebar__section-label">ระบบผู้ดูแล</div>
-          <nav className="admin-sidebar__nav">
-            <NavLink
-              to="/admin/users"
-              className={({ isActive }) =>
-                `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
-              }
-            >
-              <UsersIcon />
-              <span>จัดการพนักงาน</span>
-            </NavLink>
-
-            <NavLink
-              to="/admin/reports"
-              className={({ isActive }) =>
-                `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
-              }
-            >
-              <ReportIcon />
-              <span>รายงานสรุป</span>
-            </NavLink>
-          </nav>
+          <AdminSystemNav />
         </div>
 
-        <div className="admin-sidebar__footer">
-          <span className="admin-sidebar__user-name">{displayName}</span>
-          <span className="admin-sidebar__user-tag">ผู้ดูแลระบบ</span>
-        </div>
+        <SidebarFooter displayName={displayName} onLogout={handleLogout} />
       </aside>
 
       {/* Main Content Area */}
@@ -419,16 +476,6 @@ export default function AdminLayout({
                     {liveStats.pendingCount > 99 ? '99+' : liveStats.pendingCount}
                   </span>
                 )}
-              </button>
-
-              <button
-                type="button"
-                className="admin-header__icon-btn admin-header__logout"
-                onClick={handleLogout}
-                aria-label="ออกจากระบบ"
-                title="ออกจากระบบ"
-              >
-                <LogoutIcon />
               </button>
             </div>
 
@@ -542,46 +589,49 @@ export default function AdminLayout({
         </div>
       )}
 
-      {/* Mobile More Menu Bottom Sheet */}
-      {mobileMoreOpen && (
+      {/* Mobile Right-Side Sidebar Drawer */}
+      {!hideMobileBottomNav && (
         <div
-          className="admin-more-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileMoreOpen(false);
-          }}
+          className={`admin-mobile-drawer-layer ${
+            mobileMoreOpen ? 'admin-mobile-drawer-layer--open' : ''
+          }`}
+          aria-hidden={!mobileMoreOpen}
         >
-          <div className="admin-more-sheet" role="dialog" aria-label="เมนูเพิ่มเติมผู้ดูแลระบบ">
-            <div className="admin-more-sheet__header">
-              <span>เมนูเพิ่มเติม (Admin)</span>
+          <div
+            className="admin-mobile-drawer-backdrop"
+            onClick={() => setMobileMoreOpen(false)}
+          />
+
+          <aside
+            className="admin-mobile-drawer"
+            role="dialog"
+            aria-modal={mobileMoreOpen}
+            aria-label="เมนูเพิ่มเติมผู้ดูแลระบบ"
+          >
+            <div className="admin-mobile-drawer__header">
+              <SidebarBrand />
               <button
                 type="button"
+                className="admin-mobile-drawer__close"
                 onClick={() => setMobileMoreOpen(false)}
                 aria-label="ปิดเมนูเพิ่มเติม"
               >
-                ✕
+                <CloseIcon />
               </button>
             </div>
-            <div className="admin-more-sheet__links">
-              <NavLink
-                to="/admin/users"
-                className={({ isActive }) =>
-                  `admin-more-sheet__link ${isActive ? 'admin-more-sheet__link--active' : ''}`
-                }
-              >
-                <UsersIcon />
-                <span>จัดการพนักงาน</span>
-              </NavLink>
-              <NavLink
-                to="/admin/reports"
-                className={({ isActive }) =>
-                  `admin-more-sheet__link ${isActive ? 'admin-more-sheet__link--active' : ''}`
-                }
-              >
-                <ReportIcon />
-                <span>รายงานสรุป</span>
-              </NavLink>
+
+            <div className="admin-sidebar__scroll">
+              <AdminSystemNav onLinkClick={() => setMobileMoreOpen(false)} />
             </div>
-          </div>
+
+            <SidebarFooter
+              displayName={displayName}
+              onLogout={() => {
+                setMobileMoreOpen(false);
+                handleLogout();
+              }}
+            />
+          </aside>
         </div>
       )}
     </div>

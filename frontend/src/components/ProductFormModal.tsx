@@ -1,14 +1,19 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  incrementUnitUsage,
+  loadUnits,
+  type UnitOption,
+} from '../services/unitService';
 import {
   CATEGORY_LABELS,
   STATUS_DETAIL_LABELS,
-  UNIT_OPTIONS,
   type Product,
   type ProductCategory,
   type ProductFormValues,
   type StockStatus,
   type TrackingType,
 } from '../types/product';
+import UnitCombobox from './UnitCombobox';
 import './ProductFormModal.css';
 
 interface ProductFormModalProps {
@@ -62,12 +67,14 @@ export default function ProductFormModal({
   const [quantity, setQuantity] = useState('0');
   const [minStock, setMinStock] = useState('0');
   const [unit, setUnit] = useState('ชิ้น');
+  const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [manualStatus, setManualStatus] = useState<StockStatus>('in_stock');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
+    setUnitOptions(loadUnits());
 
     if (editingProduct) {
       setName(editingProduct.name);
@@ -101,13 +108,6 @@ export default function ProductFormModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const availableUnits = useMemo(() => {
-    if (unit && !UNIT_OPTIONS.includes(unit)) {
-      return [unit, ...UNIT_OPTIONS];
-    }
-    return UNIT_OPTIONS;
-  }, [unit]);
-
   if (!isOpen) return null;
 
   const isEditMode = Boolean(editingProduct);
@@ -119,13 +119,18 @@ export default function ProductFormModal({
       return;
     }
 
+    const finalUnit = unit.trim() || 'ชิ้น';
+    if (trackingType === 'quantity') {
+      setUnitOptions((prev) => incrementUnitUsage(prev, finalUnit));
+    }
+
     onSubmit({
       name: name.trim(),
       category,
       trackingType,
       quantity: Math.max(0, Number.parseInt(quantity || '0', 10) || 0),
       minStock: Math.max(0, Number.parseInt(minStock || '0', 10) || 0),
-      unit: unit.trim() || 'ชิ้น',
+      unit: finalUnit,
       manualStatus,
     });
   };
@@ -226,21 +231,13 @@ export default function ProductFormModal({
                 <label htmlFor="product-unit">
                   {isEditMode ? 'หน่วยบรรจุภัณฑ์' : 'หน่วยของสินค้า (หน่วยย่อย)'}
                 </label>
-                <div className="modal-select-wrap">
-                  <select
-                    id="product-unit"
-                    className="modal-select"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                  >
-                    {availableUnits.map((unitOption) => (
-                      <option key={unitOption} value={unitOption}>
-                        {unitOption}
-                      </option>
-                    ))}
-                  </select>
-                  <SelectChevron />
-                </div>
+                <UnitCombobox
+                  id="product-unit"
+                  value={unit}
+                  units={unitOptions}
+                  onChange={(nextUnit) => setUnit(nextUnit)}
+                  onUnitsChange={setUnitOptions}
+                />
               </div>
             </>
           ) : (

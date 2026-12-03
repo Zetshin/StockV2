@@ -19,6 +19,8 @@
 .modal-sheet {
   width: 100%;
   max-width: 440px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   background-color: #ffffff;
   border-radius: 24px;
   padding: 24px 22px 22px;
