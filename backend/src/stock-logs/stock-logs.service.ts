@@ -21,13 +21,13 @@ export class StockLogsService {
   async list(query: ListStockLogsQuery) {
     const conditions: SQL[] = [];
     if (query.since) {
-      conditions.push(gte(stockLogs.createdAt, query.since));
+      conditions.push(gte(stockLogs.createdAt, new Date(query.since)));
     }
     if (query.start) {
-      conditions.push(gte(stockLogs.createdAt, query.start));
+      conditions.push(gte(stockLogs.createdAt, new Date(query.start)));
     }
     if (query.end) {
-      conditions.push(lt(stockLogs.createdAt, query.end));
+      conditions.push(lt(stockLogs.createdAt, new Date(query.end)));
     }
     if (query.user_id) {
       conditions.push(eq(stockLogs.userId, query.user_id));
@@ -51,7 +51,7 @@ export class StockLogsService {
   async listMine(userId: string, query: MyStockLogsQuery) {
     const since = new Date(
       Date.now() - query.days * 24 * 60 * 60 * 1000,
-    ).toISOString();
+    );
     const rows = await this.db
       .select()
       .from(stockLogs)
@@ -68,8 +68,8 @@ export class StockLogsService {
       .delete(stockLogs)
       .where(
         and(
-          gte(stockLogs.createdAt, query.start),
-          lt(stockLogs.createdAt, query.end),
+          gte(stockLogs.createdAt, new Date(query.start)),
+          lt(stockLogs.createdAt, new Date(query.end)),
         ),
       )
       .returning({ id: stockLogs.id });

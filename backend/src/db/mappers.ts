@@ -22,8 +22,8 @@ export function toPublicUser(row: UserRow): PublicUser {
     username: row.username,
     full_name: row.fullName,
     role: row.role,
-    created_at: row.createdAt,
-    updated_at: row.updatedAt,
+    created_at: row.createdAt.toISOString(),
+    updated_at: row.updatedAt.toISOString(),
   };
 }
 
@@ -37,8 +37,8 @@ export function toProductDto(row: ProductRow) {
     min_qty: row.minQty,
     unit: row.unit,
     current_status: row.currentStatus,
-    created_at: row.createdAt,
-    updated_at: row.updatedAt,
+    created_at: row.createdAt.toISOString(),
+    updated_at: row.updatedAt.toISOString(),
   };
 }
 
@@ -56,7 +56,7 @@ export function toStockLogDto(row: StockLogRow) {
     new_status: row.newStatus,
     unit: row.unit,
     note: row.note,
-    created_at: row.createdAt,
+    created_at: row.createdAt.toISOString(),
   };
 }
 
@@ -85,9 +85,9 @@ export function toProductRequestDto(
     reviewed_by: row.reviewedBy,
     reviewer_name: row.reviewerName,
     admin_note: row.adminNote,
-    reviewed_at: row.reviewedAt,
-    created_at: row.createdAt,
-    updated_at: row.updatedAt,
+    reviewed_at: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+    created_at: row.createdAt.toISOString(),
+    updated_at: row.updatedAt.toISOString(),
     items: items.map(toProductRequestItemDto),
   };
 }
@@ -101,6 +101,6 @@ export function toNotificationDto(row: NotificationRow) {
     message: row.message,
     reference_id: row.referenceId,
     is_read: row.isRead,
-    created_at: row.createdAt,
+    created_at: row.createdAt.toISOString(),
   };
 }

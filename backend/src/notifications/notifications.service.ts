@@ -66,7 +66,7 @@ export class NotificationsService {
   }
 
   async notifyUser(recipientId: string, input: CreateNotificationInput) {
-    const now = new Date().toISOString();
+    const now = new Date();
     const [created] = await this.db
       .insert(notifications)
       .values({
@@ -88,7 +88,7 @@ export class NotificationsService {
     const adminIds = await this.users.findAdminIds();
     if (adminIds.length === 0) return;
 
-    const now = new Date().toISOString();
+    const now = new Date();
     await this.db.insert(notifications).values(
       adminIds.map((recipientId) => ({
         id: randomUUID(),

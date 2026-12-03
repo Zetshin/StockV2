@@ -1,4 +1,4 @@
-import type { LibSQLDatabase } from 'drizzle-orm/libsql';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { relations } from './relations.js';
 
-export type Database = LibSQLDatabase<typeof relations>;
+export type Database = NodePgDatabase<typeof relations>;

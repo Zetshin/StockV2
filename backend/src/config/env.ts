@@ -7,7 +7,7 @@ const envSchema = z
       .default('development'),
     HOST: z.string().trim().min(1).default('0.0.0.0'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-    DATABASE_FILE: z.string().trim().min(1).default('data/stocksiamit.db'),
+    DATABASE_URL: z.string().trim().optional(),
     JWT_SECRET: z.string().optional(),
     JWT_EXPIRES_IN: z.string().trim().min(1).default('12h'),
     CORS_ORIGIN: z.string().trim().optional(),
@@ -19,6 +19,25 @@ const envSchema = z
     SEED_STAFF_NAME: z.string().trim().min(1).default('พนักงาน'),
   })
   .superRefine((val, ctx) => {
+    const dbUrl = val.DATABASE_URL?.trim() ?? '';
+    if (val.NODE_ENV === 'production' && !dbUrl) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'DATABASE_URL is required in production',
+      });
+    } else if (
+      dbUrl &&
+      !dbUrl.startsWith('postgres://') &&
+      !dbUrl.startsWith('postgresql://')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'DATABASE_URL must start with postgres:// or postgresql://',
+      });
+    }
+
     const secret = val.JWT_SECRET?.trim() ?? '';
     if (
       val.NODE_ENV === 'production' &&
@@ -44,6 +63,9 @@ export function validateEnv(config: Record<string, unknown>) {
   const parsed = envSchema.parse(config);
   return {
     ...parsed,
+    DATABASE_URL:
+      parsed.DATABASE_URL?.trim() ||
+      'postgresql://postgres:postgres@localhost:5432/stocksiamit',
     JWT_SECRET:
       parsed.JWT_SECRET?.trim() ||
       'stocksiamit-local-dev-jwt-secret-minimum-32-bytes',

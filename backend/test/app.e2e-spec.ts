@@ -1,34 +1,44 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, type TestingModule } from '@nestjs/testing';
+import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
+import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { resolveFrontendDir } from '../src/common/paths.js';
+import { resolveFrontendDir, resolveMigrationsDir } from '../src/common/paths.js';
+import { DrizzleConfigService } from '../src/db/drizzle-config.service.js';
+import { relations } from '../src/db/relations.js';
 
 describe('StockSiamIT 6-Table API (e2e)', () => {
   let app: NestExpressApplication<App>;
-  let dbFile: string;
   let adminToken: string;
   let staffToken: string;
   let createdProductId: string;
   let createdStatusProductId: string;
 
   beforeAll(async () => {
-    dbFile = path.join(os.tmpdir(), `stocksiamit-e2e-${Date.now()}.db`);
-    process.env.DATABASE_FILE = dbFile;
-
     const { AppModule } = await import('../src/app.module.js');
 
-    const moduleFixture: TestingModule = await Test.createTestingModule({
+    const builder = Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(PasswordHasher)
-      .useValue(new PasswordHasher({ logN: 10 }))
-      .compile();
+      .useValue(new PasswordHasher({ logN: 10 }));
+
+    if (process.env.TEST_DATABASE_URL) {
+      process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+    } else {
+      const pglite = new PGlite();
+      const testDb = drizzlePglite({ client: pglite, relations });
+      await migratePglite(testDb, { migrationsFolder: resolveMigrationsDir() });
+      builder.overrideProvider(DrizzleConfigService).useValue({
+        createDrizzleOptions: () => ({ db: testDb }),
+      });
+    }
+
+    const moduleFixture: TestingModule = await builder.compile();
 
     app = moduleFixture.createNestApplication<NestExpressApplication>();
     app.enableShutdownHooks();
@@ -42,13 +52,6 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
   afterAll(async () => {
     if (app) {
       await app.close();
-    }
-    for (const suffix of ['', '-wal', '-shm']) {
-      try {
-        fs.unlinkSync(dbFile + suffix);
-      } catch {
-        // ignore missing temp files
-      }
     }
   });
 
@@ -314,5 +317,30 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     expect(oilRequest.requester_id).toBeNull();
     expect(oilRequest.requester_name).toBe('Oil');
     expect(oilRequest.items).toHaveLength(2);
+
+    // Date-range filtering against PostgreSQL timestamptz columns
+    const start = new Date(Date.now() - 60_000).toISOString();
+    const end = new Date(Date.now() + 60_000).toISOString();
+    const rangedLogs = await request(app.getHttpServer())
+      .get('/api/stock-logs')
+      .query({ start, end })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(rangedLogs.body.length).toBeGreaterThan(0);
+    expect(typeof rangedLogs.body[0].created_at).toBe('string');
+
+    const myLogs = await request(app.getHttpServer())
+      .get('/api/stock-logs/mine')
+      .query({ days: 7 })
+      .set('Authorization', `Bearer ${staffToken}`)
+      .expect(200);
+    expect(myLogs.body.length).toBeGreaterThan(0);
+
+    const deletedRange = await request(app.getHttpServer())
+      .delete('/api/stock-logs')
+      .query({ start, end })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(deletedRange.body.deleted).toBe(rangedLogs.body.length);
   });
 });

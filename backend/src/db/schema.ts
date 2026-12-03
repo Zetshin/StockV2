@@ -1,4 +1,11 @@
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  boolean,
+  doublePrecision,
+  index,
+  pgTable,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 
 export type UserRole = 'ADMIN' | 'STAFF';
 export type CountMethod = 'QUANTITY' | 'STATUS';
@@ -22,34 +29,34 @@ export type NotificationType =
   | 'LOW_STOCK'
   | 'OUT_OF_STOCK';
 
-export const users = sqliteTable('users', {
+export const users = pgTable('users', {
   id: text('id').primaryKey(),
   username: text('username').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   fullName: text('full_name').notNull(),
   role: text('role').$type<UserRole>().notNull().default('STAFF'),
-  createdAt: text('created_at').notNull(),
-  updatedAt: text('updated_at').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
 });
 
-export const products = sqliteTable(
+export const products = pgTable(
   'products',
   {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
     category: text('category'),
     countMethod: text('count_method').$type<CountMethod>().notNull(),
-    currentQty: real('current_qty'),
-    minQty: real('min_qty'),
+    currentQty: doublePrecision('current_qty'),
+    minQty: doublePrecision('min_qty'),
     unit: text('unit'),
     currentStatus: text('current_status').$type<StockStatus>(),
-    createdAt: text('created_at').notNull(),
-    updatedAt: text('updated_at').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (t) => [index('idx_products_category').on(t.category)],
 );
 
-export const stockLogs = sqliteTable(
+export const stockLogs = pgTable(
   'stock_logs',
   {
     id: text('id').primaryKey(),
@@ -62,13 +69,13 @@ export const stockLogs = sqliteTable(
     }),
     userName: text('user_name').notNull(),
     actionType: text('action_type').$type<StockActionType>().notNull(),
-    previousQty: real('previous_qty'),
-    newQty: real('new_qty'),
+    previousQty: doublePrecision('previous_qty'),
+    newQty: doublePrecision('new_qty'),
     previousStatus: text('previous_status').$type<StockStatus>(),
     newStatus: text('new_status').$type<StockStatus>(),
     unit: text('unit'),
     note: text('note'),
-    createdAt: text('created_at').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (t) => [
     index('idx_stock_logs_user_time').on(t.userId, t.createdAt),
@@ -77,7 +84,7 @@ export const stockLogs = sqliteTable(
   ],
 );
 
-export const productRequests = sqliteTable(
+export const productRequests = pgTable(
   'product_requests',
   {
     id: text('id').primaryKey(),
@@ -93,9 +100,9 @@ export const productRequests = sqliteTable(
     }),
     reviewerName: text('reviewer_name'),
     adminNote: text('admin_note'),
-    reviewedAt: text('reviewed_at'),
-    createdAt: text('created_at').notNull(),
-    updatedAt: text('updated_at').notNull(),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (t) => [
     index('idx_requests_requester').on(t.requesterId, t.status, t.createdAt),
@@ -103,7 +110,7 @@ export const productRequests = sqliteTable(
   ],
 );
 
-export const productRequestItems = sqliteTable(
+export const productRequestItems = pgTable(
   'product_request_items',
   {
     id: text('id').primaryKey(),
@@ -111,14 +118,14 @@ export const productRequestItems = sqliteTable(
       .notNull()
       .references(() => productRequests.id, { onDelete: 'cascade' }),
     itemName: text('item_name').notNull(),
-    quantity: real('quantity').notNull(),
+    quantity: doublePrecision('quantity').notNull(),
     unit: text('unit').notNull(),
     itemDetail: text('item_detail'),
   },
   (t) => [index('idx_request_items_request').on(t.requestId)],
 );
 
-export const notifications = sqliteTable(
+export const notifications = pgTable(
   'notifications',
   {
     id: text('id').primaryKey(),
@@ -129,8 +136,8 @@ export const notifications = sqliteTable(
     title: text('title').notNull(),
     message: text('message').notNull(),
     referenceId: text('reference_id'),
-    isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
-    createdAt: text('created_at').notNull(),
+    isRead: boolean('is_read').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (t) => [
     index('idx_notifications_recipient').on(

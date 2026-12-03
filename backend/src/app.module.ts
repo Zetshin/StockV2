@@ -1,20 +1,14 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { Module } from '@nestjs/common';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { createObserveModule } from '@nestjs/observe';
-import { sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/libsql';
-import { migrate } from 'drizzle-orm/libsql/migrator';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
-import { resolveMigrationsDir } from './common/paths.js';
 import { validateEnv, type AppEnv } from './config/env.js';
-import { relations } from './db/relations.js';
+import { DrizzleConfigService } from './db/drizzle-config.service.js';
 import { EventsModule } from './events/events.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ProductRequestsModule } from './product-requests/product-requests.module.js';
@@ -40,18 +34,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       validate: validateEnv,
     }),
     DrizzleModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: async (config: ConfigService<AppEnv, true>) => {
-        const dbFile = config.get('DATABASE_FILE', { infer: true });
-        if (dbFile !== ':memory:') {
-          fs.mkdirSync(path.dirname(dbFile), { recursive: true });
-        }
-        const url = dbFile === ':memory:' ? ':memory:' : `file:${dbFile}`;
-        const db = drizzle({ connection: { url }, relations });
-        await db.run(sql`PRAGMA foreign_keys = ON`);
-        await migrate(db, { migrationsFolder: resolveMigrationsDir() });
-        return { db };
-      },
+      useClass: DrizzleConfigService,
     }),
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],

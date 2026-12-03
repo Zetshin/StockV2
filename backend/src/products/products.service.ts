@@ -78,7 +78,7 @@ export class ProductsService {
   }
 
   async create(dto: CreateProductDto, actor: PublicUser) {
-    const now = new Date().toISOString();
+    const now = new Date();
     const countMethod: CountMethod = dto.count_method;
     const unit =
       countMethod === 'QUANTITY' ? normalizeOptionalText(dto.unit) : null;
@@ -151,7 +151,7 @@ export class ProductsService {
   }
 
   async update(id: string, dto: UpdateProductDto, actor: PublicUser) {
-    const now = new Date().toISOString();
+    const now = new Date();
     const isAdmin = actor.role === 'ADMIN';
 
     const { before, after } = await this.db.transaction(async (tx) => {
@@ -325,7 +325,7 @@ export class ProductsService {
   }
 
   async remove(id: string, actor: PublicUser): Promise<void> {
-    const now = new Date().toISOString();
+    const now = new Date();
     await this.db.transaction(async (tx) => {
       const [before] = await tx
         .select()

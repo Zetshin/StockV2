@@ -72,7 +72,7 @@ export class ProductRequestsService {
   }
 
   async create(dto: CreateProductRequestDto, actor: PublicUser) {
-    const now = new Date().toISOString();
+    const now = new Date();
     const requestId = randomUUID();
 
     const { created, items } = await this.db.transaction(async (tx) => {
@@ -126,7 +126,7 @@ export class ProductRequestsService {
   }
 
   async review(id: string, dto: ReviewProductRequestDto, admin: PublicUser) {
-    const now = new Date().toISOString();
+    const now = new Date();
     const [existing] = await this.db
       .select()
       .from(productRequests)
@@ -202,7 +202,7 @@ export class ProductRequestsService {
       throw new BadRequestException('ไม่สามารถยกเลิกคำขอในสถานะนี้ได้');
     }
 
-    const now = new Date().toISOString();
+    const now = new Date();
     const [updated] = await this.db
       .update(productRequests)
       .set({

@@ -67,7 +67,7 @@ export class UsersRepository {
     fullName: string;
     role: UserRole;
   }): Promise<PublicUser> {
-    const now = new Date().toISOString();
+    const now = new Date();
     try {
       const [created] = await this.db
         .insert(users)
@@ -91,7 +91,7 @@ export class UsersRepository {
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
-    const now = new Date().toISOString();
+    const now = new Date();
     const [updated] = await this.db
       .update(users)
       .set({ passwordHash, updatedAt: now })
