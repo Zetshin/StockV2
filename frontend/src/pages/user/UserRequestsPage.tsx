@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import RequestCard from '../../components/RequestCard';
+import UnitCombobox from '../../components/UnitCombobox';
 import UserHeader from '../../components/UserHeader';
 import { useAuth } from '../../context/AuthContext';
 import { loadProducts } from '../../services/productService';
@@ -10,6 +11,11 @@ import {
   createProductRequest,
   loadRequests,
 } from '../../services/requestService';
+import {
+  incrementUnitUsage,
+  loadUnits,
+  type UnitOption,
+} from '../../services/unitService';
 import { getProductStatus } from '../../types/product';
 import {
   REQUEST_STATUS_FILTER_LABELS,
@@ -122,6 +128,7 @@ export default function UserRequestsPage() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   // New request form state
+  const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [productName, setProductName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState('');
@@ -232,7 +239,7 @@ export default function UserRequestsPage() {
       errors.quantity = 'กรุณาระบุจำนวนตั้งแต่ 1 ขึ้นไป';
     }
     if (!unit.trim()) {
-      errors.unit = 'กรุณากรอกหน่วยนับ';
+      errors.unit = 'กรุณาเลือกหรือเพิ่มหน่วยนับ';
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -245,15 +252,17 @@ export default function UserRequestsPage() {
     const requesterName = user?.name || user?.username || 'Donut';
     const parsedQty = Number.parseInt(quantity, 10);
     const trimmedDetails = extraNote.trim();
+    const trimmedUnit = unit.trim();
 
     const updated = createProductRequest(requests, requesterName, {
       productName: productName.trim(),
       quantity: parsedQty,
-      unit: unit.trim(),
+      unit: trimmedUnit,
       reason: trimmedDetails || 'ขอเพิ่มรายการสินค้าเข้าคลัง',
       extraNote: trimmedDetails || undefined,
     });
 
+    setUnitOptions((prev) => incrementUnitUsage(prev, trimmedUnit));
     setRequests(updated);
     setProductName('');
     setQuantity('');
@@ -381,56 +390,54 @@ export default function UserRequestsPage() {
                     )}
                   </div>
 
-                  <div className="req-field-row">
-                    <div className="req-field">
-                      <label htmlFor="req-quantity">
-                        จำนวนที่ต้องการ <span className="req-required">*</span>
-                      </label>
-                      <input
-                        id="req-quantity"
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        placeholder="เช่น 10"
-                        value={quantity}
-                        onChange={(e) => {
-                          setQuantity(e.target.value);
-                          if (formErrors.quantity) {
-                            setFormErrors((prev) => ({ ...prev, quantity: undefined }));
-                          }
-                        }}
-                        className={formErrors.quantity ? 'has-error' : ''}
-                      />
-                      {formErrors.quantity && (
-                        <span className="req-field-error" role="alert">
-                          {formErrors.quantity}
-                        </span>
-                      )}
-                    </div>
+                  <div className="req-field">
+                    <label htmlFor="req-quantity">
+                      จำนวนที่ต้องการ <span className="req-required">*</span>
+                    </label>
+                    <input
+                      id="req-quantity"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      placeholder="เช่น 10"
+                      value={quantity}
+                      onChange={(e) => {
+                        setQuantity(e.target.value);
+                        if (formErrors.quantity) {
+                          setFormErrors((prev) => ({ ...prev, quantity: undefined }));
+                        }
+                      }}
+                      className={formErrors.quantity ? 'has-error' : ''}
+                    />
+                    {formErrors.quantity && (
+                      <span className="req-field-error" role="alert">
+                        {formErrors.quantity}
+                      </span>
+                    )}
+                  </div>
 
-                    <div className="req-field">
-                      <label htmlFor="req-unit">
-                        หน่วยนับ <span className="req-required">*</span>
-                      </label>
-                      <input
-                        id="req-unit"
-                        type="text"
-                        placeholder="เช่น ขวด, ห่อ, กระป๋อง"
-                        value={unit}
-                        onChange={(e) => {
-                          setUnit(e.target.value);
-                          if (formErrors.unit) {
-                            setFormErrors((prev) => ({ ...prev, unit: undefined }));
-                          }
-                        }}
-                        className={formErrors.unit ? 'has-error' : ''}
-                      />
-                      {formErrors.unit && (
-                        <span className="req-field-error" role="alert">
-                          {formErrors.unit}
-                        </span>
-                      )}
-                    </div>
+                  <div className="req-field">
+                    <label htmlFor="req-unit">
+                      หน่วยนับ <span className="req-required">*</span>
+                    </label>
+                    <UnitCombobox
+                      id="req-unit"
+                      value={unit}
+                      units={unitOptions}
+                      hasError={Boolean(formErrors.unit)}
+                      onChange={(nextUnit) => {
+                        setUnit(nextUnit);
+                        if (formErrors.unit) {
+                          setFormErrors((prev) => ({ ...prev, unit: undefined }));
+                        }
+                      }}
+                      onUnitsChange={setUnitOptions}
+                    />
+                    {formErrors.unit && (
+                      <span className="req-field-error" role="alert">
+                        {formErrors.unit}
+                      </span>
+                    )}
                   </div>
 
                   <div className="req-field">

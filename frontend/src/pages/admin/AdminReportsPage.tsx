@@ -9,8 +9,10 @@ import {
 } from '../../services/historyService';
 import { loadProducts } from '../../services/productService';
 import {
+  copyTextToClipboard,
   exportReportToExcel,
   exportReportToPdf,
+  exportReportToTxt,
 } from '../../services/reportExportService';
 import { loadRequests } from '../../services/requestService';
 import { loadManagedUsers } from '../../services/userService';
@@ -94,6 +96,39 @@ function PdfFileIcon() {
   );
 }
 
+function TxtFileIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7l-5-5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M14 2v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <rect x="6.5" y="12.5" width="11" height="6.5" rx="1.5" fill="currentColor" />
+      <text
+        x="12"
+        y="17.4"
+        textAnchor="middle"
+        fill="#2563eb"
+        fontSize="5.2"
+        fontWeight="800"
+        fontFamily="sans-serif"
+      >
+        TXT
+      </text>
+    </svg>
+  );
+}
+
 function CalendarIcon() {
   return (
     <svg
@@ -164,6 +199,12 @@ export default function AdminReportsPage() {
   const [categoryChip, setCategoryChip] = useState<ChangeCategoryChip>('all');
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [textModal, setTextModal] = useState<{
+    title: string;
+    content: string;
+    filename: string;
+  } | null>(null);
+  const [copiedInModal, setCopiedInModal] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   const products = useMemo(() => loadProducts(), []);
@@ -297,6 +338,106 @@ export default function AdminReportsPage() {
     return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filteredHistory]);
 
+  useEffect(() => {
+    if (!textModal) return;
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTextModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [textModal]);
+
+  const buildPlainTextReport = (): {
+    title: string;
+    content: string;
+    filename: string;
+  } => {
+    if (activeTab === 'purchase') {
+      const lines: string[] = [
+        'รายการซื้อสินค้า - SiamIT Stock',
+        `รวมรายการเติมสต๊อกและคำขอพนักงาน (${filteredPurchaseItems.length} รายการ)`,
+        '------------------------------',
+      ];
+
+      if (filteredPurchaseItems.length === 0) {
+        lines.push('ไม่พบรายการที่ต้องจัดซื้อ');
+      } else {
+        filteredPurchaseItems.forEach((item, index) => {
+          lines.push(
+            `${index + 1}. ${item.productName} — ${item.quantityText} (${item.sourceLabel})`,
+          );
+        });
+      }
+
+      return {
+        title: 'ส่งออกข้อความ: รายการซื้อสินค้า',
+        content: lines.join('\n'),
+        filename: 'siamit-purchase-list.txt',
+      };
+    }
+
+    const rangeText =
+      startDate || endDate
+        ? formatThaiBERangeLabel(startDate, endDate)
+        : 'ทุกช่วงวันที่';
+    const staffText =
+      selectedStaff === 'all' ? 'พนักงานทั้งหมด' : `พนักงาน: ${selectedStaff}`;
+
+    const lines: string[] = [
+      'ประวัติการเปลี่ยนแปลงสต๊อก - SiamIT Stock',
+      `ช่วงวันที่: ${rangeText} | ${staffText} (${filteredHistory.length} รายการ)`,
+      '------------------------------',
+    ];
+
+    if (groupedHistory.length === 0) {
+      lines.push('ไม่พบประวัติการเปลี่ยนแปลงตามตัวกรองที่เลือก');
+    } else {
+      groupedHistory.forEach(([dateKey, items], groupIdx) => {
+        if (groupIdx > 0) lines.push('');
+        lines.push(`[${formatThaiDateHeader(dateKey)} · ${items.length} รายการ]`);
+        items.forEach((item, idx) => {
+          const detail = describeEntryForExport(item).replace(/->/g, '→');
+          lines.push(
+            `${idx + 1}. ${item.productName} | ${item.actionLabel} | ${detail} (${item.timeLabel} · โดย ${item.actorName})`,
+          );
+        });
+      });
+    }
+
+    return {
+      title: 'ส่งออกข้อความ: ประวัติการเปลี่ยนแปลง',
+      content: lines.join('\n'),
+      filename: 'siamit-stock-changes.txt',
+    };
+  };
+
+  const handleOpenTextExport = async () => {
+    const report = buildPlainTextReport();
+    setTextModal(report);
+    const copied = await copyTextToClipboard(report.content);
+    setCopiedInModal(copied);
+    showToast(
+      copied
+        ? 'คัดลอกข้อความรายงานเรียบร้อยแล้ว'
+        : 'สร้างข้อความรายงานพร้อมคัดลอกแล้ว',
+    );
+  };
+
+  const handleCopyFromModal = async () => {
+    if (!textModal) return;
+    const copied = await copyTextToClipboard(textModal.content);
+    setCopiedInModal(copied);
+    showToast(
+      copied ? 'คัดลอกข้อความเรียบร้อยแล้ว' : 'ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคัดลอกเอง',
+    );
+  };
+
+  const handleDownloadTxtFromModal = () => {
+    if (!textModal) return;
+    exportReportToTxt(textModal.content, textModal.filename);
+    showToast(`ดาวน์โหลดไฟล์ ${textModal.filename} เรียบร้อยแล้ว`);
+  };
+
   const handleExport = (format: 'xls' | 'pdf') => {
     if (activeTab === 'purchase') {
       const title = 'รายงานรายการซื้อสินค้า';
@@ -418,6 +559,15 @@ export default function AdminReportsPage() {
           </div>
 
           <div className="reports-export-actions">
+            <button
+              type="button"
+              className="export-icon-btn export-icon-btn--txt"
+              onClick={() => void handleOpenTextExport()}
+              aria-label="คัดลอกหรือส่งออกเป็นข้อความ (.txt)"
+              title="คัดลอก / ส่งออกข้อความ (.txt)"
+            >
+              <TxtFileIcon />
+            </button>
             <button
               type="button"
               className="export-icon-btn export-icon-btn--xls"
@@ -644,6 +794,58 @@ export default function AdminReportsPage() {
           setCalendarOpen(false);
         }}
       />
+
+      {textModal && (
+        <div
+          className="text-export-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="text-export-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTextModal(null);
+          }}
+        >
+          <div className="text-export-modal">
+            <div className="text-export-modal__header">
+              <h2 id="text-export-title">{textModal.title}</h2>
+              <button
+                type="button"
+                className="text-export-modal__close"
+                onClick={() => setTextModal(null)}
+                aria-label="ปิดหน้าต่าง"
+              >
+                ✕
+              </button>
+            </div>
+
+            <textarea
+              className="text-export-modal__textarea"
+              value={textModal.content}
+              readOnly
+              rows={11}
+              aria-label="ข้อความรายงานที่จัดเรียงแล้ว"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+
+            <div className="text-export-modal__actions">
+              <button
+                type="button"
+                className="text-export-btn text-export-btn--download"
+                onClick={handleDownloadTxtFromModal}
+              >
+                ดาวน์โหลด .txt
+              </button>
+              <button
+                type="button"
+                className="text-export-btn text-export-btn--copy"
+                onClick={() => void handleCopyFromModal()}
+              >
+                {copiedInModal ? '✓ คัดลอกข้อความแล้ว' : 'คัดลอกข้อความ'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toastMessage && (
         <div className="admin-reports-toast" role="status" aria-live="polite">
