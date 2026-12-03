@@ -34,8 +34,9 @@
 }
 
 .status-pill--low {
-  background-color: #d97706;
-  box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.5);
+  background-color: #fde68a;
+  color: #451a03;
+  box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.3);
 }
 
 .status-pill--in_stock {
