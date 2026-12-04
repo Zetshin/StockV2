@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { loadProducts } from '../../services/productService';
 import { loadRequests } from '../../services/requestService';
 import { getProductStatus } from '../../types/product';
+import LogoutConfirmModal from '../LogoutConfirmModal';
 import './AdminLayout.css';
 
 interface AdminLayoutProps {
@@ -324,6 +325,7 @@ export default function AdminLayout({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
 
   const liveStats = useMemo(() => {
@@ -432,7 +434,10 @@ export default function AdminLayout({
           <AdminSystemNav />
         </div>
 
-        <SidebarFooter displayName={displayName} onLogout={handleLogout} />
+        <SidebarFooter
+          displayName={displayName}
+          onLogout={() => setLogoutConfirmOpen(true)}
+        />
       </aside>
 
       {/* Main Content Area */}
@@ -628,12 +633,21 @@ export default function AdminLayout({
               displayName={displayName}
               onLogout={() => {
                 setMobileMoreOpen(false);
-                handleLogout();
+                setLogoutConfirmOpen(true);
               }}
             />
           </aside>
         </div>
       )}
+      <LogoutConfirmModal
+        isOpen={logoutConfirmOpen}
+        userName={displayName}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          handleLogout();
+        }}
+      />
     </div>
   );
 }

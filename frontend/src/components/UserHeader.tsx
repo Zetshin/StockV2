@@ -4,6 +4,7 @@ import siamItLogo from '../assets/siamit-logo.png';
 import { useAuth } from '../context/AuthContext';
 import type { Product } from '../types/product';
 import NotificationPopover from './NotificationPopover';
+import LogoutConfirmModal from './LogoutConfirmModal';
 import UserSidebar from './UserSidebar';
 import './UserHeader.css';
 
@@ -119,6 +120,7 @@ export default function UserHeader({
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -202,7 +204,7 @@ export default function UserHeader({
               <button
                 type="button"
                 className="user-header__icon-btn user-header__logout-btn"
-                onClick={handleLogout}
+                onClick={() => setLogoutConfirmOpen(true)}
                 aria-label="ออกจากระบบ"
                 title="ออกจากระบบ"
               >
@@ -224,6 +226,16 @@ export default function UserHeader({
         isOpen={sidebarOpen}
         user={user}
         onClose={() => setSidebarOpen(false)}
+      />
+
+      <LogoutConfirmModal
+        isOpen={logoutConfirmOpen}
+        userName={displayName}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          handleLogout();
+        }}
       />
     </>
   );
