@@ -6,6 +6,7 @@ import { loadProducts } from '../../services/productService';
 import { loadRequests } from '../../services/requestService';
 import { getProductStatus } from '../../types/product';
 import LogoutConfirmModal from '../LogoutConfirmModal';
+import ProfileMenu from '../ProfileMenu';
 import './AdminLayout.css';
 
 interface AdminLayoutProps {
@@ -158,26 +159,6 @@ function BellIcon() {
   );
 }
 
-function LogoutIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <polyline points="16 17 21 12 16 7" />
-      <line x1="21" y1="12" x2="9" y2="12" />
-    </svg>
-  );
-}
-
 function CloseIcon() {
   return (
     <svg
@@ -249,66 +230,14 @@ function AdminSystemNav({ onLinkClick }: { onLinkClick?: () => void }) {
   );
 }
 
-function SidebarFooter({
-  displayName,
-  onLogout,
-}: {
-  displayName: string;
-  onLogout: () => void;
-}) {
+function SidebarFooter({ displayName }: { displayName: string }) {
   return (
     <div className="admin-sidebar__footer">
       <div className="admin-sidebar__user-row">
         <span className="admin-sidebar__user-name">{displayName}</span>
         <span className="admin-sidebar__user-tag">ผู้ดูแลระบบ</span>
       </div>
-      <button
-        type="button"
-        className="admin-sidebar__logout"
-        onClick={onLogout}
-      >
-        <LogoutIcon />
-        <span>ออกจากระบบ</span>
-      </button>
     </div>
-  );
-}
-
-function DefaultAvatar() {
-  return (
-    <svg
-      width="40"
-      height="40"
-      viewBox="0 0 40 40"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <circle cx="20" cy="20" r="20" fill="#EDF2E8" />
-      <path
-        d="M9 37C10.5 31.2 14.8 28.5 20 28.5C25.2 28.5 29.5 31.2 31 37H9Z"
-        fill="#23532F"
-      />
-      <path d="M16.5 28.8L20 33L23.5 28.8" fill="#183D22" />
-      <rect x="17.5" y="24.5" width="5" height="4.5" rx="2" fill="#F2C6A0" />
-      <circle cx="20" cy="19" r="6.8" fill="#F6D1AE" />
-      <circle cx="17.8" cy="18.6" r="0.9" fill="#1F2937" />
-      <circle cx="22.2" cy="18.6" r="0.9" fill="#1F2937" />
-      <path
-        d="M18 21.6C18.6 22.3 21.4 22.3 22 21.6"
-        stroke="#8B5A3C"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12.5 16.2C12.8 11.4 16 9 20 9C24 9 27.2 11.4 27.5 16.2H12.5Z"
-        fill="#2B6137"
-      />
-      <path
-        d="M12 15.8C15.5 14.5 24.5 14.5 28.2 16.2C26.2 17.1 14 17.1 12 15.8Z"
-        fill="#1D4727"
-      />
-    </svg>
   );
 }
 
@@ -434,10 +363,7 @@ export default function AdminLayout({
           <AdminSystemNav />
         </div>
 
-        <SidebarFooter
-          displayName={displayName}
-          onLogout={() => setLogoutConfirmOpen(true)}
-        />
+        <SidebarFooter displayName={displayName} />
       </aside>
 
       {/* Main Content Area */}
@@ -455,16 +381,10 @@ export default function AdminLayout({
                 <HamburgerIcon />
               </button>
 
-              <div className="admin-header__profile">
-                <div className="admin-header__avatar">
-                  {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={displayName} />
-                  ) : (
-                    <DefaultAvatar />
-                  )}
-                </div>
-                <span className="admin-header__greeting">สวัสดี {displayName}</span>
-              </div>
+              <ProfileMenu
+                align="left"
+                onRequestLogout={() => setLogoutConfirmOpen(true)}
+              />
             </div>
 
             <div className="admin-header__actions">
@@ -629,13 +549,7 @@ export default function AdminLayout({
               <AdminSystemNav onLinkClick={() => setMobileMoreOpen(false)} />
             </div>
 
-            <SidebarFooter
-              displayName={displayName}
-              onLogout={() => {
-                setMobileMoreOpen(false);
-                setLogoutConfirmOpen(true);
-              }}
-            />
+            <SidebarFooter displayName={displayName} />
           </aside>
         </div>
       )}
