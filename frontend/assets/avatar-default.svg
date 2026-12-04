@@ -1,0 +1,32 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="60" height="62" viewBox="0 0 60 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="avatar">
+<path id="Vector" d="M30 60C46.5685 60 60 46.5685 60 30C60 13.4315 46.5685 0 30 0C13.4315 0 0 13.4315 0 30C0 46.5685 13.4315 60 30 60Z" fill="#F5EFDF"/>
+<g id="shirt">
+<path id="Vector_2" d="M7 62L9 53C10 48 16 45 24 44H36C44 45 50 48 51 53L53 62H7Z" fill="#245B43"/>
+<path id="Vector_3" d="M23 44L30 49L24 54L19 46L23 44Z" fill="#397455"/>
+<path id="Vector_4" d="M37 44L30 49L36 54L41 46L37 44Z" fill="#397455"/>
+<path id="Vector_5" d="M30 51V61" stroke-width="1.4" stroke-linecap="round" stroke="#194832"/>
+<path id="Vector_6" d="M33 56.9C33.4971 56.9 33.9 56.4971 33.9 56C33.9 55.5029 33.4971 55.1 33 55.1C32.5029 55.1 32.1 55.5029 32.1 56C32.1 56.4971 32.5029 56.9 33 56.9Z" fill="#C6D3B8"/>
+</g>
+<g id="neck">
+<path id="Vector_7" d="M24 37H36V44C35 47 32 49 30 49C28 49 25 47 24 44V37Z" fill="#CF9166"/>
+</g>
+<g id="head">
+<path id="Vector_8" d="M16 24C15 13 21 10 30 10C40 10 45 15 44 25L41 33H19L16 24Z" fill="#292D28"/>
+<path id="Vector_9" d="M19 26C13 23 13 34 19 34H41C47 34 47 23 41 26H19Z" fill="#E1A477"/>
+<path id="Vector_10" d="M19 21C21 18 38 18 41 21V31C41 39 36 44 30 44C24 44 19 39 19 31V21Z" fill="#EBB185"/>
+<path id="Vector_11" d="M18 21L22 20L21 27L19 29L18 21Z" fill="#292D28"/>
+<path id="Vector_12" d="M38 20L42 21L41 29L39 27L38 20Z" fill="#292D28"/>
+<path id="Vector_13" d="M23 28L26 27.7M34 27.7L37 28" stroke-width="1.5" stroke-linecap="round" stroke="#46392C"/>
+<path id="Vector_14" d="M24.5 31V31.8M35.5 31V31.8" stroke-width="1.8" stroke-linecap="round" stroke="#292D28"/>
+<path id="Vector_15" d="M30 31.5L29 34H31" stroke-width="1.2" stroke-linecap="round" stroke="#CD8C62"/>
+<path id="Vector_16" d="M25.5 36.5C28.5 37.5 31.5 37.5 34.5 36.5C31.5 40.8333 28.5 40.8333 25.5 36.5Z" fill="#FFF8E8" stroke-linejoin="round" stroke="#A7644F"/>
+</g>
+<g id="cap">
+<path id="Vector_17" d="M16 22V19C16 11 21 6 30 6C38 6 44 11 44 20V22H16Z" fill="#286548"/>
+<path id="Vector_18" d="M30 8C26 10 25 14 25 18" stroke-width="1.2" stroke-linecap="round" stroke="#428160"/>
+<path id="Vector_19" d="M16 21C23 18 36 18 43 21L47 23C46 25 40 26 35 25L20 23H16V21Z" fill="#194B35"/>
+<path id="Vector_20" d="M19 21C26 20 36 20 42 22" stroke-linecap="round" stroke="#397455"/>
+</g>
+</g>
+</svg>

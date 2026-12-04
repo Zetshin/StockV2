@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="logo.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#ffffff">
+  <title>SiamIT Stock – แอดมิน</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <button id="me" class="av-btn" type="button" onclick="openMe()" aria-label="โปรไฟล์ของฉัน" title="โปรไฟล์ของฉัน"></button>
+        <button type="button" class="greet-btn" onclick="openMe()">
+          <span id="who">สวัสดี ...</span>
+        </button>
+        <div class="top-actions">
+          <button id="bellBtn" class="bell-btn" type="button" onclick="openNotifications()" aria-label="การแจ้งเตือน" title="การแจ้งเตือน">
+            <img src="assets/icon-bell.svg" width="24" height="24" alt="">
+            <span class="unread-badge" id="notifBadge" hidden>0</span>
+          </button>
+          <button class="logout-btn" type="button" onclick="confirmLogout()" aria-label="ออกจากระบบ" title="ออกจากระบบ">
+            <img src="assets/icon-logout.svg" width="20" height="20" alt="">
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="app-main"></main>
+
+    <div class="bnav-wrap">
+      <div class="pop-menu more-pop" id="morePop" hidden role="menu" aria-label="เมนูเพิ่มเติม">
+        <button type="button" data-t="hist" onclick="closePopovers();go('hist')">
+          <span class="pop-ic"><img src="assets/nav-reports.svg" width="20" height="20" alt=""></span>
+          <span>รายงาน</span>
+        </button>
+        <button type="button" data-t="users" onclick="closePopovers();go('users')">
+          <span class="pop-ic"><img src="assets/nav-users.svg" width="15" height="15.8" alt=""></span>
+          <span>เพิ่มผู้ใช้</span>
+        </button>
+      </div>
+
+      <nav class="bnav" aria-label="เมนูหลักแอดมิน">
+        <button type="button" data-t="short" class="on" onclick="closePopovers();go('short')">
+          <span class="bnav-ic">
+            <img class="ic-on" src="assets/nav-overview.svg" width="20" height="20" alt="">
+            <img class="ic-off" src="assets/nav-overview-off.svg" width="20" height="20" alt="">
+            <i id="n" class="bnav-badge" hidden>0</i>
+          </span>
+          <span>ภาพรวม</span>
+        </button>
+        <button type="button" data-t="prod" onclick="closePopovers();go('prod')">
+          <span class="bnav-ic">
+            <img class="ic-on" src="assets/nav-products-on.svg" width="16.67" height="16.67" alt="">
+            <img class="ic-off" src="assets/nav-products.svg" width="16.67" height="16.67" alt="">
+          </span>
+          <span>สินค้า</span>
+        </button>
+        <button type="button" data-t="fb" onclick="closePopovers();go('fb')">
+          <span class="bnav-ic">
+            <img class="ic-tint" src="assets/nav-requests.svg" width="16.67" height="16.67" alt="">
+            <i id="fbn" class="bnav-badge" hidden>0</i>
+          </span>
+          <span>คำขอสินค้า</span>
+        </button>
+        <button type="button" class="more-btn" data-pop-trigger onclick="toggleMoreMenu(event)" aria-label="เมนูเพิ่มเติม" aria-haspopup="menu">
+          <img src="assets/nav-menu.svg" width="23" height="15" alt="">
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <dialog id="sheet"></dialog>
+  <dialog id="modal" class="center-modal"></dialog>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

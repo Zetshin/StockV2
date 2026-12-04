@@ -1,0 +1,223 @@
+import { randomUUID } from 'node:crypto';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { desc, eq, inArray } from 'drizzle-orm';
+import type { Database } from '../db/database.js';
+import { toProductRequestDto, type PublicUser } from '../db/mappers.js';
+import {
+  productRequestItems,
+  productRequests,
+  type ProductRequestItemRow,
+  type ProductRequestRow,
+} from '../db/schema.js';
+import { EventsService } from '../events/events.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import type {
+  CreateProductRequestDto,
+  ListProductRequestsQuery,
+  ReviewProductRequestDto,
+} from './product-requests.schemas.js';
+
+@Injectable()
+export class ProductRequestsService {
+  constructor(
+    @InjectDrizzle() private readonly db: Database,
+    private readonly events: EventsService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  private async hydrateRequests(rows: ProductRequestRow[]) {
+    if (rows.length === 0) return [];
+    const ids = rows.map((r) => r.id);
+    const items = await this.db
+      .select()
+      .from(productRequestItems)
+      .where(inArray(productRequestItems.requestId, ids));
+
+    const byRequest = new Map<string, ProductRequestItemRow[]>();
+    for (const item of items) {
+      const list = byRequest.get(item.requestId) ?? [];
+      list.push(item);
+      byRequest.set(item.requestId, list);
+    }
+
+    return rows.map((row) =>
+      toProductRequestDto(row, byRequest.get(row.id) ?? []),
+    );
+  }
+
+  async listAll(query: ListProductRequestsQuery) {
+    const rows = await this.db
+      .select()
+      .from(productRequests)
+      .where(
+        query.status ? eq(productRequests.status, query.status) : undefined,
+      )
+      .orderBy(desc(productRequests.createdAt));
+    return this.hydrateRequests(rows);
+  }
+
+  async listMine(userId: string) {
+    const rows = await this.db
+      .select()
+      .from(productRequests)
+      .where(eq(productRequests.requesterId, userId))
+      .orderBy(desc(productRequests.createdAt));
+    return this.hydrateRequests(rows);
+  }
+
+  async create(dto: CreateProductRequestDto, actor: PublicUser) {
+    const now = new Date();
+    const requestId = randomUUID();
+
+    const { created, items } = await this.db.transaction(async (tx) => {
+      const [reqRow] = await tx
+        .insert(productRequests)
+        .values({
+          id: requestId,
+          requesterId: actor.id,
+          requesterName: actor.full_name,
+          reason: dto.reason,
+          note: dto.note?.trim() || null,
+          status: 'PENDING',
+          reviewedBy: null,
+          reviewerName: null,
+          adminNote: null,
+          reviewedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      const itemRows = await tx
+        .insert(productRequestItems)
+        .values(
+          dto.items.map((item) => ({
+            id: randomUUID(),
+            requestId: reqRow.id,
+            itemName: item.item_name,
+            quantity: Number(item.quantity.toFixed(2)),
+            unit: item.unit,
+            itemDetail: item.item_detail?.trim() || null,
+          })),
+        )
+        .returning();
+
+      return { created: reqRow, items: itemRows };
+    });
+
+    const summary = items
+      .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
+      .join(', ');
+    await this.notifications.notifyAdmins({
+      type: 'REQUEST_SUBMITTED',
+      title: `คำขอสินค้าใหม่จาก ${actor.full_name}`,
+      message: `${summary} · เหตุผล: ${created.reason}`,
+      referenceId: created.id,
+    });
+
+    this.events.emit('requests');
+    return toProductRequestDto(created, items);
+  }
+
+  async review(id: string, dto: ReviewProductRequestDto, admin: PublicUser) {
+    const now = new Date();
+    const [existing] = await this.db
+      .select()
+      .from(productRequests)
+      .where(eq(productRequests.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException('ไม่พบคำขอสินค้า');
+    }
+    if (existing.status === 'CANCELLED') {
+      throw new BadRequestException('คำขอนี้ถูกยกเลิกไปแล้ว');
+    }
+
+    const [updated] = await this.db
+      .update(productRequests)
+      .set({
+        status: dto.status,
+        reviewedBy: admin.id,
+        reviewerName: admin.full_name,
+        adminNote: dto.admin_note?.trim() || null,
+        reviewedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(productRequests.id, id))
+      .returning();
+
+    const items = await this.db
+      .select()
+      .from(productRequestItems)
+      .where(eq(productRequestItems.requestId, id));
+
+    if (
+      updated.requesterId &&
+      (dto.status === 'APPROVED' || dto.status === 'REJECTED')
+    ) {
+      const summary = items
+        .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
+        .join(', ');
+      const approved = dto.status === 'APPROVED';
+      await this.notifications.notifyUser(updated.requesterId, {
+        type: approved ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED',
+        title: approved ? 'คำขอสินค้าได้รับการอนุมัติ' : 'คำขอสินค้าไม่ได้รับการอนุมัติ',
+        message: updated.adminNote
+          ? `${summary} · หมายเหตุ: ${updated.adminNote}`
+          : summary,
+        referenceId: updated.id,
+      });
+    }
+
+    this.events.emit('requests');
+    return toProductRequestDto(updated, items);
+  }
+
+  async cancel(id: string, actor: PublicUser) {
+    const [existing] = await this.db
+      .select()
+      .from(productRequests)
+      .where(eq(productRequests.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException('ไม่พบคำขอสินค้า');
+    }
+
+    const isAdmin = actor.role === 'ADMIN';
+    if (!isAdmin && existing.requesterId !== actor.id) {
+      throw new ForbiddenException('ไม่มีสิทธิ์ยกเลิกคำขอนี้');
+    }
+    if (!isAdmin && existing.status !== 'PENDING') {
+      throw new BadRequestException('สามารถยกเลิกได้เฉพาะคำขอที่รอตรวจสอบเท่านั้น');
+    }
+    if (existing.status === 'CANCELLED' || existing.status === 'PURCHASED') {
+      throw new BadRequestException('ไม่สามารถยกเลิกคำขอในสถานะนี้ได้');
+    }
+
+    const now = new Date();
+    const [updated] = await this.db
+      .update(productRequests)
+      .set({
+        status: 'CANCELLED',
+        updatedAt: now,
+      })
+      .where(eq(productRequests.id, id))
+      .returning();
+
+    const items = await this.db
+      .select()
+      .from(productRequestItems)
+      .where(eq(productRequestItems.requestId, id));
+
+    this.events.emit('requests');
+    return toProductRequestDto(updated, items);
+  }
+}

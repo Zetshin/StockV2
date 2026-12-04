@@ -1,0 +1,73 @@
+.bottom-nav-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 10px;
+  pointer-events: none;
+}
+
+.bottom-nav {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.92);
+  border-radius: 18px;
+  padding: 5px 8px;
+  box-shadow:
+    0 10px 26px -10px rgba(15, 23, 42, 0.14),
+    0 3px 10px -4px rgba(15, 23, 42, 0.06);
+}
+
+.bottom-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 6px;
+  text-decoration: none;
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: 12px;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease;
+}
+
+.bottom-nav__icon {
+  flex-shrink: 0;
+}
+
+.bottom-nav__item:hover {
+  color: #1d4ed8;
+  background-color: rgba(37, 99, 235, 0.05);
+}
+
+.bottom-nav__item:active {
+  transform: scale(0.97);
+}
+
+.bottom-nav__item--active {
+  color: #2563eb;
+  background-color: #eff6ff;
+}
+
+/* Hide BottomNav on PC (PC uses Hamburger + Sidebar instead) */
+@media (min-width: 768px) {
+  .bottom-nav-wrap {
+    display: none;
+  }
+}
