@@ -365,6 +365,9 @@
   }
 
   .products-content {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
     padding: 24px 28px 32px;
     gap: 18px;
   }
@@ -406,17 +409,11 @@
   }
 
   .product-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 
   .toast-banner {
     bottom: 28px;
-  }
-}
-
-@media (min-width: 1080px) {
-  .product-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
