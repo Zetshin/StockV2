@@ -18,6 +18,7 @@ import {
   updateProductStatus,
 } from '../../services/productService';
 import {
+  CATEGORY_FILTER_OPTIONS,
   CATEGORY_LABELS,
   getProductStatus,
   STATUS_LABELS,
@@ -28,8 +29,6 @@ import {
   type StockStatus,
 } from '../../types/product';
 import './UserProductsPage.css';
-
-const CATEGORY_OPTIONS: CategoryFilter[] = ['all', 'food', 'drink', 'supply'];
 
 function ChevronDownIcon({ rotated }: { rotated: boolean }) {
   return (
@@ -367,7 +366,7 @@ export default function UserProductsPage() {
                     role="listbox"
                     aria-label="เลือกหมวดหมู่สินค้า"
                   >
-                    {CATEGORY_OPTIONS.map((option) => {
+                    {CATEGORY_FILTER_OPTIONS.map((option) => {
                       const isSelected = selectedCategory === option;
                       return (
                         <li key={option} role="option" aria-selected={isSelected}>

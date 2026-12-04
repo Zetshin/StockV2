@@ -6,6 +6,7 @@ import {
 } from '../services/unitService';
 import {
   CATEGORY_LABELS,
+  PRODUCT_CATEGORY_OPTIONS,
   STATUS_DETAIL_LABELS,
   type Product,
   type ProductCategory,
@@ -24,13 +25,6 @@ interface ProductFormModalProps {
   onSubmit: (values: ProductFormValues) => void;
   onDelete?: (productId: string) => void;
 }
-
-const CATEGORY_SELECT_OPTIONS: ProductCategory[] = [
-  'uncategorized',
-  'food',
-  'drink',
-  'supply',
-];
 
 const STATUS_SELECT_OPTIONS: StockStatus[] = ['in_stock', 'low', 'out'];
 
@@ -116,6 +110,10 @@ export default function ProductFormModal({
     event.preventDefault();
     if (!name.trim()) {
       setError('กรุณากรอกชื่อสินค้า');
+      return;
+    }
+    if (category === 'uncategorized') {
+      setError('กรุณาเลือกประเภทสินค้า');
       return;
     }
 
@@ -261,17 +259,24 @@ export default function ProductFormModal({
             </div>
           )}
 
-          {/* หมวดหมู่ */}
+          {/* ประเภทสินค้า */}
           <div className="modal-field">
-            <label htmlFor="product-category">หมวดหมู่</label>
+            <label htmlFor="product-category">
+              ประเภทสินค้า <span className="modal-required">*</span>
+            </label>
             <div className="modal-select-wrap">
               <select
                 id="product-category"
                 className="modal-select"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ProductCategory)}
+                onChange={(e) => {
+                  const nextCat = e.target.value as ProductCategory;
+                  setCategory(nextCat);
+                  if (error) setError(null);
+                }}
               >
-                {CATEGORY_SELECT_OPTIONS.map((cat) => (
+                <option value="uncategorized">เลือกประเภทสินค้า</option>
+                {PRODUCT_CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>
                     {CATEGORY_LABELS[cat]}
                   </option>

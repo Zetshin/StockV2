@@ -16,7 +16,12 @@ import {
   loadUnits,
   type UnitOption,
 } from '../../services/unitService';
-import { getProductStatus } from '../../types/product';
+import {
+  CATEGORY_LABELS,
+  getProductStatus,
+  PRODUCT_CATEGORY_OPTIONS,
+  type ProductCategory,
+} from '../../types/product';
 import {
   REQUEST_STATUS_FILTER_LABELS,
   type ProductRequest,
@@ -113,6 +118,7 @@ function CheckIcon() {
 
 interface FormErrors {
   productName?: string;
+  category?: string;
   quantity?: string;
   unit?: string;
 }
@@ -130,6 +136,7 @@ export default function UserRequestsPage() {
   // New request form state
   const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [productName, setProductName] = useState('');
+  const [category, setCategory] = useState<ProductCategory>('uncategorized');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState('');
   const [extraNote, setExtraNote] = useState('');
@@ -216,6 +223,7 @@ export default function UserRequestsPage() {
       if (!query) return true;
       const searchable = [
         item.productName,
+        item.category ? CATEGORY_LABELS[item.category] : '',
         item.requesterName,
         item.unit,
         item.reason ?? '',
@@ -233,6 +241,9 @@ export default function UserRequestsPage() {
     const errors: FormErrors = {};
     if (!productName.trim()) {
       errors.productName = 'กรุณากรอกชื่อสินค้า';
+    }
+    if (category === 'uncategorized') {
+      errors.category = 'กรุณาเลือกประเภทสินค้า';
     }
     const parsedQty = Number.parseInt(quantity, 10);
     if (!quantity.trim() || Number.isNaN(parsedQty) || parsedQty <= 0) {
@@ -256,6 +267,7 @@ export default function UserRequestsPage() {
 
     const updated = createProductRequest(requests, requesterName, {
       productName: productName.trim(),
+      category,
       quantity: parsedQty,
       unit: trimmedUnit,
       reason: trimmedDetails || 'ขอเพิ่มรายการสินค้าเข้าคลัง',
@@ -265,6 +277,7 @@ export default function UserRequestsPage() {
     setUnitOptions((prev) => incrementUnitUsage(prev, trimmedUnit));
     setRequests(updated);
     setProductName('');
+    setCategory('uncategorized');
     setQuantity('');
     setUnit('');
     setExtraNote('');
@@ -286,6 +299,7 @@ export default function UserRequestsPage() {
 
   const handleResubmitRequest = (target: ProductRequest) => {
     setProductName(target.productName);
+    setCategory(target.category ?? 'uncategorized');
     setQuantity(String(target.quantity));
     setUnit(target.unit);
     setExtraNote(target.extraNote || target.reason || '');
@@ -355,6 +369,7 @@ export default function UserRequestsPage() {
                       onClick={() => {
                         setResubmitSourceName(null);
                         setProductName('');
+                        setCategory('uncategorized');
                         setQuantity('');
                         setUnit('');
                         setExtraNote('');
@@ -386,6 +401,42 @@ export default function UserRequestsPage() {
                     {formErrors.productName && (
                       <span className="req-field-error" role="alert">
                         {formErrors.productName}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="req-field">
+                    <label htmlFor="req-category">
+                      ประเภทสินค้า <span className="req-required">*</span>
+                    </label>
+                    <div className="req-select-wrap">
+                      <select
+                        id="req-category"
+                        value={category}
+                        onChange={(e) => {
+                          setCategory(e.target.value as ProductCategory);
+                          if (formErrors.category) {
+                            setFormErrors((prev) => ({ ...prev, category: undefined }));
+                          }
+                        }}
+                        className={`req-select ${formErrors.category ? 'has-error' : ''} ${
+                          category === 'uncategorized' ? 'req-select--placeholder' : ''
+                        }`}
+                      >
+                        <option value="uncategorized">เลือกประเภทสินค้า</option>
+                        {PRODUCT_CATEGORY_OPTIONS.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {CATEGORY_LABELS[cat]}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="req-select-wrap__chevron" aria-hidden="true">
+                        <ChevronDownIcon rotated={false} />
+                      </span>
+                    </div>
+                    {formErrors.category && (
+                      <span className="req-field-error" role="alert">
+                        {formErrors.category}
                       </span>
                     )}
                   </div>

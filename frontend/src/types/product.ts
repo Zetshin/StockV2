@@ -1,6 +1,13 @@
-export type ProductCategory = 'food' | 'drink' | 'supply' | 'uncategorized';
+export type ProductCategory =
+  | 'drink'
+  | 'supply'
+  | 'snack'
+  | 'food'
+  | 'uncategorized';
 
-export type CategoryFilter = 'all' | 'food' | 'drink' | 'supply';
+export type SelectableProductCategory = Exclude<ProductCategory, 'uncategorized'>;
+
+export type CategoryFilter = 'all' | SelectableProductCategory;
 
 export type TrackingType = 'quantity' | 'status';
 
@@ -10,7 +17,7 @@ export interface Product {
   id: string;
   name: string;
   category: ProductCategory;
-  /** Optional display label such as "ขนม", "เครื่องดื่ม", "ของใช้" */
+  /** Optional display label override */
   categoryLabel?: string;
   trackingType: TrackingType;
   /** Used when trackingType === 'quantity' */
@@ -37,11 +44,24 @@ export interface ProductFormValues {
   manualStatus: StockStatus;
 }
 
+export const PRODUCT_CATEGORY_OPTIONS: SelectableProductCategory[] = [
+  'drink',
+  'supply',
+  'snack',
+  'food',
+];
+
+export const CATEGORY_FILTER_OPTIONS: CategoryFilter[] = [
+  'all',
+  ...PRODUCT_CATEGORY_OPTIONS,
+];
+
 export const CATEGORY_LABELS: Record<CategoryFilter | 'uncategorized', string> = {
   all: 'สินค้า',
-  food: 'ของกิน',
   drink: 'เครื่องดื่ม',
   supply: 'ของใช้',
+  snack: 'ขนม',
+  food: 'อาหาร',
   uncategorized: 'ไม่ระบุ',
 };
 
@@ -91,5 +111,5 @@ export function getDisplayCategoryLabel(product: Product): string {
   if (product.categoryLabel && product.categoryLabel.trim()) {
     return product.categoryLabel.trim();
   }
-  return CATEGORY_LABELS[product.category];
+  return CATEGORY_LABELS[product.category] ?? 'ไม่ระบุ';
 }

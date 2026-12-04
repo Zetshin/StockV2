@@ -171,9 +171,57 @@
   box-shadow: 0 0 0 3px rgba(19, 43, 94, 0.1);
 }
 
-.req-field input.has-error {
+.req-field input.has-error,
+.req-select.has-error {
   border-color: #dc2626;
   background-color: #fffafa;
+}
+
+.req-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.req-select {
+  width: 100%;
+  height: 44px;
+  padding: 0 38px 0 13px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.req-select--placeholder {
+  color: #0f172a;
+}
+
+.req-select option {
+  color: #0f172a;
+  background-color: #ffffff;
+}
+
+.req-select:focus {
+  border-color: #132b5e;
+  box-shadow: 0 0 0 3px rgba(19, 43, 94, 0.1);
+}
+
+.req-select-wrap__chevron {
+  position: absolute;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  color: #64748b;
+  pointer-events: none;
 }
 
 .req-field-error {

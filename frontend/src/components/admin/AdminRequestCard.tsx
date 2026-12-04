@@ -1,3 +1,4 @@
+import { CATEGORY_LABELS } from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import './AdminRequestCard.css';
 
@@ -93,7 +94,14 @@ export default function AdminRequestCard({
 
       <div className="admin-req-card__body">
         <div className="admin-req-card__field">
-          <span className="admin-req-card__label">รายการสินค้า</span>
+          <div className="admin-req-card__label-row">
+            <span className="admin-req-card__label">รายการสินค้า</span>
+            {request.category && request.category !== 'uncategorized' && (
+              <span className="admin-req-card__category-pill">
+                {CATEGORY_LABELS[request.category]}
+              </span>
+            )}
+          </div>
           <p className="admin-req-card__item">
             <strong>{request.productName}</strong>{' '}
             <span className="admin-req-card__qty">

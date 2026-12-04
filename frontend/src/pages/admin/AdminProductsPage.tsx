@@ -18,6 +18,7 @@ import {
   updateProductStatus,
 } from '../../services/productService';
 import {
+  CATEGORY_FILTER_OPTIONS,
   CATEGORY_LABELS,
   getProductStatus,
   STATUS_LABELS,
@@ -29,8 +30,6 @@ import {
 } from '../../types/product';
 import '../user/UserProductsPage.css';
 import './AdminProductsPage.css';
-
-const CATEGORY_OPTIONS: CategoryFilter[] = ['all', 'food', 'drink', 'supply'];
 
 const STATUS_SORT_WEIGHT: Record<StockStatus, number> = {
   out: 0,
@@ -479,7 +478,7 @@ export default function AdminProductsPage() {
                     role="listbox"
                     aria-label="เลือกหมวดหมู่สินค้า"
                   >
-                    {CATEGORY_OPTIONS.map((option) => {
+                    {CATEGORY_FILTER_OPTIONS.map((option) => {
                       const isSelected = selectedCategory === option;
                       return (
                         <li key={option} role="option" aria-selected={isSelected}>

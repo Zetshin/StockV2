@@ -62,6 +62,7 @@ export function createProductRequest(
     requesterName: requesterName.trim() || 'Donut',
     department: values.department?.trim() || 'พนักงาน',
     productName: values.productName.trim(),
+    category: values.category,
     quantity: Math.max(1, Math.floor(values.quantity)),
     unit: values.unit.trim() || 'ชิ้น',
     reason: values.reason?.trim() || undefined,

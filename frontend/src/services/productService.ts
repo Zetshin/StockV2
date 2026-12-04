@@ -66,10 +66,7 @@ export function updateProduct(
           ...item,
           name: values.name.trim(),
           category: values.category,
-          categoryLabel:
-            values.category === item.category
-              ? values.categoryLabel?.trim() || item.categoryLabel
-              : values.categoryLabel?.trim() || undefined,
+          categoryLabel: values.categoryLabel?.trim() || undefined,
           trackingType: values.trackingType,
           quantity:
             values.trackingType === 'quantity' ? Math.max(0, values.quantity) : 0,

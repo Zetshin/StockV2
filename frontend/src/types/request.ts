@@ -1,3 +1,5 @@
+import type { ProductCategory } from './product';
+
 export type RequestStatus = 'pending' | 'approved' | 'rejected';
 
 export type RequestStatusFilter = 'all' | RequestStatus;
@@ -9,6 +11,7 @@ export interface ProductRequest {
   requesterName: string;
   department?: string;
   productName: string;
+  category?: ProductCategory;
   quantity: number;
   unit: string;
   reason?: string;
@@ -24,6 +27,7 @@ export interface ProductRequest {
 
 export interface NewProductRequestValues {
   productName: string;
+  category?: ProductCategory;
   quantity: number;
   unit: string;
   extraNote?: string;
