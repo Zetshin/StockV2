@@ -82,8 +82,8 @@ export default function ChangePasswordModal({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
-    if (password.length < 6) {
-      setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+    if (password.length < 8) {
+      setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
       return;
     }
     if (password !== confirmPassword) {
@@ -123,7 +123,7 @@ export default function ChangePasswordModal({
 
         <form className="user-modal__form" onSubmit={handleSubmit} noValidate>
           <div className="user-modal__field">
-            <label htmlFor="reset-password">รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)</label>
+            <label htmlFor="reset-password">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label>
             <input
               id="reset-password"
               type={showPassword ? 'text' : 'password'}

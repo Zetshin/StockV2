@@ -17,7 +17,7 @@ export const updateMyProfileSchema = z
       .optional(),
     password: z
       .string()
-      .min(6, 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร')
+      .min(8, 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร')
       .max(256)
       .optional(),
   })

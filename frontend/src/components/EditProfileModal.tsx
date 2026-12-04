@@ -208,8 +208,8 @@ export default function EditProfileModal({
     }
 
     if (changePassword) {
-      if (newPassword.length < 6) {
-        setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+      if (newPassword.length < 8) {
+        setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
         return;
       }
       if (newPassword !== confirmPassword) {
@@ -346,7 +346,7 @@ export default function EditProfileModal({
           {changePassword && (
             <div className="profile-modal__pw-fields">
               <div className="profile-modal__field">
-                <label htmlFor="profile-new-pw">รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)</label>
+                <label htmlFor="profile-new-pw">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label>
                 <input
                   id="profile-new-pw"
                   type={showPassword ? 'text' : 'password'}
