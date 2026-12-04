@@ -1,8 +1,13 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import type { PublicUser } from '../db/mappers.js';
-import { loginSchema, type LoginDto } from './auth.schemas.js';
+import {
+  loginSchema,
+  updateMyProfileSchema,
+  type LoginDto,
+  type UpdateMyProfileDto,
+} from './auth.schemas.js';
 import { AuthService } from './auth.service.js';
 
 @Controller('auth')
@@ -20,6 +25,15 @@ export class AuthController {
   @Can.Anyone()
   me(@CurrentUser() user: PublicUser) {
     return user;
+  }
+
+  @Patch('me')
+  @Can.Anyone()
+  updateMe(
+    @CurrentUser('id') userId: string,
+    @Body({ schema: updateMyProfileSchema }) body: UpdateMyProfileDto,
+  ) {
+    return this.auth.updateProfile(userId, body);
   }
 
   @Post('logout')

@@ -1,0 +1,155 @@
+.status-dropdown {
+  position: relative;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.5);
+  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.status-pill:hover {
+  filter: brightness(0.95);
+}
+
+.status-pill:active {
+  transform: scale(0.97);
+}
+
+.status-pill--out {
+  background-color: #dc2626;
+  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.5);
+}
+
+.status-pill--low {
+  background-color: #fde68a;
+  color: #451a03;
+  box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.3);
+}
+
+.status-pill--in_stock {
+  background-color: #16a34a;
+  box-shadow: 0 6px 14px -6px rgba(22, 163, 74, 0.5);
+}
+
+.status-pill__chevron {
+  transition: transform 0.18s ease;
+}
+
+.status-pill__chevron--open {
+  transform: rotate(180deg);
+}
+
+/* Dropdown Menu matching category-menu style */
+.status-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 32;
+  min-width: 184px;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 16px 32px -10px rgba(15, 23, 42, 0.18);
+}
+
+.status-dropdown__item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+
+.status-dropdown__item:hover {
+  background-color: #f1f5f9;
+}
+
+.status-dropdown__item--active {
+  background-color: #eff6ff;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.status-dropdown__item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dropdown__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.status-dropdown__dot--out {
+  background-color: #dc2626;
+}
+
+.status-dropdown__dot--low {
+  background-color: #d97706;
+}
+
+.status-dropdown__dot--in_stock {
+  background-color: #16a34a;
+}
+
+.status-dropdown__item-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.status-dropdown__count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-dropdown__item--active .status-dropdown__count {
+  color: #2563eb;
+}
+
+.status-dropdown__check {
+  font-size: 0.85rem;
+}
+
+@media (min-width: 768px) {
+  .status-pill {
+    height: 44px;
+    padding: 0 20px;
+  }
+
+  .status-dropdown__menu {
+    left: auto;
+    right: 0;
+  }
+}

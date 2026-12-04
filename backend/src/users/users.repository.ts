@@ -102,6 +102,31 @@ export class UsersRepository {
     }
   }
 
+  async updateProfile(
+    id: string,
+    input: { fullName?: string; passwordHash?: string },
+  ): Promise<PublicUser> {
+    const updates: Partial<typeof users.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (input.fullName !== undefined) {
+      updates.fullName = input.fullName.trim();
+    }
+    if (input.passwordHash !== undefined) {
+      updates.passwordHash = input.passwordHash;
+    }
+
+    const [updated] = await this.db
+      .update(users)
+      .set(updates)
+      .where(eq(users.id, id))
+      .returning();
+    if (!updated) {
+      throw new NotFoundException('ไม่พบผู้ใช้');
+    }
+    return toPublicUser(updated);
+  }
+
   async deleteById(id: string): Promise<void> {
     const [deleted] = await this.db
       .delete(users)

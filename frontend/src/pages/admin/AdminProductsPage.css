@@ -1,0 +1,288 @@
+.admin-products-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 24px;
+}
+
+.admin-products-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-products-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Trash Icon Toggle Button */
+.delete-mode-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ffe4e6;
+  border-radius: 12px;
+  background-color: #fff1f2;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+
+.delete-mode-btn:hover {
+  background-color: #ffe4e6;
+  border-color: #fecdd3;
+}
+
+.delete-mode-btn:active {
+  transform: scale(0.95);
+}
+
+.delete-mode-btn--active {
+  background-color: #fee2e2;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+/* Bulk Selection Bar */
+.bulk-delete-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.12);
+}
+
+.bulk-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.bulk-select-all:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bulk-checkbox {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  border: 1.8px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #2563eb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.bulk-checkbox--indeterminate {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+  color: #2563eb;
+}
+
+.bulk-checkbox--checked {
+  border-color: #2563eb;
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.bulk-delete-btn {
+  height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 11px;
+  background-color: #dc2626;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.45);
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+
+.bulk-delete-btn:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.bulk-delete-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.bulk-delete-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Product Grid */
+.admin-products-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+/* Bulk Delete Confirm Dialog */
+.bulk-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background-color: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.bulk-confirm-dialog {
+  width: 100%;
+  max-width: 400px;
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 24px 50px -14px rgba(15, 23, 42, 0.25);
+}
+
+.bulk-confirm-dialog h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.bulk-confirm-dialog__desc {
+  margin: 8px 0 10px;
+  font-size: 0.86rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.bulk-confirm-dialog__list {
+  margin: 0 0 18px;
+  padding: 10px 14px 10px 28px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #991b1b;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bulk-confirm-dialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+
+.bulk-confirm-dialog__btn {
+  height: 42px;
+  border: none;
+  border-radius: 11px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bulk-confirm-dialog__btn--cancel {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.bulk-confirm-dialog__btn--cancel:hover {
+  background-color: #e2e8f0;
+}
+
+.bulk-confirm-dialog__btn--delete {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.bulk-confirm-dialog__btn--delete:hover {
+  background-color: #b91c1c;
+}
+
+/* Toast */
+.admin-products-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background-color: #0f172a;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 500;
+  box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Desktop Web App Layout */
+@media (min-width: 768px) {
+  .admin-products-content {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 24px 26px 32px;
+    gap: 18px;
+  }
+
+  .admin-products-toolbar {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .admin-products-filter-row {
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .delete-mode-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .admin-products-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .admin-products-toast {
+    bottom: 28px;
+  }
+}

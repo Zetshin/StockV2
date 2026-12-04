@@ -14,9 +14,13 @@ export function resolveMigrationsDir(): string {
   return candidates[0];
 }
 
-/** Resolves the workspace `frontend/` directory containing the HTML/CSS/JS assets. */
+/** Resolves the workspace `frontend/` build (or source) directory containing `index.html`. */
 export function resolveFrontendDir(): string {
   const candidates = [
+    path.resolve(import.meta.dirname, '../../../frontend/dist'),
+    path.resolve(import.meta.dirname, '../../../../frontend/dist'),
+    path.resolve(process.cwd(), '../frontend/dist'),
+    path.resolve(process.cwd(), 'frontend/dist'),
     path.resolve(import.meta.dirname, '../../../frontend'),
     path.resolve(import.meta.dirname, '../../../../frontend'),
     path.resolve(process.cwd(), '../frontend'),
@@ -25,5 +29,5 @@ export function resolveFrontendDir(): string {
   for (const dir of candidates) {
     if (fs.existsSync(path.join(dir, 'index.html'))) return dir;
   }
-  return candidates[0];
+  return candidates[candidates.length - 1];
 }

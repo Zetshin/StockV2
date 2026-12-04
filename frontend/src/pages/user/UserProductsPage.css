@@ -1,0 +1,419 @@
+.user-shell {
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(180deg, #eff4fc 0%, #e9f0fb 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+.user-shell__container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  flex: 1;
+  padding-bottom: 82px;
+}
+
+.products-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 24px;
+}
+
+.products-top-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.products-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Summary Restock Card */
+.restock-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  background-color: #ffffff;
+  border: 1.5px solid #e6edf7;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.12s ease,
+    background-color 0.16s ease;
+}
+
+.restock-card:hover {
+  border-color: #cbd5e1;
+}
+
+.restock-card:active {
+  transform: scale(0.99);
+}
+
+.restock-card--static {
+  cursor: default;
+}
+
+.restock-card--static:hover {
+  border-color: #e6edf7;
+}
+
+.restock-card--static:active {
+  transform: none;
+}
+
+.restock-card--active {
+  border-color: #ef4444;
+  background-color: #fffafa;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.restock-card__count {
+  min-width: 30px;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #dc2626;
+  font-variant-numeric: tabular-nums;
+}
+
+.restock-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.restock-card__title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.3;
+}
+
+.restock-card__sub {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Add Product CTA */
+.add-product-btn {
+  width: 100%;
+  height: 46px;
+  border: none;
+  border-radius: 12px;
+  background-color: #0b60c7;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -8px rgba(11, 96, 199, 0.55);
+  transition: background-color 0.16s ease, transform 0.12s ease;
+  white-space: nowrap;
+}
+
+.add-product-btn:hover {
+  background-color: #0951ab;
+}
+
+.add-product-btn:active {
+  transform: translateY(1px);
+}
+
+/* Search Box */
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.search-box__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 38px 0 15px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.search-box__input::placeholder {
+  color: #94a3b8;
+}
+
+.search-box__input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.search-box__clear {
+  position: absolute;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #64748b;
+  font-size: 0.75rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-box__clear:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Category Dropdown Pill */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-dropdown {
+  position: relative;
+}
+
+.category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.5);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.category-pill:hover {
+  background-color: #1d4ed8;
+}
+
+.category-pill:active {
+  transform: scale(0.97);
+}
+
+.category-pill__chevron {
+  transition: transform 0.18s ease;
+}
+
+.category-pill__chevron--open {
+  transform: rotate(180deg);
+}
+
+.category-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 176px;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 16px 32px -10px rgba(15, 23, 42, 0.18);
+}
+
+.category-menu__item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  text-align: left;
+}
+
+.category-menu__item:hover {
+  background-color: #f1f5f9;
+}
+
+.category-menu__item--active {
+  background-color: #eff6ff;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.category-menu__check {
+  font-size: 0.85rem;
+}
+
+.clear-status-chip {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.14s ease;
+}
+
+.clear-status-chip:hover {
+  filter: brightness(0.96);
+}
+
+.clear-status-chip--out {
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.clear-status-chip--low {
+  border: 1px solid #fde68a;
+  background-color: #fffbeb;
+  color: #b45309;
+}
+
+.clear-status-chip--in_stock {
+  border: 1px solid #bbf7d0;
+  background-color: #ecfdf5;
+  color: #15803d;
+}
+
+/* Product List Grid */
+.product-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  background-color: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.empty-state__title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.empty-state__desc {
+  margin: 6px 0 0;
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+/* Toast Banner */
+.toast-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background-color: #0f172a;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 500;
+  box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tablet & Desktop Web App Layout */
+@media (min-width: 768px) {
+  .user-shell__container {
+    padding-bottom: 36px;
+  }
+
+  .products-content {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 24px 28px 32px;
+    gap: 18px;
+  }
+
+  .products-top-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .restock-card {
+    flex: 1;
+  }
+
+  .add-product-btn {
+    width: auto;
+    min-width: 200px;
+    height: 52px;
+    padding: 0 26px;
+    font-size: 0.96rem;
+    border-radius: 14px;
+    flex-shrink: 0;
+  }
+
+  .products-toolbar {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .category-pill {
+    height: 44px;
+    padding: 0 20px;
+  }
+
+  .category-menu {
+    left: auto;
+    right: 0;
+  }
+
+  .product-list {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .toast-banner {
+    bottom: 28px;
+  }
+}

@@ -343,4 +343,25 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
       .expect(200);
     expect(deletedRange.body.deleted).toBe(rangedLogs.body.length);
   });
+
+  it('allows authenticated users to update their own profile name and password via PATCH /api/auth/me', async () => {
+    const updated = await request(app.getHttpServer())
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ full_name: 'พนักงานอัปเดต', password: 'newpassword123' })
+      .expect(200);
+    expect(updated.body.full_name).toBe('พนักงานอัปเดต');
+
+    // Old password should no longer work; new password should work
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'staff', password: 'staff1234' })
+      .expect(401);
+
+    const loginRes = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'staff', password: 'newpassword123' })
+      .expect(200);
+    expect(loginRes.body.user.full_name).toBe('พนักงานอัปเดต');
+  });
 });

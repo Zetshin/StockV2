@@ -1,0 +1,146 @@
+.donut-card {
+  background-color: #ffffff;
+  border: 1px solid #e6edf7;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.donut-card__title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.donut-card__body {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.donut-visual {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.donut-svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.donut-arc {
+  cursor: pointer;
+  transition: opacity 0.2s ease, stroke-width 0.16s ease;
+}
+
+.donut-arc:hover {
+  stroke-width: 14.5;
+}
+
+.donut-arc--dimmed {
+  opacity: 0.28;
+}
+
+.donut-center-btn {
+  position: absolute;
+  inset: 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease;
+}
+
+.donut-center-btn:hover {
+  background-color: rgba(21, 128, 61, 0.06);
+}
+
+.donut-center-btn__pct {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #15803d;
+  line-height: 1.1;
+}
+
+.donut-center-btn__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.donut-legend {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.donut-legend__row {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.donut-legend__row:hover {
+  background-color: #f8fafc;
+}
+
+.donut-legend__row--active {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.donut-legend__left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.donut-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.donut-legend__label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.donut-legend__count {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.donut-card__hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #64748b;
+  line-height: 1.45;
+}

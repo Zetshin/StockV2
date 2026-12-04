@@ -7,8 +7,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { PublicUser } from '../db/mappers.js';
+import { EventsService } from '../events/events.service.js';
 import { StreamRevocations } from '../events/stream-revocations.service.js';
 import { UsersRepository } from '../users/users.repository.js';
+import type { UpdateMyProfileDto } from './auth.schemas.js';
 
 @Injectable()
 export class AuthService implements OnApplicationBootstrap {
@@ -19,6 +21,7 @@ export class AuthService implements OnApplicationBootstrap {
     private readonly passwordHasher: PasswordHasher,
     private readonly tokens: TokenService,
     private readonly config: ConfigService,
+    private readonly events: EventsService,
     private readonly revocations: StreamRevocations,
   ) {}
 
@@ -86,6 +89,21 @@ export class AuthService implements OnApplicationBootstrap {
       method: 'password',
     });
     return { accessToken, expiresIn, user };
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: UpdateMyProfileDto,
+  ): Promise<PublicUser> {
+    const passwordHash = dto.password
+      ? await this.passwordHasher.hash(dto.password)
+      : undefined;
+    const updated = await this.users.updateProfile(userId, {
+      fullName: dto.full_name,
+      passwordHash,
+    });
+    this.events.emit('users');
+    return updated;
   }
 
   logout(userId: string) {

@@ -1,0 +1,221 @@
+.calendar-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background-color: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.calendar-modal {
+  width: 100%;
+  max-width: 364px;
+  background-color: #ffffff;
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 28px 60px -16px rgba(15, 23, 42, 0.34);
+  animation: cal-pop 0.16s ease-out;
+}
+
+@keyframes cal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.calendar-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.calendar-modal__header h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.calendar-modal__clear-link {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.calendar-modal__clear-link:hover {
+  background-color: #eff6ff;
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.calendar-nav__btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #1d4ed8;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.calendar-nav__btn:hover {
+  background-color: #dbeafe;
+}
+
+.calendar-nav__month {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0b224b;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.calendar-weekdays span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #64748b;
+  padding: 4px 0;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 4px;
+}
+
+.calendar-day-empty {
+  height: 38px;
+}
+
+.calendar-day-cell {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.calendar-day-cell--in-range {
+  background-color: #dbeafe;
+}
+
+.calendar-day-cell--range-start {
+  background: linear-gradient(90deg, transparent 50%, #dbeafe 50%);
+}
+
+.calendar-day-cell--range-end {
+  background: linear-gradient(90deg, #dbeafe 50%, transparent 50%);
+}
+
+.calendar-day-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 999px;
+  background-color: transparent;
+  color: #0f172a;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.calendar-day-btn:hover:not(.calendar-day-btn--selected) {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.calendar-day-btn--selected {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 10px -4px rgba(37, 99, 235, 0.55);
+}
+
+.calendar-preview-pill {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background-color: #f4f7fb;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.calendar-hint {
+  margin: 8px 0 14px;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.calendar-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr;
+  gap: 10px;
+}
+
+.calendar-btn {
+  height: 42px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.calendar-btn--cancel {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #1d4ed8;
+}
+
+.calendar-btn--cancel:hover {
+  background-color: #f8fafc;
+}
+
+.calendar-btn--apply {
+  background-color: #2563eb;
+  border: none;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.5);
+}
+
+.calendar-btn--apply:hover {
+  background-color: #1d4ed8;
+}
