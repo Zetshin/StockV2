@@ -64,6 +64,13 @@
   gap: 12px;
 }
 
+.review-modal__confirm-text {
+  margin: 2px 0 6px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
 .review-modal__field {
   display: flex;
   flex-direction: column;
