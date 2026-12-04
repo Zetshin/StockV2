@@ -107,8 +107,8 @@ export default function AddUserModal({
       setError('กรุณากรอกชื่อผู้ใช้');
       return;
     }
-    if (password.length < 6) {
-      setError('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');
+    if (password.length < 8) {
+      setError('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
       return;
     }
     if (password !== confirmPassword) {
@@ -156,7 +156,7 @@ export default function AddUserModal({
           </div>
 
           <div className="user-modal__field">
-            <label htmlFor="new-user-password">รหัสผ่าน (อย่างน้อย 6 ตัว)</label>
+            <label htmlFor="new-user-password">รหัสผ่าน (อย่างน้อย 8 ตัว)</label>
             <input
               id="new-user-password"
               type={showConfirmPassword ? 'text' : 'password'}

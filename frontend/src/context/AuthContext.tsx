@@ -8,6 +8,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   setSession: (user: AuthUser, accessToken?: string) => void;
+  updateProfile: (updates: Partial<Pick<AuthUser, 'name' | 'avatarUrl'>>) => void;
   logout: () => void;
 }
 
@@ -44,6 +45,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // Ignore storage errors
         }
+      },
+      updateProfile: (updates) => {
+        setUser((prev) => {
+          if (!prev) return prev;
+          const merged: AuthUser = {
+            ...prev,
+            ...updates,
+          };
+          try {
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // Ignore storage errors
+          }
+          return merged;
+        });
       },
       logout: () => {
         setUser(null);
