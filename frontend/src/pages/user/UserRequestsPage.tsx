@@ -5,7 +5,7 @@ import RequestCard from '../../components/RequestCard';
 import UnitCombobox from '../../components/UnitCombobox';
 import UserHeader from '../../components/UserHeader';
 import { useAuth } from '../../context/AuthContext';
-import { loadProducts } from '../../services/productService';
+import { filterVisibleProducts, loadProducts } from '../../services/productService';
 import {
   cancelProductRequest,
   createProductRequest,
@@ -152,7 +152,7 @@ export default function UserRequestsPage() {
 
   // Header notification stats synced with products
   const headerNotif = useMemo(() => {
-    const products = loadProducts();
+    const products = filterVisibleProducts(loadProducts());
     const urgentItems = products.filter((item) => {
       const st = getProductStatus(item);
       return st === 'out' || st === 'low';

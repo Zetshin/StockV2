@@ -12,6 +12,7 @@ import { recordStockHistory } from '../../services/historyService';
 import {
   createProduct,
   deleteProduct,
+  filterVisibleProducts,
   loadProducts,
   updateProduct,
   updateProductQuantity,
@@ -119,13 +120,18 @@ export default function UserProductsPage() {
     };
   }, []);
 
+  const visibleProducts = useMemo(
+    () => filterVisibleProducts(products),
+    [products],
+  );
+
   const stats = useMemo(() => {
     let outCount = 0;
     let lowCount = 0;
     let inStockCount = 0;
     const urgentItems: Product[] = [];
 
-    for (const item of products) {
+    for (const item of visibleProducts) {
       const status = getProductStatus(item);
       if (status === 'out') {
         outCount += 1;
@@ -148,15 +154,15 @@ export default function UserProductsPage() {
       lowCount,
       inStockCount,
       restockCount: outCount + lowCount,
-      totalCount: products.length,
+      totalCount: visibleProducts.length,
       urgentItems,
     };
-  }, [products]);
+  }, [visibleProducts]);
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return products
+    return visibleProducts
       .filter((item) => {
         if (selectedCategory !== 'all' && item.category !== selectedCategory) {
           return false;
@@ -181,7 +187,7 @@ export default function UserProductsPage() {
         (a, b) =>
           STATUS_SORT_WEIGHT[getProductStatus(a)] - STATUS_SORT_WEIGHT[getProductStatus(b)],
       );
-  }, [products, selectedCategory, statusFilter, searchQuery]);
+  }, [visibleProducts, selectedCategory, statusFilter, searchQuery]);
 
   const handleSaveQuantity = (productId: string, nextQuantity: number) => {
     const target = products.find((p) => p.id === productId);

@@ -4,7 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import StockDonutChart, {
   type OverviewStatusFilter,
 } from '../../components/admin/StockDonutChart';
-import { loadProducts } from '../../services/productService';
+import { filterVisibleProducts, loadProducts } from '../../services/productService';
 import {
   getDisplayCategoryLabel,
   getProductStatus,
@@ -101,7 +101,7 @@ interface CategorySummary {
 
 export default function AdminOverviewPage() {
   const navigate = useNavigate();
-  const [products] = useState<Product[]>(() => loadProducts());
+  const [products] = useState<Product[]>(() => filterVisibleProducts(loadProducts()));
   const [statusFilter, setStatusFilter] = useState<OverviewStatusFilter>('all');
   const [selectedCategoryLabel, setSelectedCategoryLabel] = useState<string | null>(null);
 

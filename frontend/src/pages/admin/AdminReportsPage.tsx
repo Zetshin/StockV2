@@ -7,7 +7,7 @@ import {
   formatThaiDateHeader,
   loadStockHistory,
 } from '../../services/historyService';
-import { loadProducts } from '../../services/productService';
+import { filterVisibleProducts, loadProducts } from '../../services/productService';
 import {
   copyTextToClipboard,
   exportReportToExcel,
@@ -207,7 +207,7 @@ export default function AdminReportsPage() {
   const [copiedInModal, setCopiedInModal] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
-  const products = useMemo(() => loadProducts(), []);
+  const products = useMemo(() => filterVisibleProducts(loadProducts()), []);
   const requests = useMemo(() => loadRequests(), []);
   const historyEntries = useMemo(() => loadStockHistory(), []);
   const managedUsers = useMemo(() => loadManagedUsers(), []);
@@ -308,7 +308,9 @@ export default function AdminReportsPage() {
           categoryChip === 'manage' &&
           entry.actionType !== 'add_product' &&
           entry.actionType !== 'edit_product' &&
-          entry.actionType !== 'delete_product'
+          entry.actionType !== 'delete_product' &&
+          entry.actionType !== 'hide_product' &&
+          entry.actionType !== 'unhide_product'
         ) {
           return false;
         }
@@ -760,7 +762,9 @@ export default function AdminReportsPage() {
 
                             {(item.actionType === 'add_product' ||
                               item.actionType === 'edit_product' ||
-                              item.actionType === 'delete_product') &&
+                              item.actionType === 'delete_product' ||
+                              item.actionType === 'hide_product' ||
+                              item.actionType === 'unhide_product') &&
                               item.detailNote && (
                                 <p className="change-entry__multiline">
                                   {item.detailNote}

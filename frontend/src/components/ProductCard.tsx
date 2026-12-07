@@ -17,6 +17,7 @@ interface ProductCardProps {
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelect?: (productId: string) => void;
+  onRestore?: (productId: string) => void;
 }
 
 const STATUS_OPTIONS: StockStatus[] = ['in_stock', 'low', 'out'];
@@ -48,6 +49,7 @@ export default function ProductCard({
   selectionMode = false,
   selected = false,
   onToggleSelect,
+  onRestore,
 }: ProductCardProps) {
   const [draftQuantity, setDraftQuantity] = useState<string>(String(product.quantity));
 
@@ -70,9 +72,11 @@ export default function ProductCard({
     onSaveQuantity(product.id, parsedDraft);
   };
 
+  const isHidden = Boolean(product.isHidden);
+
   return (
     <article
-      className={`product-card product-card--${status} ${
+      className={`product-card product-card--${isHidden ? 'hidden' : status} ${
         selectionMode && selected ? 'product-card--selected' : ''
       }`}
     >
@@ -102,26 +106,34 @@ export default function ProductCard({
         </div>
 
         <div className="product-card__side">
-          <button
-            type="button"
-            className={`status-badge status-badge--interactive status-badge--${status}`}
-            onClick={() => onOpenStatusPage(product)}
-            title="แตะเพื่ออัปเดตสถานะสินค้า"
-          >
-            {STATUS_LABELS[status]}
-          </button>
-
-          <div className="product-card__links">
+          {isHidden ? (
+            <span className="status-badge status-badge--hidden">ซ่อนอยู่</span>
+          ) : (
             <button
               type="button"
-              className="product-card__link-btn product-card__link-btn--muted"
+              className={`status-badge status-badge--interactive status-badge--${status}`}
               onClick={() => onOpenStatusPage(product)}
+              title="แตะเพื่ออัปเดตสถานะสินค้า"
             >
-              สถานะ
+              {STATUS_LABELS[status]}
             </button>
-            <span className="product-card__link-sep" aria-hidden="true">
-              ·
-            </span>
+          )}
+
+          <div className="product-card__links">
+            {!isHidden && (
+              <>
+                <button
+                  type="button"
+                  className="product-card__link-btn product-card__link-btn--muted"
+                  onClick={() => onOpenStatusPage(product)}
+                >
+                  สถานะ
+                </button>
+                <span className="product-card__link-sep" aria-hidden="true">
+                  ·
+                </span>
+              </>
+            )}
             <button
               type="button"
               className="product-card__link-btn"
@@ -138,7 +150,15 @@ export default function ProductCard({
           selectionMode ? 'product-card__controls-wrap--indented' : ''
         }`}
       >
-        {product.trackingType === 'quantity' ? (
+        {isHidden && onRestore ? (
+          <button
+            type="button"
+            className="product-card__restore-btn"
+            onClick={() => onRestore(product.id)}
+          >
+            นำกลับมาแสดงในรายการ
+          </button>
+        ) : product.trackingType === 'quantity' ? (
           <div className="product-card__quantity-row">
             <div className="qty-stepper" aria-label={`ปรับจำนวน ${product.name}`}>
               <button

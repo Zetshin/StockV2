@@ -30,6 +30,8 @@ export interface Product {
   manualStatus?: StockStatus;
   /** Optional explicit status override saved from the Update Status page */
   statusOverride?: StockStatus;
+  /** Soft-hidden by admin so the item can be restored later without recreating */
+  isHidden?: boolean;
   updatedAt: string;
 }
 

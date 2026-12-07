@@ -8,7 +8,7 @@ import {
   loadStockHistory,
   toDateKey,
 } from '../../services/historyService';
-import { loadProducts } from '../../services/productService';
+import { filterVisibleProducts, loadProducts } from '../../services/productService';
 import {
   DATE_PRESET_LABELS,
   type DateRangePreset,
@@ -85,7 +85,7 @@ export default function UserHistoryPage() {
   const dateMenuRef = useRef<HTMLDivElement | null>(null);
 
   const headerNotif = useMemo(() => {
-    const products = loadProducts();
+    const products = filterVisibleProducts(loadProducts());
     const urgentItems = products.filter((item) => {
       const st = getProductStatus(item);
       return st === 'out' || st === 'low';
@@ -400,7 +400,10 @@ export default function UserHistoryPage() {
                             )}
 
                           {(item.actionType === 'add_product' ||
-                            item.actionType === 'edit_product') &&
+                            item.actionType === 'edit_product' ||
+                            item.actionType === 'delete_product' ||
+                            item.actionType === 'hide_product' ||
+                            item.actionType === 'unhide_product') &&
                             item.detailNote && (
                               <p className="history-entry__remaining">
                                 {item.detailNote}

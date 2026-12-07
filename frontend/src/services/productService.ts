@@ -143,3 +143,27 @@ export function deleteProducts(
   saveProducts(next);
   return next;
 }
+
+export function setProductsHidden(
+  existing: Product[],
+  productIds: string[],
+  hidden: boolean,
+): Product[] {
+  const idSet = new Set(productIds);
+  const now = new Date().toISOString();
+  const next = existing.map((item) =>
+    idSet.has(item.id)
+      ? {
+          ...item,
+          isHidden: hidden,
+          updatedAt: now,
+        }
+      : item,
+  );
+  saveProducts(next);
+  return next;
+}
+
+export function filterVisibleProducts(products: Product[]): Product[] {
+  return products.filter((item) => !item.isHidden);
+}
