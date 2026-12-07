@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import ClearStockLogsModal from '../../components/admin/ClearStockLogsModal';
 import DateRangeCalendarModal, {
   formatThaiBERangeLabel,
 } from '../../components/admin/DateRangeCalendarModal';
+import {
+  CalendarIcon,
+  ChevronDownIcon,
+  PdfFileIcon,
+  TxtFileIcon,
+  XlsFileIcon,
+} from '../../components/admin/ReportIcons';
+import TextReportModal, {
+  type TextReportPayload,
+} from '../../components/admin/TextReportModal';
 import {
   deleteStockLogsByRangeApi,
   fetchAllStockHistory,
@@ -32,144 +43,6 @@ interface PurchaseListItem {
   productName: string;
   sourceLabel: 'เติมสต๊อก' | 'คำขอพนักงาน';
   quantityText: string;
-}
-
-function XlsFileIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7l-5-5Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path d="M14 2v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <rect x="6.5" y="12.5" width="11" height="6.5" rx="1.5" fill="currentColor" />
-      <text
-        x="12"
-        y="17.4"
-        textAnchor="middle"
-        fill="#15803d"
-        fontSize="5.2"
-        fontWeight="800"
-        fontFamily="sans-serif"
-      >
-        XLS
-      </text>
-    </svg>
-  );
-}
-
-function PdfFileIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7l-5-5Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path d="M14 2v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <rect x="6.5" y="12.5" width="11" height="6.5" rx="1.5" fill="currentColor" />
-      <text
-        x="12"
-        y="17.4"
-        textAnchor="middle"
-        fill="#dc2626"
-        fontSize="5.2"
-        fontWeight="800"
-        fontFamily="sans-serif"
-      >
-        PDF
-      </text>
-    </svg>
-  );
-}
-
-function TxtFileIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7l-5-5Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path d="M14 2v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <rect x="6.5" y="12.5" width="11" height="6.5" rx="1.5" fill="currentColor" />
-      <text
-        x="12"
-        y="17.4"
-        textAnchor="middle"
-        fill="#2563eb"
-        fontSize="5.2"
-        fontWeight="800"
-        fontFamily="sans-serif"
-      >
-        TXT
-      </text>
-    </svg>
-  );
-}
-
-function CalendarIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect width="18" height="18" x="3" y="4" rx="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
-
-function ChevronDownIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
 }
 
 function describeEntryForExport(item: StockHistoryEntry): string {
@@ -210,11 +83,7 @@ export default function AdminReportsPage() {
   const [isClearingLogs, setIsClearingLogs] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [textModal, setTextModal] = useState<{
-    title: string;
-    content: string;
-    filename: string;
-  } | null>(null);
+  const [textModal, setTextModal] = useState<TextReportPayload | null>(null);
   const [copiedInModal, setCopiedInModal] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -894,142 +763,31 @@ export default function AdminReportsPage() {
         }}
       />
 
-      {clearLogsOpen && (
-        <div
-          className="text-export-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="clear-logs-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !isClearingLogs) {
-              setClearLogsOpen(false);
-            }
-          }}
-        >
-          <div className="clear-logs-modal">
-            <div className="text-export-modal__header">
-              <h2 id="clear-logs-title">ล้างประวัติการเปลี่ยนแปลงสต๊อก</h2>
-              <button
-                type="button"
-                className="text-export-modal__close"
-                onClick={() => setClearLogsOpen(false)}
-                disabled={isClearingLogs}
-                aria-label="ปิดหน้าต่าง"
-              >
-                ✕
-              </button>
-            </div>
+      <ClearStockLogsModal
+        isOpen={clearLogsOpen}
+        startDate={clearStartDate}
+        endDate={clearEndDate}
+        error={clearLogsError}
+        isSubmitting={isClearingLogs}
+        onChangeStartDate={(value) => {
+          setClearStartDate(value);
+          if (clearLogsError) setClearLogsError(null);
+        }}
+        onChangeEndDate={(value) => {
+          setClearEndDate(value);
+          if (clearLogsError) setClearLogsError(null);
+        }}
+        onClose={() => setClearLogsOpen(false)}
+        onConfirm={() => void handleConfirmClearLogs()}
+      />
 
-            <p className="clear-logs-modal__desc">
-              เลือกช่วงวันที่ที่ต้องการลบประวัติออกจากฐานข้อมูลอย่างถาวร (ไม่สามารถกู้คืนได้)
-            </p>
-
-            <div className="clear-logs-modal__dates">
-              <label>
-                <span>ตั้งแต่วันที่</span>
-                <input
-                  type="date"
-                  value={clearStartDate}
-                  onChange={(e) => {
-                    setClearStartDate(e.target.value);
-                    if (clearLogsError) setClearLogsError(null);
-                  }}
-                  disabled={isClearingLogs}
-                />
-              </label>
-              <label>
-                <span>ถึงวันที่</span>
-                <input
-                  type="date"
-                  value={clearEndDate}
-                  onChange={(e) => {
-                    setClearEndDate(e.target.value);
-                    if (clearLogsError) setClearLogsError(null);
-                  }}
-                  disabled={isClearingLogs}
-                />
-              </label>
-            </div>
-
-            {clearLogsError && (
-              <p className="clear-logs-modal__error" role="alert">
-                {clearLogsError}
-              </p>
-            )}
-
-            <div className="clear-logs-modal__actions">
-              <button
-                type="button"
-                className="clear-logs-btn clear-logs-btn--cancel"
-                onClick={() => setClearLogsOpen(false)}
-                disabled={isClearingLogs}
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                className="clear-logs-btn clear-logs-btn--danger"
-                onClick={() => void handleConfirmClearLogs()}
-                disabled={isClearingLogs || !clearStartDate || !clearEndDate}
-              >
-                {isClearingLogs ? 'กำลังลบ...' : 'ยืนยันล้างประวัติ'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {textModal && (
-        <div
-          className="text-export-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="text-export-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setTextModal(null);
-          }}
-        >
-          <div className="text-export-modal">
-            <div className="text-export-modal__header">
-              <h2 id="text-export-title">{textModal.title}</h2>
-              <button
-                type="button"
-                className="text-export-modal__close"
-                onClick={() => setTextModal(null)}
-                aria-label="ปิดหน้าต่าง"
-              >
-                ✕
-              </button>
-            </div>
-
-            <textarea
-              className="text-export-modal__textarea"
-              value={textModal.content}
-              readOnly
-              rows={11}
-              aria-label="ข้อความรายงานที่จัดเรียงแล้ว"
-              onFocus={(e) => e.currentTarget.select()}
-            />
-
-            <div className="text-export-modal__actions">
-              <button
-                type="button"
-                className="text-export-btn text-export-btn--download"
-                onClick={handleDownloadTxtFromModal}
-              >
-                ดาวน์โหลด .txt
-              </button>
-              <button
-                type="button"
-                className="text-export-btn text-export-btn--copy"
-                onClick={() => void handleCopyFromModal()}
-              >
-                {copiedInModal ? '✓ คัดลอกข้อความแล้ว' : 'คัดลอกข้อความ'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <TextReportModal
+        report={textModal}
+        copied={copiedInModal}
+        onClose={() => setTextModal(null)}
+        onDownload={handleDownloadTxtFromModal}
+        onCopy={() => void handleCopyFromModal()}
+      />
 
       {toastMessage && (
         <div className="admin-reports-toast" role="status" aria-live="polite">

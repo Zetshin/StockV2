@@ -47,15 +47,11 @@ export class UsersService {
 
     if (target.role === 'ADMIN' && dto.role === 'STAFF') {
       if (currentUserId === id) {
-        throw new BadRequestException(
-          'ไม่สามารถลดสิทธิ์บัญชีที่กำลังใช้งานอยู่ได้',
-        );
+        throw new BadRequestException('ไม่สามารถลดสิทธิ์บัญชีที่กำลังใช้งานอยู่ได้');
       }
       const adminCount = await this.repo.countAdmins();
       if (adminCount <= 1) {
-        throw new BadRequestException(
-          'ต้องมีผู้ดูแลระบบอย่างน้อย 1 บัญชีในระบบ',
-        );
+        throw new BadRequestException('ต้องมีผู้ดูแลระบบอย่างน้อย 1 บัญชีในระบบ');
       }
     }
 

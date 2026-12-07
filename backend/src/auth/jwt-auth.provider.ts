@@ -1,8 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  type ExecutionContext,
-} from '@nestjs/common';
+import { Inject, Injectable, type ExecutionContext } from '@nestjs/common';
 import {
   AUTHENTICATION_MODULE_OPTIONS,
   AuthenticationError,

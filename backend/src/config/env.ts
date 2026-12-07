@@ -67,7 +67,8 @@ const envSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['JWT_SECRET'],
-        message: 'JWT_SECRET must not use the example placeholder in production',
+        message:
+          'JWT_SECRET must not use the example placeholder in production',
       });
     } else if (secret && Buffer.byteLength(secret, 'utf8') < 32) {
       ctx.addIssue({

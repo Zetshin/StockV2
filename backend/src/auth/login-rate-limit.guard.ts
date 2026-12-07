@@ -23,8 +23,7 @@ export class LoginRateLimitGuard implements CanActivate {
     const res = http.getResponse<Response>();
 
     const body = req.body as Record<string, unknown> | undefined;
-    const username =
-      typeof body?.username === 'string' ? body.username : '';
+    const username = typeof body?.username === 'string' ? body.username : '';
     const ip = extractClientIp(req);
 
     const decision = this.limiter.consume(ip, username);
@@ -43,4 +42,3 @@ export class LoginRateLimitGuard implements CanActivate {
     return true;
   }
 }
-

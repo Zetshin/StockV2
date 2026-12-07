@@ -16,8 +16,7 @@ import {
 import type { UpdateMyProfileDto } from './auth.schemas.js';
 
 export type ProfileUpdateResult =
-  | PublicUser
-  | (PublicUser & { accessToken: string; expiresIn: number });
+  PublicUser | (PublicUser & { accessToken: string; expiresIn: number });
 
 @Injectable()
 export class AuthService implements OnApplicationBootstrap {
@@ -31,6 +30,8 @@ export class AuthService implements OnApplicationBootstrap {
     private readonly events: EventsService,
     private readonly revocations: StreamRevocations,
   ) {}
+
+  // ── Bootstrap Seeding ───────────────────────────────────────────────────────
 
   async onApplicationBootstrap() {
     const existing = await this.users.countAll();
@@ -71,6 +72,8 @@ export class AuthService implements OnApplicationBootstrap {
     );
   }
 
+  // ── Authentication & Session Lifecycle ──────────────────────────────────────
+
   /** Always runs PasswordHasher.verify() so unknown usernames do not respond faster. */
   async verify(
     username: string,
@@ -106,6 +109,8 @@ export class AuthService implements OnApplicationBootstrap {
     );
     return { accessToken, expiresIn, user: verified.user };
   }
+
+  // ── Self-Service Profile ────────────────────────────────────────────────────
 
   async updateProfile(
     userId: string,

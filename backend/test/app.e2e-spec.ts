@@ -174,14 +174,10 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
     expect(
-      adminNotifs.body.some(
-        (n: { type: string }) => n.type === 'LOW_STOCK',
-      ),
+      adminNotifs.body.some((n: { type: string }) => n.type === 'LOW_STOCK'),
     ).toBe(true);
     expect(
-      adminNotifs.body.some(
-        (n: { type: string }) => n.type === 'OUT_OF_STOCK',
-      ),
+      adminNotifs.body.some((n: { type: string }) => n.type === 'OUT_OF_STOCK'),
     ).toBe(true);
   });
 
@@ -557,7 +553,8 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     expect(
       staffNotifs.body.some(
         (n: { reference_id: string | null; title: string }) =>
-          n.reference_id === reqRes.body.id && n.title.includes('จัดซื้อเรียบร้อยแล้ว'),
+          n.reference_id === reqRes.body.id &&
+          n.title.includes('จัดซื้อเรียบร้อยแล้ว'),
       ),
     ).toBe(true);
   });

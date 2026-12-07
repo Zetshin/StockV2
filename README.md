@@ -1,45 +1,95 @@
-# StockV2
+# StockV2 (SiamIT Stock)
 
-ระบบจัดการสต็อกสินค้า (NestJS + Drizzle ORM + PostgreSQL)
+ระบบจัดการคลังสินค้าแบบเรียลไทม์ (**React + Vite + NestJS 12 + Drizzle ORM + PostgreSQL**)
 
-## การตั้งค่าฐานข้อมูล PostgreSQL
+## โครงสร้างโปรเจกต์
 
-### 1. รัน PostgreSQL ด้วย Docker Compose (แนะนำสำหรับเครื่องพัฒนา)
+```text
+StockV2/
+├── docker-compose.yml            # PostgreSQL 17 สำหรับเครื่องพัฒนา
+├── README.md                     # คู่มือติดตั้งและใช้งาน
+├── CHANGELOG.md                  # สรุปการพัฒนาและปรับปรุงระบบ (กลุ่มที่ 1–3)
+├── backend/                      # NestJS 12 REST API + SSE Real-time
+│   ├── drizzle/                  # SQL Migrations (รันอัตโนมัติตอนเปิดเซิร์ฟเวอร์)
+│   ├── src/
+│   │   ├── auth/                 # Login, JWT + token_version revocation, Rate Limit
+│   │   ├── common/               # configureApp (CORS, SPA fallback), paths, stock-status
+│   │   ├── config/               # Zod env validation
+│   │   ├── db/                   # Drizzle schema (6 ตาราง), relations, mappers
+│   │   ├── events/               # Server-Sent Events (/api/events) + stream revocations
+│   │   ├── notifications/        # แจ้งเตือนสต็อกและคำขอสินค้า (/api/notifications)
+│   │   ├── product-requests/     # คำขอสั่งซื้อสินค้าและอนุมัติ/จัดซื้อแล้ว
+│   │   ├── products/             # จัดการสต็อกสินค้า + bulk-delete transaction
+│   │   ├── stock-logs/           # ประวัติการเปลี่ยนแปลงสต็อก + กรอง/ล้างตามช่วงวันที่
+│   │   └── users/                # จัดการบัญชีพนักงาน/แอดมิน (CRUD + รีเซ็ตรหัส)
+│   └── test/                     # E2E tests (PGlite / PostgreSQL)
+└── frontend/                     # React 19 + TypeScript + Vite
+    └── src/
+        ├── components/           # UI ที่ใช้ซ้ำ (Header, Modals, Cards, Popovers)
+        │   └── admin/            # คอมโพเนนต์ฝั่งแอดมิน (Layout, Charts, Modals, Icons)
+        ├── context/              # AuthContext (JWT session + SSE sync)
+        ├── pages/                # หน้าเว็บแยกตามสิทธิ์ (Login, user/*, admin/*)
+        ├── services/             # API Client และ Service แยกตามโมดูล
+        └── types/                # TypeScript Interfaces
+```
 
-```bash
+## การเริ่มต้นใช้งาน
+
+### 1. เปิดฐานข้อมูล PostgreSQL
+
+รันผ่าน Docker Compose (แนะนำ):
+
+```powershell
 docker compose up -d
 ```
 
-หรือใช้ PostgreSQL server ที่มีอยู่แล้ว (สร้างฐานข้อมูลชื่อ `stocksiamit` หรือกำหนดใน `DATABASE_URL`)
+หรือเปิด PostgreSQL ที่ติดตั้งบนเครื่องเองแล้วสร้างฐานข้อมูลชื่อ `stocksiamit`
 
 ### 2. ตั้งค่าไฟล์ Environment
 
 คัดลอกไฟล์ตัวอย่างในโฟลเดอร์ `backend/`:
 
-```bash
-cp backend/.env.example backend/.env
+```powershell
+Copy-Item backend\.env.example backend\.env
 ```
 
-ปรับค่า `DATABASE_URL` ให้ตรงกับ PostgreSQL ของคุณ เช่น:
+ปรับ `DATABASE_URL` และสุ่ม `JWT_SECRET` (ความยาวอย่างน้อย 32 bytes):
 
-```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/stocksiamit
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
-### 3. รัน Backend
+### 3. รัน Backend (พอร์ต `3000`)
 
-```bash
+```powershell
 cd backend
 npm install
 npm run start:dev
 ```
 
-ระบบจะรัน Drizzle migrations อัตโนมัติตอนเริ่มต้น (หรือรันเองด้วย `npm run db:migrate`)
+ระบบจะรัน Drizzle migrations และสร้างบัญชีเริ่มต้น (`SEED_ADMIN_*` / `SEED_STAFF_*`) อัตโนมัติเมื่อตาราง `users` ว่าง — ตรวจสถานะได้ที่ `http://localhost:3000/health`
 
-## การทดสอบ
+### 4. รัน Frontend (พอร์ต `5173`)
 
-```bash
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+เปิดใช้งานที่ `http://localhost:5173` (หรือ build ด้วย `npm run build` แล้วเข้าผ่าน `http://localhost:3000` โดยตรงได้เช่นกัน)
+
+## การทดสอบและตรวจสอบโค้ด
+
+```powershell
 cd backend
-npm test           # Unit tests
-npm run test:e2e   # E2E tests (รันบน PGlite หรือใช้ TEST_DATABASE_URL สำหรับ PostgreSQL จริง)
+npm test           # Unit tests (Vitest)
+npm run test:e2e   # E2E tests (PGlite หรือตั้ง TEST_DATABASE_URL สำหรับ PostgreSQL จริง)
+npm run lint       # Type-aware lint (oxlint)
+npm run build      # NestJS production build
+```
+
+```powershell
+cd frontend
+npm run build      # TypeScript check + Vite production build
 ```

@@ -22,11 +22,7 @@ export class LoginRateLimiter {
     this.windowMs = config.get('LOGIN_RATE_LIMIT_WINDOW_MS', { infer: true });
   }
 
-  consume(
-    ip: string,
-    username: string,
-    now = Date.now(),
-  ): RateLimitDecision {
+  consume(ip: string, username: string, now = Date.now()): RateLimitDecision {
     const cleanIp = ip.trim() || 'unknown';
     const cleanUser = username.trim().toLowerCase();
     const ipKey = `ip:${cleanIp}`;
@@ -102,4 +98,3 @@ export class LoginRateLimiter {
     return Math.max(1, Math.ceil(remainingMs / 1000));
   }
 }
-

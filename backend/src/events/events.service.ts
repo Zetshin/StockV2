@@ -2,11 +2,7 @@ import { Injectable, type BeforeApplicationShutdown } from '@nestjs/common';
 import { Subject } from 'rxjs';
 
 export type LiveTopic =
-  | 'products'
-  | 'users'
-  | 'logs'
-  | 'requests'
-  | 'notifications';
+  'products' | 'users' | 'logs' | 'requests' | 'notifications';
 
 export interface LiveChangeEvent {
   topic: LiveTopic;

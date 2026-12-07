@@ -18,11 +18,7 @@ export type StockActionType =
   | 'EDIT_PRODUCT'
   | 'DELETE_PRODUCT';
 export type RequestStatus =
-  | 'PENDING'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'CANCELLED'
-  | 'PURCHASED';
+  'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'PURCHASED';
 export type NotificationType =
   | 'REQUEST_SUBMITTED'
   | 'REQUEST_APPROVED'

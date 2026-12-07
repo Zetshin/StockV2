@@ -20,6 +20,8 @@ export interface UserAuthRecord {
 export class UsersRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
+  // ── Queries ─────────────────────────────────────────────────────────────────
+
   async findAll(): Promise<PublicUser[]> {
     const rows = await this.db
       .select()
@@ -56,9 +58,11 @@ export class UsersRepository {
 
   async findCredentials(
     username: string,
-  ): Promise<
-    { user: PublicUser; passwordHash: string; tokenVersion: number } | null
-  > {
+  ): Promise<{
+    user: PublicUser;
+    passwordHash: string;
+    tokenVersion: number;
+  } | null> {
     const normalized = username.trim().toLowerCase();
     const [row] = await this.db
       .select()
@@ -85,6 +89,8 @@ export class UsersRepository {
       .where(eq(users.role, 'ADMIN'));
     return Number(row?.total ?? 0);
   }
+
+  // ── Mutations ───────────────────────────────────────────────────────────────
 
   async create(input: {
     username: string;

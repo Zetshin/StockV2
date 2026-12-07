@@ -49,15 +49,11 @@ export class StockLogsService {
   }
 
   async listMine(userId: string, query: MyStockLogsQuery) {
-    const since = new Date(
-      Date.now() - query.days * 24 * 60 * 60 * 1000,
-    );
+    const since = new Date(Date.now() - query.days * 24 * 60 * 60 * 1000);
     const rows = await this.db
       .select()
       .from(stockLogs)
-      .where(
-        and(eq(stockLogs.userId, userId), gte(stockLogs.createdAt, since)),
-      )
+      .where(and(eq(stockLogs.userId, userId), gte(stockLogs.createdAt, since)))
       .orderBy(desc(stockLogs.createdAt))
       .limit(query.limit);
     return rows.map(toStockLogDto);

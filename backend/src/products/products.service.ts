@@ -26,7 +26,9 @@ const MODE_LABEL: Record<CountMethod, string> = {
   STATUS: 'นับเป็นสถานะ',
 };
 
-function normalizeOptionalText(value: string | null | undefined): string | null {
+function normalizeOptionalText(
+  value: string | null | undefined,
+): string | null {
   if (value === undefined || value === null) return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
@@ -43,9 +45,7 @@ function buildEditDetails(before: ProductRow, after: ProductRow): string[] {
     );
   }
   if ((before.unit ?? '') !== (after.unit ?? '')) {
-    changes.push(
-      `หน่วย: ${before.unit || 'ไม่ระบุ'} → ${after.unit || 'ไม่ระบุ'}`,
-    );
+    changes.push(`หน่วย: ${before.unit || 'ไม่ระบุ'} → ${after.unit || 'ไม่ระบุ'}`);
   }
   if (before.countMethod !== after.countMethod) {
     changes.push(
@@ -69,6 +69,8 @@ export class ProductsService {
     private readonly notifications: NotificationsService,
   ) {}
 
+  // ── Queries ─────────────────────────────────────────────────────────────────
+
   async list() {
     const rows = await this.db
       .select()
@@ -77,15 +79,15 @@ export class ProductsService {
     return rows.map(toProductDto);
   }
 
+  // ── Mutations ───────────────────────────────────────────────────────────────
+
   async create(dto: CreateProductDto, actor: PublicUser) {
     const now = new Date();
     const countMethod: CountMethod = dto.count_method;
     const unit =
       countMethod === 'QUANTITY' ? normalizeOptionalText(dto.unit) : null;
     if (countMethod === 'QUANTITY' && !unit) {
-      throw new BadRequestException(
-        'กรุณากรอกหน่วยนับสำหรับสินค้าที่นับเป็นจำนวน',
-      );
+      throw new BadRequestException('กรุณากรอกหน่วยนับสำหรับสินค้าที่นับเป็นจำนวน');
     }
 
     const currentQty =
@@ -179,16 +181,12 @@ export class ProductsService {
           nextUnit = normalizeOptionalText(dto.unit);
         }
         if (!nextUnit) {
-          throw new BadRequestException(
-            'กรุณากรอกหน่วยนับสำหรับสินค้าที่นับเป็นจำนวน',
-          );
+          throw new BadRequestException('กรุณากรอกหน่วยนับสำหรับสินค้าที่นับเป็นจำนวน');
         }
 
         if (dto.current_qty !== undefined) {
           nextQty =
-            dto.current_qty === null
-              ? 0
-              : Number(dto.current_qty.toFixed(2));
+            dto.current_qty === null ? 0 : Number(dto.current_qty.toFixed(2));
         } else if (prev.countMethod !== 'QUANTITY') {
           nextQty = 0;
         }
@@ -396,14 +394,12 @@ export class ProductsService {
         })),
       );
 
-      await tx
-        .delete(products)
-        .where(
-          inArray(
-            products.id,
-            existing.map((row) => row.id),
-          ),
-        );
+      await tx.delete(products).where(
+        inArray(
+          products.id,
+          existing.map((row) => row.id),
+        ),
+      );
 
       return existing.length;
     });
@@ -414,6 +410,8 @@ export class ProductsService {
     }
     return { deleted };
   }
+
+  // ── Notifications ───────────────────────────────────────────────────────────
 
   private async notifyStockAlert(
     product: ProductRow,
@@ -430,9 +428,7 @@ export class ProductsService {
 
     await this.notifications.notifyAdmins({
       type: isOut ? 'OUT_OF_STOCK' : 'LOW_STOCK',
-      title: isOut
-        ? `สินค้าหมด: ${product.name}`
-        : `สินค้าใกล้หมด: ${product.name}`,
+      title: isOut ? `สินค้าหมด: ${product.name}` : `สินค้าใกล้หมด: ${product.name}`,
       message: qtyDetail,
       referenceId: product.id,
     });

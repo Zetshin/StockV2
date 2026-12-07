@@ -13,12 +13,7 @@ const HTTP_IMAGE_URL_PATTERN = /^https?:\/\/[^\s]+$/i;
 
 export const updateMyProfileSchema = z
   .object({
-    full_name: z
-      .string()
-      .trim()
-      .min(1, 'กรุณากรอกชื่อผู้ใช้งาน')
-      .max(120)
-      .optional(),
+    full_name: z.string().trim().min(1, 'กรุณากรอกชื่อผู้ใช้งาน').max(120).optional(),
     password: z
       .string()
       .min(8, 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร')

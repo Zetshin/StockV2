@@ -11,18 +11,12 @@ export type CreateUserDto = z.infer<typeof createUserSchema>;
 
 export const updateUserSchema = z
   .object({
-    full_name: z
-      .string()
-      .trim()
-      .min(1, 'กรุณากรอกชื่อผู้ใช้งาน')
-      .max(120)
-      .optional(),
+    full_name: z.string().trim().min(1, 'กรุณากรอกชื่อผู้ใช้งาน').max(120).optional(),
     role: z.enum(['ADMIN', 'STAFF']).optional(),
   })
-  .refine(
-    (data) => data.full_name !== undefined || data.role !== undefined,
-    { message: 'กรุณาระบุข้อมูลที่ต้องการแก้ไข' },
-  );
+  .refine((data) => data.full_name !== undefined || data.role !== undefined, {
+    message: 'กรุณาระบุข้อมูลที่ต้องการแก้ไข',
+  });
 
 export type UpdateUserDto = z.infer<typeof updateUserSchema>;
 
