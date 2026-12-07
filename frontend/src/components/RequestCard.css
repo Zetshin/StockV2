@@ -63,6 +63,11 @@
   color: #15803d;
 }
 
+.req-badge--purchased {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
 .req-badge--rejected {
   background-color: #fee2e2;
   color: #dc2626;

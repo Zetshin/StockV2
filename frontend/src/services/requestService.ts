@@ -112,22 +112,27 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
           .join('\n')
       : undefined;
 
-  const combinedExtraNote = [dto.note?.trim(), extraItemsNote].filter(Boolean).join('\n') || undefined;
+  const cleanReason = dto.reason?.trim() || undefined;
+  const rawNote = dto.note?.trim();
+  const distinctNote =
+    rawNote && rawNote !== cleanReason ? rawNote : undefined;
+  const combinedExtraNote =
+    [distinctNote, extraItemsNote].filter(Boolean).join('\n') || undefined;
 
   return {
     id: dto.id,
     requesterName: dto.requester_name || 'พนักงาน',
-    department: 'พนักงาน',
     productName,
     category,
     quantity,
     unit,
-    reason: dto.reason?.trim() || undefined,
+    reason: cleanReason,
     extraNote: combinedExtraNote,
     status,
     reviewedBy: dto.reviewer_name?.trim() || undefined,
     adminComment,
     approvedStatusText,
+    isPurchased: dto.status === 'PURCHASED',
     rejectReason,
     createdAtLabel: formatThaiTimestamp(new Date(dto.created_at)),
     updatedAtLabel: dto.reviewed_at
@@ -157,10 +162,11 @@ export async function fetchMyRequests(signal?: AbortSignal): Promise<ProductRequ
 export async function createProductRequestApi(
   values: NewProductRequestValues,
 ): Promise<ProductRequest> {
-  const cleanNote = values.extraNote?.trim() || null;
+  const rawNote = values.extraNote?.trim() || null;
   const cleanReason =
     values.reason?.trim() ||
-    (cleanNote ? cleanNote.slice(0, 150) : 'ขอเพิ่มรายการสินค้าเข้าคลัง');
+    (rawNote ? rawNote.slice(0, 150) : 'ขอเพิ่มรายการสินค้าเข้าคลัง');
+  const cleanNote = rawNote && rawNote !== cleanReason ? rawNote : null;
   const categoryDetail =
     values.category && values.category !== 'uncategorized'
       ? `หมวดหมู่: ${CATEGORY_LABELS[values.category]}`
@@ -228,6 +234,27 @@ export async function rejectProductRequestApi(
       body: {
         status: 'REJECTED',
         admin_note: rejectReason.trim() || 'ไม่อนุมัติคำขอ',
+      },
+    },
+  );
+  const mapped = mapBackendRequest(updated);
+  if (!mapped) {
+    throw new Error('ไม่สามารถแปลงข้อมูลคำขอสินค้าได้');
+  }
+  return mapped;
+}
+
+export async function markProductRequestPurchasedApi(
+  requestId: string,
+  comment?: string,
+): Promise<ProductRequest> {
+  const updated = await apiRequest<BackendProductRequestDto>(
+    `/product-requests/${encodeURIComponent(requestId)}/review`,
+    {
+      method: 'PATCH',
+      body: {
+        status: 'PURCHASED',
+        admin_note: comment?.trim() || 'จัดซื้อสินค้าเรียบร้อยแล้ว',
       },
     },
   );

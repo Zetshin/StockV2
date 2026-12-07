@@ -2,18 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import AddUserModal from '../../components/admin/AddUserModal';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ChangePasswordModal from '../../components/admin/ChangePasswordModal';
+import EditUserModal from '../../components/admin/EditUserModal';
 import { useAuth } from '../../context/AuthContext';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   createManagedUserApi,
   deleteManagedUserApi,
   fetchManagedUsers,
+  updateManagedUserApi,
   updateManagedUserPasswordApi,
 } from '../../services/userService';
 import {
   USER_ROLE_LABELS,
   type ManagedUser,
   type NewUserInput,
+  type UpdateUserInput,
 } from '../../types/managedUser';
 import './AdminUsersPage.css';
 
@@ -24,6 +27,7 @@ export default function AdminUsersPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<ManagedUser | null>(null);
   const [passwordTarget, setPasswordTarget] = useState<ManagedUser | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -76,6 +80,17 @@ export default function AdminUsersPage() {
     );
     setAddModalOpen(false);
     showToast(`เพิ่มผู้ใช้ "${created.name}" (@${created.username}) เรียบร้อยแล้ว`);
+  };
+
+  const handleEditUser = async (userId: string, input: UpdateUserInput) => {
+    const updated = await updateManagedUserApi(userId, input);
+    setUsers((prev) =>
+      prev
+        .map((item) => (item.id === userId ? updated : item))
+        .sort((a, b) => a.name.localeCompare(b.name, 'th')),
+    );
+    setEditTarget(null);
+    showToast(`อัปเดตข้อมูล "${updated.name}" เรียบร้อยแล้ว`);
   };
 
   const handleChangePassword = async (userId: string, newPassword: string) => {
@@ -164,13 +179,22 @@ export default function AdminUsersPage() {
                   </div>
 
                   <div className="user-account-card__actions">
-                    <button
-                      type="button"
-                      className="user-account-card__link user-account-card__link--blue"
-                      onClick={() => setPasswordTarget(item)}
-                    >
-                      เปลี่ยนรหัสผ่าน
-                    </button>
+                    <div className="user-account-card__actions-left">
+                      <button
+                        type="button"
+                        className="user-account-card__link user-account-card__link--blue"
+                        onClick={() => setEditTarget(item)}
+                      >
+                        แก้ไขข้อมูล
+                      </button>
+                      <button
+                        type="button"
+                        className="user-account-card__link user-account-card__link--blue"
+                        onClick={() => setPasswordTarget(item)}
+                      >
+                        เปลี่ยนรหัสผ่าน
+                      </button>
+                    </div>
                     {!isSelf && (
                       <button
                         type="button"
@@ -192,6 +216,17 @@ export default function AdminUsersPage() {
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         onSubmit={handleAddUser}
+      />
+
+      <EditUserModal
+        targetUser={editTarget}
+        isSelf={
+          Boolean(editTarget) &&
+          currentUser?.id !== undefined &&
+          String(currentUser.id) === String(editTarget?.id)
+        }
+        onClose={() => setEditTarget(null)}
+        onSubmit={handleEditUser}
       />
 
       <ChangePasswordModal

@@ -2,6 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import siamItLogo from '../../assets/siamit-logo.png';
 import { useAuth } from '../../context/AuthContext';
+import {
+  fetchNotifications,
+  getNotificationBadge,
+  markAllNotificationsReadApi,
+  markNotificationReadApi,
+  type AppNotification,
+} from '../../services/notificationService';
 import { fetchProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import { fetchAllRequests } from '../../services/requestService';
@@ -259,13 +266,19 @@ export default function AdminLayout({
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [badgeProducts, setBadgeProducts] = useState<Product[]>([]);
   const [badgeRequests, setBadgeRequests] = useState<ProductRequest[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const headerRef = useRef<HTMLElement | null>(null);
 
   const refreshBadges = useCallback(async () => {
     try {
-      const [prods, reqs] = await Promise.all([fetchProducts(), fetchAllRequests()]);
+      const [prods, reqs, notifs] = await Promise.all([
+        fetchProducts(),
+        fetchAllRequests(),
+        fetchNotifications(),
+      ]);
       setBadgeProducts(prods);
       setBadgeRequests(reqs);
+      setNotifications(notifs);
     } catch {
       // Ignore transient badge refresh errors
     }
@@ -275,7 +288,7 @@ export default function AdminLayout({
     void refreshBadges();
   }, [refreshBadges, location.pathname]);
 
-  useRealtimeSync(['products', 'requests'], () => {
+  useRealtimeSync(['products', 'requests', 'notifications'], () => {
     void refreshBadges();
   });
 
@@ -286,13 +299,47 @@ export default function AdminLayout({
     }).length;
 
     const pendingRequests = badgeRequests.filter((r) => r.status === 'pending');
+    const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
 
     return {
       restockCount: restockCount ?? computedRestock,
       pendingRequests,
       pendingCount: pendingRequestCount ?? pendingRequests.length,
+      unreadNotifCount,
     };
-  }, [badgeProducts, badgeRequests, pendingRequestCount, restockCount]);
+  }, [badgeProducts, badgeRequests, notifications, pendingRequestCount, restockCount]);
+
+  const handleSelectAdminNotification = (notif: AppNotification) => {
+    setNotifOpen(false);
+    if (!notif.isRead) {
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === notif.id ? { ...item, isRead: true } : item)),
+      );
+      void markNotificationReadApi(notif.id).catch(() => {
+        void refreshBadges();
+      });
+    }
+    if (
+      notif.type === 'REQUEST_SUBMITTED' ||
+      notif.type === 'REQUEST_APPROVED' ||
+      notif.type === 'REQUEST_REJECTED'
+    ) {
+      navigate('/admin/requests');
+      return;
+    }
+    if (notif.referenceId) {
+      navigate(`/admin/products/${notif.referenceId}/status`);
+      return;
+    }
+    navigate('/admin/overview');
+  };
+
+  const handleMarkAllAdminNotifsRead = () => {
+    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+    void markAllNotificationsReadApi().catch(() => {
+      void refreshBadges();
+    });
+  };
 
   useEffect(() => {
     setMobileMoreOpen(false);
@@ -416,9 +463,9 @@ export default function AdminLayout({
                 aria-expanded={notifOpen}
               >
                 <BellIcon />
-                {liveStats.pendingCount > 0 && (
+                {liveStats.unreadNotifCount > 0 && (
                   <span className="admin-header__badge">
-                    {liveStats.pendingCount > 99 ? '99+' : liveStats.pendingCount}
+                    {liveStats.unreadNotifCount > 99 ? '99+' : liveStats.unreadNotifCount}
                   </span>
                 )}
               </button>
@@ -427,40 +474,68 @@ export default function AdminLayout({
             {notifOpen && (
               <div className="admin-notif-popover" role="region" aria-label="การแจ้งเตือน">
                 <div className="admin-notif-popover__header">
-                  <span>คำขอรออนุมัติ ({liveStats.pendingCount})</span>
-                  <button
-                    type="button"
-                    onClick={() => setNotifOpen(false)}
-                    aria-label="ปิดการแจ้งเตือน"
-                  >
-                    ✕
-                  </button>
+                  <span>
+                    การแจ้งเตือน
+                    {liveStats.unreadNotifCount > 0
+                      ? ` (ยังไม่อ่าน ${liveStats.unreadNotifCount})`
+                      : ''}
+                  </span>
+                  <div className="admin-notif-popover__header-actions">
+                    {liveStats.unreadNotifCount > 0 && (
+                      <button
+                        type="button"
+                        className="admin-notif-popover__mark-all"
+                        onClick={handleMarkAllAdminNotifsRead}
+                      >
+                        อ่านทั้งหมด
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen(false)}
+                      aria-label="ปิดการแจ้งเตือน"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
-                {liveStats.pendingRequests.length === 0 ? (
-                  <p className="admin-notif-popover__empty">ไม่มีคำขอที่รอตรวจสอบ</p>
+                {notifications.length === 0 ? (
+                  <p className="admin-notif-popover__empty">ยังไม่มีการแจ้งเตือนในขณะนี้</p>
                 ) : (
                   <ul className="admin-notif-popover__list">
-                    {liveStats.pendingRequests.map((req) => (
-                      <li key={req.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNotifOpen(false);
-                            navigate('/admin/requests');
-                          }}
-                        >
-                          <div className="admin-notif-popover__info">
-                            <strong>
-                              {req.requesterName} · {req.productName}
-                            </strong>
-                            <span>
-                              {req.quantity} {req.unit} · {req.createdAtLabel}
+                    {notifications.map((notif) => {
+                      const badge = getNotificationBadge(notif.type);
+                      return (
+                        <li key={notif.id}>
+                          <button
+                            type="button"
+                            className={!notif.isRead ? 'admin-notif-popover__item--unread' : ''}
+                            onClick={() => handleSelectAdminNotification(notif)}
+                          >
+                            <div className="admin-notif-popover__info">
+                              <div className="admin-notif-popover__title-row">
+                                {!notif.isRead && (
+                                  <span
+                                    className="admin-notif-popover__unread-dot"
+                                    aria-label="ยังไม่ได้อ่าน"
+                                  />
+                                )}
+                                <strong>{notif.title}</strong>
+                              </div>
+                              <span>{notif.message}</span>
+                              <span className="admin-notif-popover__time">
+                                {notif.createdAtLabel}
+                              </span>
+                            </div>
+                            <span
+                              className={`admin-notif-popover__pill admin-notif-popover__pill--${badge.tone}`}
+                            >
+                              {badge.label}
                             </span>
-                          </div>
-                          <span className="admin-notif-popover__pill">รอตรวจสอบ</span>
-                        </button>
-                      </li>
-                    ))}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>

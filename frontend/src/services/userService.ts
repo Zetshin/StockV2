@@ -1,4 +1,4 @@
-import type { ManagedUser, NewUserInput } from '../types/managedUser';
+import type { ManagedUser, NewUserInput, UpdateUserInput } from '../types/managedUser';
 import { apiRequest } from './apiClient';
 import { mapBackendRole, type BackendPublicUser } from './authService';
 
@@ -29,6 +29,20 @@ export async function createManagedUserApi(input: NewUserInput): Promise<Managed
     },
   });
   return mapManagedUser(created);
+}
+
+export async function updateManagedUserApi(
+  userId: string,
+  input: UpdateUserInput,
+): Promise<ManagedUser> {
+  const updated = await apiRequest<BackendPublicUser>(`/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: {
+      full_name: input.name.trim(),
+      role: input.role === 'admin' ? 'ADMIN' : 'STAFF',
+    },
+  });
+  return mapManagedUser(updated);
 }
 
 export async function updateManagedUserPasswordApi(

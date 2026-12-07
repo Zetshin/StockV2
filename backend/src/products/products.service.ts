@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { computeStockStatus } from '../common/stock-status.js';
 import type { Database } from '../db/database.js';
 import { toProductDto, type PublicUser } from '../db/mappers.js';
@@ -357,6 +357,62 @@ export class ProductsService {
 
     this.events.emit('products');
     this.events.emit('logs');
+  }
+
+  async removeBulk(
+    ids: string[],
+    actor: PublicUser,
+  ): Promise<{ deleted: number }> {
+    const uniqueIds = Array.from(new Set(ids));
+    if (uniqueIds.length === 0) {
+      return { deleted: 0 };
+    }
+
+    const now = new Date();
+    const deleted = await this.db.transaction(async (tx) => {
+      const existing = await tx
+        .select()
+        .from(products)
+        .where(inArray(products.id, uniqueIds));
+      if (existing.length === 0) {
+        return 0;
+      }
+
+      await tx.insert(stockLogs).values(
+        existing.map((before) => ({
+          id: randomUUID(),
+          productId: null,
+          productName: before.name,
+          userId: actor.id,
+          userName: actor.full_name,
+          actionType: 'DELETE_PRODUCT' as const,
+          previousQty: before.currentQty,
+          newQty: null,
+          previousStatus: before.currentStatus,
+          newStatus: null,
+          unit: before.unit,
+          note: null,
+          createdAt: now,
+        })),
+      );
+
+      await tx
+        .delete(products)
+        .where(
+          inArray(
+            products.id,
+            existing.map((row) => row.id),
+          ),
+        );
+
+      return existing.length;
+    });
+
+    if (deleted > 0) {
+      this.events.emit('products');
+      this.events.emit('logs');
+    }
+    return { deleted };
   }
 
   private async notifyStockAlert(

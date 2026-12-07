@@ -1,6 +1,16 @@
-import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
+import type { Request } from 'express';
 import type { PublicUser } from '../db/mappers.js';
 import {
   loginSchema,
@@ -9,16 +19,30 @@ import {
   type UpdateMyProfileDto,
 } from './auth.schemas.js';
 import { AuthService } from './auth.service.js';
+import {
+  extractClientIp,
+  LoginRateLimitGuard,
+} from './login-rate-limit.guard.js';
+import { LoginRateLimiter } from './login-rate-limiter.service.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly loginRateLimiter: LoginRateLimiter,
+  ) {}
 
   @Post('login')
   @Public()
+  @UseGuards(LoginRateLimitGuard)
   @HttpCode(200)
-  login(@Body({ schema: loginSchema }) body: LoginDto) {
-    return this.auth.login(body.username, body.password);
+  async login(
+    @Req() req: Request,
+    @Body({ schema: loginSchema }) body: LoginDto,
+  ) {
+    const result = await this.auth.login(body.username, body.password);
+    this.loginRateLimiter.resetAccount(extractClientIp(req), body.username);
+    return result;
   }
 
   @Get('me')
@@ -39,7 +63,7 @@ export class AuthController {
   @Post('logout')
   @Can.Anyone()
   @HttpCode(204)
-  logout(@CurrentUser('id') userId: string) {
-    this.auth.logout(userId);
+  async logout(@CurrentUser('id') userId: string) {
+    await this.auth.logout(userId);
   }
 }

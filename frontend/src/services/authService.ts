@@ -6,6 +6,7 @@ export interface BackendPublicUser {
   username: string;
   full_name: string;
   role: 'ADMIN' | 'STAFF';
+  avatar_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -14,6 +15,16 @@ interface BackendLoginResponse {
   accessToken: string;
   expiresIn: number;
   user: BackendPublicUser;
+}
+
+interface BackendProfileUpdateResponse extends BackendPublicUser {
+  accessToken?: string;
+  expiresIn?: number;
+}
+
+export interface ProfileUpdateResult {
+  user: AuthUser;
+  accessToken?: string;
 }
 
 export interface AuthenticatedSession {
@@ -29,34 +40,8 @@ export interface ProfileUpdatePayload {
   avatarTouched?: boolean;
 }
 
-const AVATAR_STORAGE_PREFIX = 'siamit_avatar_';
-
 export function mapBackendRole(role?: string): UserRole {
   return role?.toUpperCase() === 'ADMIN' ? 'admin' : 'user';
-}
-
-export function readUserAvatar(userId?: string | number): string | undefined {
-  if (!userId) return undefined;
-  try {
-    const raw = localStorage.getItem(`${AVATAR_STORAGE_PREFIX}${userId}`);
-    return raw || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function saveUserAvatar(userId: string | number | undefined, avatarUrl?: string): void {
-  if (!userId) return;
-  try {
-    const key = `${AVATAR_STORAGE_PREFIX}${userId}`;
-    if (avatarUrl) {
-      localStorage.setItem(key, avatarUrl);
-    } else {
-      localStorage.removeItem(key);
-    }
-  } catch {
-    // Ignore storage quota errors
-  }
 }
 
 export function mapBackendUser(user: BackendPublicUser): AuthUser {
@@ -65,7 +50,7 @@ export function mapBackendUser(user: BackendPublicUser): AuthUser {
     username: user.username,
     name: user.full_name || user.username,
     role: mapBackendRole(user.role),
-    avatarUrl: readUserAvatar(user.id),
+    avatarUrl: user.avatar_url || undefined,
   };
 }
 
@@ -99,31 +84,32 @@ export async function fetchCurrentUser(): Promise<AuthUser> {
 }
 
 export async function updateMyProfile(
-  userId: string | number | undefined,
   payload: ProfileUpdatePayload,
-): Promise<AuthUser | null> {
-  if (payload.avatarTouched) {
-    saveUserAvatar(userId, payload.avatarUrl);
-  }
-
-  const body: Record<string, string> = {};
+): Promise<ProfileUpdateResult | null> {
+  const body: Record<string, string | null> = {};
   if (payload.name !== undefined && payload.name.trim()) {
     body.full_name = payload.name.trim();
   }
   if (payload.password !== undefined && payload.password.length > 0) {
     body.password = payload.password;
   }
+  if (payload.avatarTouched) {
+    body.avatar_url = payload.avatarUrl ?? null;
+  }
 
   if (Object.keys(body).length === 0) {
     return null;
   }
 
-  const updated = await apiRequest<BackendPublicUser>('/auth/me', {
+  const updated = await apiRequest<BackendProfileUpdateResponse>('/auth/me', {
     method: 'PATCH',
     body,
   });
 
-  return mapBackendUser(updated);
+  return {
+    user: mapBackendUser(updated),
+    accessToken: updated.accessToken,
+  };
 }
 
 export async function logoutUser(): Promise<void> {

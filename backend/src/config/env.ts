@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+const INSECURE_JWT_SECRETS = new Set([
+  'replace-with-a-strong-secret-at-least-32-chars',
+  'stocksiamit-local-dev-jwt-secret-minimum-32-bytes',
+]);
+
 const envSchema = z
   .object({
     NODE_ENV: z
@@ -10,6 +15,13 @@ const envSchema = z
     DATABASE_URL: z.string().trim().optional(),
     JWT_SECRET: z.string().optional(),
     JWT_EXPIRES_IN: z.string().trim().min(1).default('12h'),
+    LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(10),
+    LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(3_600_000)
+      .default(60_000),
     CORS_ORIGIN: z.string().trim().optional(),
     SEED_ADMIN_USERNAME: z.string().trim().min(1).default('admin'),
     SEED_ADMIN_PASSWORD: z.string().min(6).default('admin1234'),
@@ -47,6 +59,15 @@ const envSchema = z
         code: 'custom',
         path: ['JWT_SECRET'],
         message: 'JWT_SECRET must be at least 32 bytes in production',
+      });
+    } else if (
+      val.NODE_ENV === 'production' &&
+      INSECURE_JWT_SECRETS.has(secret)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET must not use the example placeholder in production',
       });
     } else if (secret && Buffer.byteLength(secret, 'utf8') < 32) {
       ctx.addIssue({

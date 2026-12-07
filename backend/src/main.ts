@@ -1,9 +1,9 @@
 import os from 'node:os';
-import { Logger, StandardSchemaValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, ObserveInstrument } from './app.module.js';
-import { resolveFrontendDir } from './common/paths.js';
+import { configureApp } from './common/configure-app.js';
 
 function getLanUrls(port: number | string): string[] {
   const urls: string[] = [];
@@ -22,20 +22,7 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
-  app.enableShutdownHooks();
-  app.useBodyParser('json', { limit: '512kb' });
-  app.useGlobalPipes(new StandardSchemaValidationPipe());
-
-  const corsOrigins = (process.env.CORS_ORIGIN ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (corsOrigins.length > 0) {
-    app.enableCors({ origin: corsOrigins });
-  }
-
-  app.setGlobalPrefix('api', { exclude: ['health'] });
-  app.useStaticAssets(resolveFrontendDir());
+  configureApp(app);
 
   const port = process.env.PORT ?? 3000;
   const host = process.env.HOST ?? '0.0.0.0';

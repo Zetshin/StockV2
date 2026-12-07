@@ -6,6 +6,8 @@ interface AdminRequestCardProps {
   request: ProductRequest;
   onApproveClick?: (request: ProductRequest) => void;
   onRejectClick?: (request: ProductRequest) => void;
+  onMarkPurchasedClick?: (request: ProductRequest) => void;
+  isMarkingPurchased?: boolean;
 }
 
 function CheckCircleIcon() {
@@ -51,10 +53,13 @@ export default function AdminRequestCard({
   request,
   onApproveClick,
   onRejectClick,
+  onMarkPurchasedClick,
+  isMarkingPurchased = false,
 }: AdminRequestCardProps) {
   const isPending = request.status === 'pending';
   const isApproved = request.status === 'approved';
   const isRejected = request.status === 'rejected';
+  const isPurchased = Boolean(request.isPurchased);
 
   return (
     <article
@@ -75,7 +80,11 @@ export default function AdminRequestCard({
           )}
 
           {isApproved && (
-            <span className="admin-req-badge admin-req-badge--approved">
+            <span
+              className={`admin-req-badge ${
+                isPurchased ? 'admin-req-badge--purchased' : 'admin-req-badge--approved'
+              }`}
+            >
               <CheckCircleIcon />
               <span>{request.approvedStatusText || 'อนุมัติแล้ว · รอจัดซื้อ'}</span>
             </span>
@@ -162,10 +171,22 @@ export default function AdminRequestCard({
           </button>
         </div>
       ) : (
-        <p className="admin-req-card__footer-time">
-          <span>{isApproved ? 'อัปเดตเมื่อ' : 'ปฏิเสธเมื่อ'}</span>{' '}
-          <strong>{request.updatedAtLabel || request.createdAtLabel}</strong>
-        </p>
+        <div className="admin-req-card__footer">
+          <p className="admin-req-card__footer-time">
+            <span>{isApproved ? 'อัปเดตเมื่อ' : 'ปฏิเสธเมื่อ'}</span>{' '}
+            <strong>{request.updatedAtLabel || request.createdAtLabel}</strong>
+          </p>
+          {isApproved && !isPurchased && onMarkPurchasedClick && (
+            <button
+              type="button"
+              className="admin-req-btn admin-req-btn--purchased"
+              onClick={() => onMarkPurchasedClick(request)}
+              disabled={isMarkingPurchased}
+            >
+              {isMarkingPurchased ? 'กำลังบันทึก...' : '✓ ทำเครื่องหมายจัดซื้อแล้ว'}
+            </button>
+          )}
+        </div>
       )}
     </article>
   );

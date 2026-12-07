@@ -194,8 +194,11 @@ export async function deleteProductApi(productId: string): Promise<void> {
   });
 }
 
-export async function deleteProductsApi(productIds: string[]): Promise<void> {
-  for (const id of productIds) {
-    await deleteProductApi(id);
-  }
+export async function deleteProductsApi(productIds: string[]): Promise<{ deleted: number }> {
+  const ids = Array.from(new Set(productIds.filter(Boolean)));
+  if (ids.length === 0) return { deleted: 0 };
+  return apiRequest<{ deleted: number }>('/products/bulk-delete', {
+    method: 'POST',
+    body: { ids },
+  });
 }

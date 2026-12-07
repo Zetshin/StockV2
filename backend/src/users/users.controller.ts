@@ -15,8 +15,10 @@ import { UsersPolicy } from './users.policy.js';
 import {
   createUserSchema,
   updatePasswordSchema,
+  updateUserSchema,
   type CreateUserDto,
   type UpdatePasswordDto,
+  type UpdateUserDto,
 } from './users.schemas.js';
 import { UsersService } from './users.service.js';
 
@@ -34,6 +36,16 @@ export class UsersController {
   @Can(UsersPolicy, 'manage')
   create(@Body({ schema: createUserSchema }) body: CreateUserDto) {
     return this.users.create(body);
+  }
+
+  @Patch(':id')
+  @Can(UsersPolicy, 'manage')
+  update(
+    @CurrentUser() user: PublicUser,
+    @Param('id') id: string,
+    @Body({ schema: updateUserSchema }) body: UpdateUserDto,
+  ) {
+    return this.users.update(user.id, id, body);
   }
 
   @Patch(':id/password')

@@ -1,5 +1,4 @@
 import { PGlite } from '@electric-sql/pglite';
-import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -7,7 +6,8 @@ import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { resolveFrontendDir, resolveMigrationsDir } from '../src/common/paths.js';
+import { configureApp } from '../src/common/configure-app.js';
+import { resolveMigrationsDir } from '../src/common/paths.js';
 import { DrizzleConfigService } from '../src/db/drizzle-config.service.js';
 import { relations } from '../src/db/relations.js';
 
@@ -41,11 +41,7 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     const moduleFixture: TestingModule = await builder.compile();
 
     app = moduleFixture.createNestApplication<NestExpressApplication>();
-    app.enableShutdownHooks();
-    app.useBodyParser('json', { limit: '512kb' });
-    app.useGlobalPipes(new StandardSchemaValidationPipe());
-    app.setGlobalPrefix('api', { exclude: ['health'] });
-    app.useStaticAssets(resolveFrontendDir());
+    configureApp(app);
     await app.init();
   });
 
@@ -344,13 +340,40 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     expect(deletedRange.body.deleted).toBe(rangedLogs.body.length);
   });
 
-  it('allows authenticated users to update their own profile name and password via PATCH /api/auth/me', async () => {
+  it('serves SPA fallback HTML for frontend routes while keeping API 404s intact', async () => {
+    const spaRes = await request(app.getHttpServer())
+      .get('/admin/overview')
+      .expect(200);
+    expect(spaRes.headers['content-type']).toMatch(/text\/html/);
+    expect(spaRes.text).toMatch(/<!doctype html>/i);
+
+    await request(app.getHttpServer())
+      .get('/api/does-not-exist')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(404);
+  });
+
+  it('allows authenticated users to update their own profile name and password via PATCH /api/auth/me and revokes old tokens', async () => {
+    const previousStaffToken = staffToken;
     const updated = await request(app.getHttpServer())
       .patch('/api/auth/me')
-      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Authorization', `Bearer ${previousStaffToken}`)
       .send({ full_name: 'พนักงานอัปเดต', password: 'newpassword123' })
       .expect(200);
     expect(updated.body.full_name).toBe('พนักงานอัปเดต');
+    expect(typeof updated.body.accessToken).toBe('string');
+
+    // Old token must be rejected immediately after password change
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${previousStaffToken}`)
+      .expect(401);
+
+    // Newly issued token from PATCH /api/auth/me works immediately
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${updated.body.accessToken}`)
+      .expect(200);
 
     // Old password should no longer work; new password should work
     await request(app.getHttpServer())
@@ -363,5 +386,262 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
       .send({ username: 'staff', password: 'newpassword123' })
       .expect(200);
     expect(loginRes.body.user.full_name).toBe('พนักงานอัปเดต');
+    staffToken = loginRes.body.accessToken;
+  });
+
+  it('immediately revokes JWTs on logout and on admin password reset', async () => {
+    const userRes = await request(app.getHttpServer())
+      .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        username: 'revoke_test',
+        password: 'password123',
+        full_name: 'Revoke Test',
+        role: 'STAFF',
+      })
+      .expect(201);
+    const userId = userRes.body.id;
+
+    // 1. Logout invalidates token immediately
+    const firstLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'revoke_test', password: 'password123' })
+      .expect(200);
+    const firstToken = firstLogin.body.accessToken;
+
+    await request(app.getHttpServer())
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${firstToken}`)
+      .expect(204);
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${firstToken}`)
+      .expect(401);
+
+    // 2. Admin password reset invalidates existing token immediately
+    const secondLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'revoke_test', password: 'password123' })
+      .expect(200);
+    const secondToken = secondLogin.body.accessToken;
+
+    await request(app.getHttpServer())
+      .patch(`/api/users/${userId}/password`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ password: 'resetpass123' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${secondToken}`)
+      .expect(401);
+
+    // Logging in with the reset password succeeds
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'revoke_test', password: 'resetpass123' })
+      .expect(200);
+  });
+
+  it('supports persisting and clearing avatar_url via PATCH /api/auth/me and rejects invalid avatar formats', async () => {
+    const sampleAvatar =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+    // Reject unsafe/invalid data URL (e.g. SVG)
+    await request(app.getHttpServer())
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ avatar_url: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' })
+      .expect(400);
+
+    // Save valid PNG data URL
+    const saved = await request(app.getHttpServer())
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ avatar_url: sampleAvatar })
+      .expect(200);
+    expect(saved.body.avatar_url).toBe(sampleAvatar);
+
+    // Persisted in GET /api/auth/me
+    const meAfterSave = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .expect(200);
+    expect(meAfterSave.body.avatar_url).toBe(sampleAvatar);
+
+    // Clear back to null
+    const cleared = await request(app.getHttpServer())
+      .patch('/api/auth/me')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ avatar_url: null })
+      .expect(200);
+    expect(cleared.body.avatar_url).toBeNull();
+  });
+
+  it('allows admin to update user name & role via PATCH /api/users/:id while protecting self-demotion and last admin', async () => {
+    const meAdmin = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    // Admin cannot demote themselves
+    await request(app.getHttpServer())
+      .patch(`/api/users/${meAdmin.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ role: 'STAFF' })
+      .expect(400);
+
+    // Create a staff user, promote to ADMIN, rename, then demote back to STAFF
+    const created = await request(app.getHttpServer())
+      .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        username: 'editable_user',
+        password: 'password123',
+        full_name: 'ชื่อเดิม',
+        role: 'STAFF',
+      })
+      .expect(201);
+
+    const promoted = await request(app.getHttpServer())
+      .patch(`/api/users/${created.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ full_name: 'ชื่อใหม่', role: 'ADMIN' })
+      .expect(200);
+    expect(promoted.body.full_name).toBe('ชื่อใหม่');
+    expect(promoted.body.role).toBe('ADMIN');
+
+    const demoted = await request(app.getHttpServer())
+      .patch(`/api/users/${created.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ role: 'STAFF' })
+      .expect(200);
+    expect(demoted.body.role).toBe('STAFF');
+
+    // Staff cannot call PATCH /api/users/:id
+    await request(app.getHttpServer())
+      .patch(`/api/users/${created.body.id}`)
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ full_name: 'แอบแก้' })
+      .expect(403);
+  });
+
+  it('marks an approved product request as PURCHASED and notifies the requester', async () => {
+    const reqRes = await request(app.getHttpServer())
+      .post('/api/product-requests')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({
+        reason: 'ใกล้หมดออฟฟิศ',
+        items: [{ item_name: 'กาแฟซอง', quantity: 5, unit: 'กล่อง' }],
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .patch(`/api/product-requests/${reqRes.body.id}/review`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'APPROVED', admin_note: 'อนุมัติแล้ว' })
+      .expect(200);
+
+    const purchased = await request(app.getHttpServer())
+      .patch(`/api/product-requests/${reqRes.body.id}/review`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'PURCHASED', admin_note: 'จัดซื้อสินค้าเรียบร้อยแล้ว' })
+      .expect(200);
+    expect(purchased.body.status).toBe('PURCHASED');
+
+    const staffNotifs = await request(app.getHttpServer())
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .expect(200);
+    expect(
+      staffNotifs.body.some(
+        (n: { reference_id: string | null; title: string }) =>
+          n.reference_id === reqRes.body.id && n.title.includes('จัดซื้อเรียบร้อยแล้ว'),
+      ),
+    ).toBe(true);
+  });
+
+  it('bulk-deletes multiple products in one transaction and records DELETE_PRODUCT stock logs', async () => {
+    const p1 = await request(app.getHttpServer())
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'สินค้าลบกลุ่ม 1',
+        category: 'ของใช้',
+        count_method: 'STATUS',
+        current_status: 'NORMAL',
+      })
+      .expect(201);
+
+    const p2 = await request(app.getHttpServer())
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'สินค้าลบกลุ่ม 2',
+        category: 'ขนม',
+        count_method: 'QUANTITY',
+        current_qty: 8,
+        min_qty: 2,
+        unit: 'ห่อ',
+      })
+      .expect(201);
+
+    // Staff cannot bulk-delete products
+    await request(app.getHttpServer())
+      .post('/api/products/bulk-delete')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ ids: [p1.body.id, p2.body.id] })
+      .expect(403);
+
+    // Admin bulk-deletes both products in a single request
+    const deletedRes = await request(app.getHttpServer())
+      .post('/api/products/bulk-delete')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ids: [p1.body.id, p2.body.id] })
+      .expect(200);
+    expect(deletedRes.body.deleted).toBe(2);
+
+    const productsAfter = await request(app.getHttpServer())
+      .get('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(
+      productsAfter.body.some(
+        (p: { id: string }) => p.id === p1.body.id || p.id === p2.body.id,
+      ),
+    ).toBe(false);
+
+    const deleteLogs = await request(app.getHttpServer())
+      .get('/api/stock-logs')
+      .query({ action_type: 'DELETE_PRODUCT', limit: 50 })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(
+      deleteLogs.body.some(
+        (l: { product_name: string }) => l.product_name === 'สินค้าลบกลุ่ม 1',
+      ),
+    ).toBe(true);
+    expect(
+      deleteLogs.body.some(
+        (l: { product_name: string }) => l.product_name === 'สินค้าลบกลุ่ม 2',
+      ),
+    ).toBe(true);
+  });
+
+  it('rate-limits repeated login attempts with HTTP 429 and Retry-After', async () => {
+    for (let i = 0; i < 10; i += 1) {
+      await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ username: 'bruteforce_target', password: 'wrong-password' })
+        .expect(401);
+    }
+
+    const blocked = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'bruteforce_target', password: 'wrong-password' })
+      .expect(429);
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+    expect(blocked.body.message).toMatch(/มากเกินไป/);
   });
 });

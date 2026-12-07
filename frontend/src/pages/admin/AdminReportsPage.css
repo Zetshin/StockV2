@@ -338,6 +338,120 @@
   display: inline-flex;
 }
 
+.changes-chips-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.changes-clear-logs-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #dc2626;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.changes-clear-logs-btn:hover {
+  background-color: #fee2e2;
+}
+
+.clear-logs-modal {
+  width: 100%;
+  max-width: 420px;
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 24px 50px -14px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.clear-logs-modal__desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.clear-logs-modal__dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.clear-logs-modal__dates label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.clear-logs-modal__dates input[type='date'] {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  color: #0f172a;
+}
+
+.clear-logs-modal__error {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.clear-logs-modal__actions {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+}
+
+.clear-logs-btn {
+  height: 42px;
+  border: none;
+  border-radius: 11px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clear-logs-btn--cancel {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.clear-logs-btn--cancel:hover:not(:disabled) {
+  background-color: #e2e8f0;
+}
+
+.clear-logs-btn--danger {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.clear-logs-btn--danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.clear-logs-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* 3 Filter Pill Chips */
 .changes-chips {
   display: flex;

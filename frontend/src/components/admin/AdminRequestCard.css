@@ -79,6 +79,11 @@
   color: #15803d;
 }
 
+.admin-req-badge--purchased {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
 .admin-req-badge--rejected {
   background-color: #fee2e2;
   color: #dc2626;
@@ -248,6 +253,32 @@
 
 .admin-req-btn--approve:hover {
   background-color: #15803d;
+}
+
+.admin-req-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.admin-req-btn--purchased {
+  height: 36px;
+  padding: 0 13px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 0.8rem;
+}
+
+.admin-req-btn--purchased:hover:not(:disabled) {
+  background-color: #dbeafe;
+}
+
+.admin-req-btn--purchased:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 .admin-req-card__footer-time {

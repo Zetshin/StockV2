@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import siamItLogo from '../assets/siamit-logo.png';
 import { useAuth } from '../context/AuthContext';
+import {
+  fetchNotifications,
+  markAllNotificationsReadApi,
+  markNotificationReadApi,
+  type AppNotification,
+} from '../services/notificationService';
+import { useRealtimeSync } from '../services/realtimeService';
 import type { Product } from '../types/product';
 import LogoutConfirmModal from './LogoutConfirmModal';
 import NotificationPopover from './NotificationPopover';
@@ -64,7 +71,63 @@ export default function UserHeader({
   const [notifOpen, setNotifOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const headerRef = useRef<HTMLElement | null>(null);
+
+  const refreshNotifications = useCallback(async () => {
+    if (!user) return;
+    try {
+      const list = await fetchNotifications();
+      setNotifications(list);
+    } catch {
+      // Ignore transient notification fetch errors
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void refreshNotifications();
+  }, [refreshNotifications]);
+
+  useRealtimeSync(['notifications'], () => {
+    void refreshNotifications();
+  });
+
+  const unreadNotifCount = useMemo(
+    () => notifications.filter((item) => !item.isRead).length,
+    [notifications],
+  );
+  const effectiveBadgeCount = unreadNotifCount > 0 ? unreadNotifCount : badgeCount;
+
+  const handleSelectAppNotification = async (notif: AppNotification) => {
+    if (!notif.isRead) {
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === notif.id ? { ...item, isRead: true } : item)),
+      );
+      void markNotificationReadApi(notif.id).catch(() => {
+        void refreshNotifications();
+      });
+    }
+    if (
+      notif.type === 'REQUEST_APPROVED' ||
+      notif.type === 'REQUEST_REJECTED' ||
+      notif.type === 'REQUEST_SUBMITTED'
+    ) {
+      navigate('/user/requests');
+      return;
+    }
+    if (notif.referenceId) {
+      navigate(`/user/products/${notif.referenceId}/status`);
+      return;
+    }
+    navigate('/user/products');
+  };
+
+  const handleMarkAllRead = () => {
+    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+    void markAllNotificationsReadApi().catch(() => {
+      void refreshNotifications();
+    });
+  };
 
   useEffect(() => {
     if (!notifOpen) return;
@@ -128,12 +191,12 @@ export default function UserHeader({
                 aria-expanded={notifOpen}
               >
                 <BellIcon />
-                {badgeCount > 0 && (
+                {effectiveBadgeCount > 0 && (
                   <span
                     className="user-header__badge"
-                    aria-label={`${badgeCount} รายการเร่งด่วน`}
+                    aria-label={`${effectiveBadgeCount} การแจ้งเตือน`}
                   >
-                    {badgeCount > 99 ? '99+' : badgeCount}
+                    {effectiveBadgeCount > 99 ? '99+' : effectiveBadgeCount}
                   </span>
                 )}
               </button>
@@ -143,7 +206,10 @@ export default function UserHeader({
           <NotificationPopover
             isOpen={notifOpen}
             items={urgentItems}
+            notifications={notifications}
             onSelectItem={(product) => onSelectNotification?.(product)}
+            onSelectAppNotification={(notif) => void handleSelectAppNotification(notif)}
+            onMarkAllRead={handleMarkAllRead}
             onClose={() => setNotifOpen(false)}
           />
         </div>

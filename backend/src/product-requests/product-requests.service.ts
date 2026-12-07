@@ -160,15 +160,23 @@ export class ProductRequestsService {
 
     if (
       updated.requesterId &&
-      (dto.status === 'APPROVED' || dto.status === 'REJECTED')
+      (dto.status === 'APPROVED' ||
+        dto.status === 'REJECTED' ||
+        dto.status === 'PURCHASED')
     ) {
       const summary = items
         .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
         .join(', ');
-      const approved = dto.status === 'APPROVED';
+      const isPurchased = dto.status === 'PURCHASED';
+      const approved = dto.status === 'APPROVED' || isPurchased;
+      const title = isPurchased
+        ? 'คำขอสินค้าจัดซื้อเรียบร้อยแล้ว'
+        : approved
+          ? 'คำขอสินค้าได้รับการอนุมัติ'
+          : 'คำขอสินค้าไม่ได้รับการอนุมัติ';
       await this.notifications.notifyUser(updated.requesterId, {
         type: approved ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED',
-        title: approved ? 'คำขอสินค้าได้รับการอนุมัติ' : 'คำขอสินค้าไม่ได้รับการอนุมัติ',
+        title,
         message: updated.adminNote
           ? `${summary} · หมายเหตุ: ${updated.adminNote}`
           : summary,

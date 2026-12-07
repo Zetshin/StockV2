@@ -27,8 +27,15 @@ export class JwtAuth extends JwtBearerProvider<PublicUser> {
     registry.registerProvider(this, { order: 0 });
   }
 
-  protected validate(claims: JwtClaims) {
-    return claims.sub ? this.users.findById(claims.sub) : null;
+  protected async validate(claims: JwtClaims) {
+    if (!claims.sub || typeof claims.ver !== 'number') {
+      return null;
+    }
+    const found = await this.users.findAuthById(claims.sub);
+    if (!found || found.tokenVersion !== claims.ver) {
+      return null;
+    }
+    return found.user;
   }
 }
 
@@ -74,9 +81,14 @@ export class SseQueryJwtProvider extends AuthenticationProvider<PublicUser> {
       throw new AuthenticationError('Invalid or expired token');
     }
 
-    const user = claims.sub ? await this.users.findById(claims.sub) : null;
-    if (!user) throw new AuthenticationError('Invalid or expired token');
-    return { user, session: claims };
+    const found =
+      claims.sub && typeof claims.ver === 'number'
+        ? await this.users.findAuthById(claims.sub)
+        : null;
+    if (!found || found.tokenVersion !== claims.ver) {
+      throw new AuthenticationError('Invalid or expired token');
+    }
+    return { user: found.user, session: claims };
   }
 
   challenge() {

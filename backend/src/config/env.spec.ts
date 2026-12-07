@@ -37,6 +37,38 @@ describe('validateEnv (PostgreSQL)', () => {
       }),
     ).toThrow(/DATABASE_URL is required in production/);
   });
+
+  it('rejects placeholder JWT_SECRET values in production', () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgresql://user:pass@localhost:5432/stocksiamit',
+        JWT_SECRET: 'replace-with-a-strong-secret-at-least-32-chars',
+      }),
+    ).toThrow(/must not use the example placeholder in production/);
+
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgresql://user:pass@localhost:5432/stocksiamit',
+        JWT_SECRET: 'stocksiamit-local-dev-jwt-secret-minimum-32-bytes',
+      }),
+    ).toThrow(/must not use the example placeholder in production/);
+  });
+
+  it('provides login rate limit defaults and accepts custom overrides', () => {
+    const defaults = validateEnv({ NODE_ENV: 'development' });
+    expect(defaults.LOGIN_RATE_LIMIT_MAX).toBe(10);
+    expect(defaults.LOGIN_RATE_LIMIT_WINDOW_MS).toBe(60_000);
+
+    const custom = validateEnv({
+      NODE_ENV: 'development',
+      LOGIN_RATE_LIMIT_MAX: '5',
+      LOGIN_RATE_LIMIT_WINDOW_MS: '30000',
+    });
+    expect(custom.LOGIN_RATE_LIMIT_MAX).toBe(5);
+    expect(custom.LOGIN_RATE_LIMIT_WINDOW_MS).toBe(30_000);
+  });
 });
 
 describe('isUniqueViolation', () => {

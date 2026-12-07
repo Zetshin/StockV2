@@ -180,11 +180,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 12px 14px;
   border-bottom: 1px solid #f1f5f9;
   font-size: 0.85rem;
   font-weight: 700;
   color: #0f172a;
+}
+
+.admin-notif-popover__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .admin-notif-popover__header button {
@@ -201,6 +208,20 @@
   color: #0f172a;
 }
 
+.admin-notif-popover__header button.admin-notif-popover__mark-all {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.admin-notif-popover__header button.admin-notif-popover__mark-all:hover {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
 .admin-notif-popover__empty {
   margin: 0;
   padding: 18px 14px;
@@ -213,7 +234,7 @@
   list-style: none;
   margin: 0;
   padding: 6px;
-  max-height: 260px;
+  max-height: 320px;
   overflow-y: auto;
 }
 
@@ -222,7 +243,7 @@
   border: none;
   background: transparent;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
   padding: 9px 10px;
@@ -231,8 +252,16 @@
   text-align: left;
 }
 
+.admin-notif-popover__list button.admin-notif-popover__item--unread {
+  background-color: #f0f6ff;
+}
+
 .admin-notif-popover__list button:hover {
   background-color: #f8fafc;
+}
+
+.admin-notif-popover__list button.admin-notif-popover__item--unread:hover {
+  background-color: #e6f0ff;
 }
 
 .admin-notif-popover__info {
@@ -240,6 +269,22 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
+}
+
+.admin-notif-popover__title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-notif-popover__unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #2563eb;
+  flex-shrink: 0;
 }
 
 .admin-notif-popover__info strong {
@@ -252,7 +297,13 @@
 
 .admin-notif-popover__info span {
   font-size: 0.74rem;
-  color: #64748b;
+  color: #475569;
+  line-height: 1.35;
+}
+
+.admin-notif-popover__info .admin-notif-popover__time {
+  font-size: 0.7rem;
+  color: #94a3b8;
 }
 
 .admin-notif-popover__pill {
@@ -262,7 +313,24 @@
   color: #a16207;
   font-size: 0.7rem;
   font-weight: 700;
+  white-space: nowrap;
   flex-shrink: 0;
+}
+
+.admin-notif-popover__pill--approved {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.admin-notif-popover__pill--rejected,
+.admin-notif-popover__pill--out {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.admin-notif-popover__pill--low {
+  background-color: #ffedd5;
+  color: #c2410c;
 }
 
 /* Mobile 4-slot Admin Bottom Nav */

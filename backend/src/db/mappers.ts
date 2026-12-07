@@ -12,6 +12,7 @@ export type PublicUser = {
   username: string;
   full_name: string;
   role: UserRow['role'];
+  avatar_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -22,6 +23,7 @@ export function toPublicUser(row: UserRow): PublicUser {
     username: row.username,
     full_name: row.fullName,
     role: row.role,
+    avatar_url: row.avatarUrl ?? null,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
   };

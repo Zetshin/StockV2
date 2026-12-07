@@ -15,7 +15,6 @@ import {
 import {
   fetchCurrentUser,
   logoutUser,
-  saveUserAvatar,
   updateMyProfile,
 } from '../services/authService';
 import {
@@ -135,27 +134,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (updates: UpdateProfileInput) => {
       if (!user) return;
       const avatarTouched = 'avatarUrl' in updates;
-      const updatedFromServer = await updateMyProfile(user.id, {
+      const updatedFromServer = await updateMyProfile({
         name: updates.name,
         password: updates.password,
         avatarUrl: updates.avatarUrl,
         avatarTouched,
       });
 
+      if (updatedFromServer?.accessToken) {
+        setAccessToken(updatedFromServer.accessToken);
+        connectRealtime();
+      }
+
       const merged: AuthUser = updatedFromServer
-        ? {
-            ...updatedFromServer,
-            avatarUrl: avatarTouched ? updates.avatarUrl : updatedFromServer.avatarUrl,
-          }
+        ? updatedFromServer.user
         : {
             ...user,
             name: updates.name?.trim() || user.name,
             avatarUrl: avatarTouched ? updates.avatarUrl : user.avatarUrl,
           };
-
-      if (avatarTouched) {
-        saveUserAvatar(merged.id, updates.avatarUrl);
-      }
 
       setUser(merged);
       saveStoredUser(merged);

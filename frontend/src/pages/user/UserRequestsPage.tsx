@@ -298,7 +298,6 @@ export default function UserRequestsPage() {
         quantity: parsedQty,
         unit: trimmedUnit,
         reason: trimmedDetails || 'ขอเพิ่มรายการสินค้าเข้าคลัง',
-        extraNote: trimmedDetails || undefined,
       });
 
       setUnitOptions((prev) => incrementUnitUsage(prev, trimmedUnit));

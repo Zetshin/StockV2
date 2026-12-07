@@ -9,8 +9,15 @@ import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { PublicUser } from '../db/mappers.js';
 import { EventsService } from '../events/events.service.js';
 import { StreamRevocations } from '../events/stream-revocations.service.js';
-import { UsersRepository } from '../users/users.repository.js';
+import {
+  UsersRepository,
+  type UserAuthRecord,
+} from '../users/users.repository.js';
 import type { UpdateMyProfileDto } from './auth.schemas.js';
+
+export type ProfileUpdateResult =
+  | PublicUser
+  | (PublicUser & { accessToken: string; expiresIn: number });
 
 @Injectable()
 export class AuthService implements OnApplicationBootstrap {
@@ -65,7 +72,10 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /** Always runs PasswordHasher.verify() so unknown usernames do not respond faster. */
-  async verify(username: string, password: string): Promise<PublicUser | null> {
+  async verify(
+    username: string,
+    password: string,
+  ): Promise<UserAuthRecord | null> {
     const found = await this.users.findCredentials(username);
     const valid = await this.passwordHasher.verify(
       password,
@@ -75,38 +85,59 @@ export class AuthService implements OnApplicationBootstrap {
 
     if (this.passwordHasher.needsRehash(found.passwordHash)) {
       const nextHash = await this.passwordHasher.hash(password);
-      await this.users.updatePasswordHash(found.user.id, nextHash);
+      await this.users.updatePasswordHash(found.user.id, nextHash, {
+        revokeTokens: false,
+      });
     }
-    return found.user;
+    return { user: found.user, tokenVersion: found.tokenVersion };
   }
 
   async login(username: string, password: string) {
-    const user = await this.verify(username, password);
-    if (!user) {
+    const verified = await this.verify(username, password);
+    if (!verified) {
       throw new UnauthorizedException('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
     }
-    const { accessToken, expiresIn } = await this.tokens.issue(user.id, {
-      method: 'password',
-    });
-    return { accessToken, expiresIn, user };
+    const { accessToken, expiresIn } = await this.tokens.issue(
+      verified.user.id,
+      {
+        method: 'password',
+        claims: { ver: verified.tokenVersion },
+      },
+    );
+    return { accessToken, expiresIn, user: verified.user };
   }
 
   async updateProfile(
     userId: string,
     dto: UpdateMyProfileDto,
-  ): Promise<PublicUser> {
+  ): Promise<ProfileUpdateResult> {
     const passwordHash = dto.password
       ? await this.passwordHasher.hash(dto.password)
       : undefined;
-    const updated = await this.users.updateProfile(userId, {
-      fullName: dto.full_name,
-      passwordHash,
-    });
+    const { user: updated, tokenVersion } = await this.users.updateProfile(
+      userId,
+      {
+        fullName: dto.full_name,
+        passwordHash,
+        avatarUrl: dto.avatar_url,
+      },
+    );
+    if (passwordHash) {
+      this.revocations.revoke(userId);
+    }
     this.events.emit('users');
+    if (passwordHash) {
+      const { accessToken, expiresIn } = await this.tokens.issue(updated.id, {
+        method: 'password',
+        claims: { ver: tokenVersion },
+      });
+      return { ...updated, accessToken, expiresIn };
+    }
     return updated;
   }
 
-  logout(userId: string) {
+  async logout(userId: string): Promise<void> {
+    await this.users.incrementTokenVersion(userId);
     this.revocations.revoke(userId);
   }
 }

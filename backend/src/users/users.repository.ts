@@ -5,11 +5,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { asc, count, eq } from 'drizzle-orm';
+import { asc, count, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
 import { isUniqueViolation } from '../db/errors.js';
 import { toPublicUser, type PublicUser } from '../db/mappers.js';
 import { users, type UserRole } from '../db/schema.js';
+
+export interface UserAuthRecord {
+  user: PublicUser;
+  tokenVersion: number;
+}
 
 @Injectable()
 export class UsersRepository {
@@ -24,12 +29,21 @@ export class UsersRepository {
   }
 
   async findById(id: string): Promise<PublicUser | null> {
+    const found = await this.findAuthById(id);
+    return found ? found.user : null;
+  }
+
+  async findAuthById(id: string): Promise<UserAuthRecord | null> {
     const [row] = await this.db
       .select()
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
-    return row ? toPublicUser(row) : null;
+    if (!row) return null;
+    return {
+      user: toPublicUser(row),
+      tokenVersion: row.tokenVersion,
+    };
   }
 
   async findAdminIds(): Promise<string[]> {
@@ -42,7 +56,9 @@ export class UsersRepository {
 
   async findCredentials(
     username: string,
-  ): Promise<{ user: PublicUser; passwordHash: string } | null> {
+  ): Promise<
+    { user: PublicUser; passwordHash: string; tokenVersion: number } | null
+  > {
     const normalized = username.trim().toLowerCase();
     const [row] = await this.db
       .select()
@@ -53,11 +69,20 @@ export class UsersRepository {
     return {
       user: toPublicUser(row),
       passwordHash: row.passwordHash,
+      tokenVersion: row.tokenVersion,
     };
   }
 
   async countAll(): Promise<number> {
     const [row] = await this.db.select({ total: count() }).from(users);
+    return Number(row?.total ?? 0);
+  }
+
+  async countAdmins(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(users)
+      .where(eq(users.role, 'ADMIN'));
     return Number(row?.total ?? 0);
   }
 
@@ -90,21 +115,48 @@ export class UsersRepository {
     }
   }
 
-  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+  async updatePasswordHash(
+    id: string,
+    passwordHash: string,
+    options?: { revokeTokens?: boolean },
+  ): Promise<number> {
+    const revokeTokens = options?.revokeTokens ?? true;
     const now = new Date();
     const [updated] = await this.db
       .update(users)
-      .set({ passwordHash, updatedAt: now })
+      .set(
+        revokeTokens
+          ? {
+              passwordHash,
+              tokenVersion: sql`${users.tokenVersion} + 1`,
+              updatedAt: now,
+            }
+          : { passwordHash, updatedAt: now },
+      )
       .where(eq(users.id, id))
-      .returning({ id: users.id });
+      .returning({ id: users.id, tokenVersion: users.tokenVersion });
     if (!updated) {
       throw new NotFoundException('ไม่พบผู้ใช้');
     }
+    return updated.tokenVersion;
   }
 
-  async updateProfile(
+  async incrementTokenVersion(id: string): Promise<number | null> {
+    const now = new Date();
+    const [updated] = await this.db
+      .update(users)
+      .set({
+        tokenVersion: sql`${users.tokenVersion} + 1`,
+        updatedAt: now,
+      })
+      .where(eq(users.id, id))
+      .returning({ tokenVersion: users.tokenVersion });
+    return updated?.tokenVersion ?? null;
+  }
+
+  async updateById(
     id: string,
-    input: { fullName?: string; passwordHash?: string },
+    input: { fullName?: string; role?: UserRole },
   ): Promise<PublicUser> {
     const updates: Partial<typeof users.$inferInsert> = {
       updatedAt: new Date(),
@@ -112,8 +164,8 @@ export class UsersRepository {
     if (input.fullName !== undefined) {
       updates.fullName = input.fullName.trim();
     }
-    if (input.passwordHash !== undefined) {
-      updates.passwordHash = input.passwordHash;
+    if (input.role !== undefined) {
+      updates.role = input.role;
     }
 
     const [updated] = await this.db
@@ -125,6 +177,48 @@ export class UsersRepository {
       throw new NotFoundException('ไม่พบผู้ใช้');
     }
     return toPublicUser(updated);
+  }
+
+  async updateProfile(
+    id: string,
+    input: {
+      fullName?: string;
+      passwordHash?: string;
+      avatarUrl?: string | null;
+    },
+  ): Promise<UserAuthRecord> {
+    const updates: {
+      fullName?: string;
+      passwordHash?: string;
+      avatarUrl?: string | null;
+      tokenVersion?: ReturnType<typeof sql<number>>;
+      updatedAt: Date;
+    } = {
+      updatedAt: new Date(),
+    };
+    if (input.fullName !== undefined) {
+      updates.fullName = input.fullName.trim();
+    }
+    if (input.passwordHash !== undefined) {
+      updates.passwordHash = input.passwordHash;
+      updates.tokenVersion = sql<number>`${users.tokenVersion} + 1`;
+    }
+    if (input.avatarUrl !== undefined) {
+      updates.avatarUrl = input.avatarUrl;
+    }
+
+    const [updated] = await this.db
+      .update(users)
+      .set(updates)
+      .where(eq(users.id, id))
+      .returning();
+    if (!updated) {
+      throw new NotFoundException('ไม่พบผู้ใช้');
+    }
+    return {
+      user: toPublicUser(updated),
+      tokenVersion: updated.tokenVersion,
+    };
   }
 
   async deleteById(id: string): Promise<void> {

@@ -135,12 +135,57 @@ export async function fetchMyStockHistory(
   return (Array.isArray(rows) ? rows : []).map(mapBackendStockLog);
 }
 
+export function dateKeyToStartIso(dateKey: string): string | undefined {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  if (!y || !m || !d) return undefined;
+  return new Date(y, m - 1, d, 0, 0, 0, 0).toISOString();
+}
+
+export function dateKeyToEndExclusiveIso(dateKey: string): string | undefined {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  if (!y || !m || !d) return undefined;
+  return new Date(y, m - 1, d + 1, 0, 0, 0, 0).toISOString();
+}
+
 export async function fetchAllStockHistory(
-  options?: { limit?: number; signal?: AbortSignal },
+  options?: {
+    startDate?: string;
+    endDate?: string;
+    userId?: string;
+    productId?: string;
+    actionType?: BackendStockActionType;
+    limit?: number;
+    signal?: AbortSignal;
+  },
 ): Promise<StockHistoryEntry[]> {
-  const limit = Math.min(10000, Math.max(1, options?.limit ?? 5000));
-  const rows = await apiRequest<BackendStockLogDto[]>(`/stock-logs?limit=${limit}`, {
+  const limit = Math.min(10000, Math.max(1, options?.limit ?? 1000));
+  const params = new URLSearchParams({ limit: String(limit) });
+
+  const startIso = options?.startDate ? dateKeyToStartIso(options.startDate) : undefined;
+  const endIso = options?.endDate ? dateKeyToEndExclusiveIso(options.endDate) : undefined;
+  if (startIso) params.set('start', startIso);
+  if (endIso) params.set('end', endIso);
+  if (options?.userId) params.set('user_id', options.userId);
+  if (options?.productId) params.set('product_id', options.productId);
+  if (options?.actionType) params.set('action_type', options.actionType);
+
+  const rows = await apiRequest<BackendStockLogDto[]>(`/stock-logs?${params.toString()}`, {
     signal: options?.signal,
   });
   return (Array.isArray(rows) ? rows : []).map(mapBackendStockLog);
+}
+
+export async function deleteStockLogsByRangeApi(
+  startDate: string,
+  endDate: string,
+): Promise<{ deleted: number }> {
+  const startIso = dateKeyToStartIso(startDate);
+  const endIso = dateKeyToEndExclusiveIso(endDate);
+  if (!startIso || !endIso) {
+    throw new Error('กรุณาระบุช่วงวันที่ให้ถูกต้อง');
+  }
+  const params = new URLSearchParams({ start: startIso, end: endIso });
+  return apiRequest<{ deleted: number }>(`/stock-logs?${params.toString()}`, {
+    method: 'DELETE',
+  });
 }

@@ -20,6 +20,7 @@ export interface ProductRequest {
   reviewedBy?: string;
   adminComment?: string;
   approvedStatusText?: string;
+  isPurchased?: boolean;
   rejectReason?: string;
   createdAtLabel: string;
   updatedAtLabel?: string;

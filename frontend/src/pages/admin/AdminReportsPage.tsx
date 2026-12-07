@@ -4,6 +4,7 @@ import DateRangeCalendarModal, {
   formatThaiBERangeLabel,
 } from '../../components/admin/DateRangeCalendarModal';
 import {
+  deleteStockLogsByRangeApi,
   fetchAllStockHistory,
   formatThaiDateHeader,
 } from '../../services/historyService';
@@ -198,8 +199,15 @@ export default function AdminReportsPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [selectedStaff, setSelectedStaff] = useState('all');
+  const [selectedStaffId, setSelectedStaffId] = useState('all');
   const [categoryChip, setCategoryChip] = useState<ChangeCategoryChip>('all');
+
+  // Clear logs modal state
+  const [clearLogsOpen, setClearLogsOpen] = useState(false);
+  const [clearStartDate, setClearStartDate] = useState('');
+  const [clearEndDate, setClearEndDate] = useState('');
+  const [clearLogsError, setClearLogsError] = useState<string | null>(null);
+  const [isClearingLogs, setIsClearingLogs] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [textModal, setTextModal] = useState<{
@@ -225,29 +233,49 @@ export default function AdminReportsPage() {
     }, 2600);
   }, []);
 
-  const refreshReportData = useCallback(async () => {
+  const refreshBaseData = useCallback(async () => {
     try {
-      const [prods, reqs, logs, users] = await Promise.all([
+      const [prods, reqs, users] = await Promise.all([
         fetchProducts(),
         fetchAllRequests(),
-        fetchAllStockHistory({ limit: 5000 }),
         fetchManagedUsers(),
       ]);
       setProducts(prods);
       setRequests(reqs);
-      setHistoryEntries(logs);
       setManagedUsers(users);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ไม่สามารถโหลดข้อมูลรายงานได้');
     }
   }, [showToast]);
 
-  useEffect(() => {
-    void refreshReportData();
-  }, [refreshReportData]);
+  const refreshHistoryData = useCallback(async () => {
+    try {
+      const logs = await fetchAllStockHistory({
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
+        userId: selectedStaffId !== 'all' ? selectedStaffId : undefined,
+        limit: 2000,
+      });
+      setHistoryEntries(logs);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ไม่สามารถโหลดประวัติการเปลี่ยนแปลงได้');
+    }
+  }, [startDate, endDate, selectedStaffId, showToast]);
 
-  useRealtimeSync(['products', 'requests', 'logs', 'users'], () => {
-    void refreshReportData();
+  useEffect(() => {
+    void refreshBaseData();
+  }, [refreshBaseData]);
+
+  useEffect(() => {
+    void refreshHistoryData();
+  }, [refreshHistoryData]);
+
+  useRealtimeSync(['products', 'requests', 'users'], () => {
+    void refreshBaseData();
+  });
+
+  useRealtimeSync(['logs'], () => {
+    void refreshHistoryData();
   });
 
   useEffect(() => {
@@ -279,7 +307,7 @@ export default function AdminReportsPage() {
     }
 
     for (const req of requests) {
-      if (req.status === 'approved' && req.approvedStatusText !== 'จัดซื้อแล้ว') {
+      if (req.status === 'approved' && !req.isPurchased && req.approvedStatusText !== 'จัดซื้อแล้ว') {
         list.push({
           id: `req-${req.id}`,
           productName: req.productName,
@@ -302,29 +330,22 @@ export default function AdminReportsPage() {
     );
   }, [purchaseItems, searchQuery]);
 
-  // Unique staff options for dropdown
+  // Staff dropdown options backed by managed users (for server-side user_id filtering)
   const staffOptions = useMemo(() => {
-    const names = new Set<string>();
-    for (const entry of historyEntries) {
-      if (entry.actorName.trim()) names.add(entry.actorName.trim());
-    }
-    for (const u of managedUsers) {
-      if (u.name.trim()) names.add(u.name.trim());
-    }
-    return Array.from(names).sort((a, b) => a.localeCompare(b));
-  }, [historyEntries, managedUsers]);
+    return [...managedUsers].sort((a, b) => a.name.localeCompare(b.name, 'th'));
+  }, [managedUsers]);
 
-  // Tab 2: Filtered history entries
+  const selectedStaffName = useMemo(() => {
+    if (selectedStaffId === 'all') return null;
+    return staffOptions.find((u) => u.id === selectedStaffId)?.name ?? null;
+  }, [selectedStaffId, staffOptions]);
+
+  // Tab 2: Client-side category & keyword filter on server-filtered history entries
   const filteredHistory = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
     return historyEntries
       .filter((entry) => {
-        if (startDate && entry.dateKey < startDate) return false;
-        if (endDate && entry.dateKey > endDate) return false;
-        if (selectedStaff !== 'all' && entry.actorName !== selectedStaff) {
-          return false;
-        }
         if (
           categoryChip === 'stock' &&
           entry.actionType !== 'adjust_qty' &&
@@ -354,7 +375,7 @@ export default function AdminReportsPage() {
         return true;
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [historyEntries, startDate, endDate, selectedStaff, categoryChip, searchQuery]);
+  }, [historyEntries, categoryChip, searchQuery]);
 
   const groupedHistory = useMemo(() => {
     const map = new Map<string, StockHistoryEntry[]>();
@@ -409,7 +430,9 @@ export default function AdminReportsPage() {
         ? formatThaiBERangeLabel(startDate, endDate)
         : 'ทุกช่วงวันที่';
     const staffText =
-      selectedStaff === 'all' ? 'พนักงานทั้งหมด' : `พนักงาน: ${selectedStaff}`;
+      selectedStaffId === 'all'
+        ? 'พนักงานทั้งหมด'
+        : `พนักงาน: ${selectedStaffName ?? selectedStaffId}`;
 
     const lines: string[] = [
       'ประวัติการเปลี่ยนแปลงสต๊อก - SiamIT Stock',
@@ -496,7 +519,9 @@ export default function AdminReportsPage() {
         ? `ช่วงวันที่ ${formatThaiBERangeLabel(startDate, endDate)}`
         : 'ทุกช่วงวันที่';
     const staffText =
-      selectedStaff === 'all' ? 'พนักงานทั้งหมด' : `พนักงาน: ${selectedStaff}`;
+      selectedStaffId === 'all'
+        ? 'พนักงานทั้งหมด'
+        : `พนักงาน: ${selectedStaffName ?? selectedStaffId}`;
     const title = 'รายงานประวัติการเปลี่ยนแปลงสต๊อก';
     const subtitle = `${rangeText} · ${staffText} (${filteredHistory.length} รายการ)`;
     const headers = ['วันที่', 'เวลา', 'สินค้า', 'ประเภท', 'รายละเอียด', 'ผู้ดำเนินการ'];
@@ -519,6 +544,42 @@ export default function AdminReportsPage() {
           ? 'เปิดหน้าต่างสำหรับพิมพ์ / บันทึกเป็น PDF แล้ว'
           : 'กรุณาอนุญาตป๊อปอัปเพื่อส่งออกเป็น PDF',
       );
+    }
+  };
+
+  const handleOpenClearLogs = () => {
+    setClearStartDate(startDate);
+    setClearEndDate(endDate || startDate);
+    setClearLogsError(null);
+    setClearLogsOpen(true);
+  };
+
+  const handleConfirmClearLogs = async () => {
+    if (isClearingLogs) return;
+    if (!clearStartDate || !clearEndDate) {
+      setClearLogsError('กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุด');
+      return;
+    }
+    const [from, to] =
+      clearStartDate <= clearEndDate
+        ? [clearStartDate, clearEndDate]
+        : [clearEndDate, clearStartDate];
+
+    setIsClearingLogs(true);
+    setClearLogsError(null);
+    try {
+      const result = await deleteStockLogsByRangeApi(from, to);
+      setClearLogsOpen(false);
+      await refreshHistoryData();
+      showToast(
+        result.deleted > 0
+          ? `ล้างประวัติสต๊อกเรียบร้อยแล้ว (${result.deleted} รายการ)`
+          : 'ไม่พบประวัติในช่วงวันที่ที่เลือก',
+      );
+    } catch (err) {
+      setClearLogsError(err instanceof Error ? err.message : 'ไม่สามารถล้างประวัติได้');
+    } finally {
+      setIsClearingLogs(false);
     }
   };
 
@@ -678,13 +739,13 @@ export default function AdminReportsPage() {
                   <select
                     id="report-staff-filter"
                     className="changes-select"
-                    value={selectedStaff}
-                    onChange={(e) => setSelectedStaff(e.target.value)}
+                    value={selectedStaffId}
+                    onChange={(e) => setSelectedStaffId(e.target.value)}
                   >
                     <option value="all">พนักงานทั้งหมด</option>
                     {staffOptions.map((staff) => (
-                      <option key={staff} value={staff}>
-                        {staff}
+                      <option key={staff.id} value={staff.id}>
+                        {staff.name}
                       </option>
                     ))}
                   </select>
@@ -695,34 +756,44 @@ export default function AdminReportsPage() {
               </div>
             </div>
 
-            {/* 3 Category Filter Chips */}
-            <div className="changes-chips" role="group" aria-label="กรองประเภทการเปลี่ยนแปลง">
+            {/* 3 Category Filter Chips + Clear Logs Action */}
+            <div className="changes-chips-row">
+              <div className="changes-chips" role="group" aria-label="กรองประเภทการเปลี่ยนแปลง">
+                <button
+                  type="button"
+                  className={`changes-chip ${
+                    categoryChip === 'all' ? 'changes-chip--active' : ''
+                  }`}
+                  onClick={() => setCategoryChip('all')}
+                >
+                  ทั้งหมด
+                </button>
+                <button
+                  type="button"
+                  className={`changes-chip ${
+                    categoryChip === 'stock' ? 'changes-chip--active' : ''
+                  }`}
+                  onClick={() => setCategoryChip('stock')}
+                >
+                  นับสต๊อก
+                </button>
+                <button
+                  type="button"
+                  className={`changes-chip ${
+                    categoryChip === 'manage' ? 'changes-chip--active' : ''
+                  }`}
+                  onClick={() => setCategoryChip('manage')}
+                >
+                  จัดการสินค้า
+                </button>
+              </div>
+
               <button
                 type="button"
-                className={`changes-chip ${
-                  categoryChip === 'all' ? 'changes-chip--active' : ''
-                }`}
-                onClick={() => setCategoryChip('all')}
+                className="changes-clear-logs-btn"
+                onClick={handleOpenClearLogs}
               >
-                ทั้งหมด
-              </button>
-              <button
-                type="button"
-                className={`changes-chip ${
-                  categoryChip === 'stock' ? 'changes-chip--active' : ''
-                }`}
-                onClick={() => setCategoryChip('stock')}
-              >
-                นับสต๊อก
-              </button>
-              <button
-                type="button"
-                className={`changes-chip ${
-                  categoryChip === 'manage' ? 'changes-chip--active' : ''
-                }`}
-                onClick={() => setCategoryChip('manage')}
-              >
-                จัดการสินค้า
+                ล้างประวัติ
               </button>
             </div>
 
@@ -822,6 +893,91 @@ export default function AdminReportsPage() {
           setCalendarOpen(false);
         }}
       />
+
+      {clearLogsOpen && (
+        <div
+          className="text-export-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clear-logs-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isClearingLogs) {
+              setClearLogsOpen(false);
+            }
+          }}
+        >
+          <div className="clear-logs-modal">
+            <div className="text-export-modal__header">
+              <h2 id="clear-logs-title">ล้างประวัติการเปลี่ยนแปลงสต๊อก</h2>
+              <button
+                type="button"
+                className="text-export-modal__close"
+                onClick={() => setClearLogsOpen(false)}
+                disabled={isClearingLogs}
+                aria-label="ปิดหน้าต่าง"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="clear-logs-modal__desc">
+              เลือกช่วงวันที่ที่ต้องการลบประวัติออกจากฐานข้อมูลอย่างถาวร (ไม่สามารถกู้คืนได้)
+            </p>
+
+            <div className="clear-logs-modal__dates">
+              <label>
+                <span>ตั้งแต่วันที่</span>
+                <input
+                  type="date"
+                  value={clearStartDate}
+                  onChange={(e) => {
+                    setClearStartDate(e.target.value);
+                    if (clearLogsError) setClearLogsError(null);
+                  }}
+                  disabled={isClearingLogs}
+                />
+              </label>
+              <label>
+                <span>ถึงวันที่</span>
+                <input
+                  type="date"
+                  value={clearEndDate}
+                  onChange={(e) => {
+                    setClearEndDate(e.target.value);
+                    if (clearLogsError) setClearLogsError(null);
+                  }}
+                  disabled={isClearingLogs}
+                />
+              </label>
+            </div>
+
+            {clearLogsError && (
+              <p className="clear-logs-modal__error" role="alert">
+                {clearLogsError}
+              </p>
+            )}
+
+            <div className="clear-logs-modal__actions">
+              <button
+                type="button"
+                className="clear-logs-btn clear-logs-btn--cancel"
+                onClick={() => setClearLogsOpen(false)}
+                disabled={isClearingLogs}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                className="clear-logs-btn clear-logs-btn--danger"
+                onClick={() => void handleConfirmClearLogs()}
+                disabled={isClearingLogs || !clearStartDate || !clearEndDate}
+              >
+                {isClearingLogs ? 'กำลังลบ...' : 'ยืนยันล้างประวัติ'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {textModal && (
         <div

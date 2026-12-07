@@ -16,6 +16,11 @@ export interface NewUserInput {
   role: UserRole;
 }
 
+export interface UpdateUserInput {
+  name: string;
+  role: UserRole;
+}
+
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
   admin: 'แอดมิน',
   user: 'พนักงาน',
