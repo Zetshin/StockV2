@@ -66,10 +66,7 @@ export function updateProduct(
           ...item,
           name: values.name.trim(),
           category: values.category,
-          categoryLabel:
-            values.category === item.category
-              ? values.categoryLabel?.trim() || item.categoryLabel
-              : values.categoryLabel?.trim() || undefined,
+          categoryLabel: values.categoryLabel?.trim() || undefined,
           trackingType: values.trackingType,
           quantity:
             values.trackingType === 'quantity' ? Math.max(0, values.quantity) : 0,
@@ -145,4 +142,28 @@ export function deleteProducts(
   const next = existing.filter((item) => !idSet.has(item.id));
   saveProducts(next);
   return next;
+}
+
+export function setProductsHidden(
+  existing: Product[],
+  productIds: string[],
+  hidden: boolean,
+): Product[] {
+  const idSet = new Set(productIds);
+  const now = new Date().toISOString();
+  const next = existing.map((item) =>
+    idSet.has(item.id)
+      ? {
+          ...item,
+          isHidden: hidden,
+          updatedAt: now,
+        }
+      : item,
+  );
+  saveProducts(next);
+  return next;
+}
+
+export function filterVisibleProducts(products: Product[]): Product[] {
+  return products.filter((item) => !item.isHidden);
 }

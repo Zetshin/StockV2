@@ -4,7 +4,11 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import UserHeader from '../../components/UserHeader';
 import { useAuth } from '../../context/AuthContext';
 import { recordStockHistory } from '../../services/historyService';
-import { loadProducts, updateProductStatus } from '../../services/productService';
+import {
+  filterVisibleProducts,
+  loadProducts,
+  updateProductStatus,
+} from '../../services/productService';
 import {
   getDisplayCategoryLabel,
   getProductStatus,
@@ -53,12 +57,15 @@ export default function UserUpdateStatusPage({
   const [products] = useState<Product[]>(() => loadProducts());
 
   const product = useMemo(
-    () => products.find((item) => item.id === productId),
-    [products, productId],
+    () =>
+      products.find(
+        (item) => item.id === productId && (mode === 'admin' || !item.isHidden),
+      ),
+    [products, productId, mode],
   );
 
   const urgentStats = useMemo(() => {
-    const urgentItems = products.filter((item) => {
+    const urgentItems = filterVisibleProducts(products).filter((item) => {
       const st = getProductStatus(item);
       return st === 'out' || st === 'low';
     });

@@ -1,3 +1,4 @@
+import { CATEGORY_LABELS } from '../types/product';
 import {
   REQUEST_STATUS_BADGE_LABELS,
   type ProductRequest,
@@ -31,7 +32,14 @@ export default function RequestCard({
 
       <div className="request-card__body">
         <div className="request-card__section">
-          <span className="request-card__label">รายการสินค้า</span>
+          <div className="request-card__label-row">
+            <span className="request-card__label">รายการสินค้า</span>
+            {request.category && request.category !== 'uncategorized' && (
+              <span className="request-card__category-pill">
+                {CATEGORY_LABELS[request.category]}
+              </span>
+            )}
+          </div>
           <p className="request-card__item">
             <strong className="request-card__item-name">{request.productName}</strong>{' '}
             <span className="request-card__item-qty">

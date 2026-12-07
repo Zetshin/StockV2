@@ -27,7 +27,7 @@ export default function AdminReviewModal({
   useEffect(() => {
     if (!mode || !request) return;
     setError(null);
-    setNote(mode === 'approve' ? 'อนุมัติคำขอสินค้าแล้ว · รอจัดซื้อ' : '');
+    setNote('');
   }, [mode, request]);
 
   useEffect(() => {
@@ -45,7 +45,11 @@ export default function AdminReviewModal({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isApprove && !note.trim()) {
+    if (isApprove) {
+      onConfirm('');
+      return;
+    }
+    if (!note.trim()) {
       setError('กรุณาระบุเหตุผลที่ไม่อนุมัติ');
       return;
     }
@@ -83,43 +87,43 @@ export default function AdminReviewModal({
         </div>
 
         <form className="review-modal__form" onSubmit={handleSubmit}>
-          <div className="review-modal__field">
-            <label htmlFor="review-note">
-              {isApprove ? 'ความเห็นแอดมิน (ไม่บังคับ)' : 'เหตุผลที่ไม่อนุมัติ *'}
-            </label>
-            <textarea
-              id="review-note"
-              rows={3}
-              placeholder={
-                isApprove
-                  ? 'เช่น อนุมัติคำขอสินค้าแล้ว · รอจัดซื้อ'
-                  : 'ระบุเหตุผล เช่น ไม่จำเป็น หรือ สินค้าในคลังไม่เพียงพอ'
-              }
-              value={note}
-              onChange={(e) => {
-                setNote(e.target.value);
-                if (error) setError(null);
-              }}
-              autoFocus
-            />
-          </div>
-
-          {!isApprove && (
-            <div className="review-modal__presets">
-              {REJECT_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  className="review-modal__preset-chip"
-                  onClick={() => {
-                    setNote(preset);
+          {isApprove ? (
+            <p className="review-modal__confirm-text">
+              คุณต้องการอนุมัติคำขอสินค้ารายการนี้ใช่หรือไม่?
+            </p>
+          ) : (
+            <>
+              <div className="review-modal__field">
+                <label htmlFor="review-note">เหตุผลที่ไม่อนุมัติ *</label>
+                <textarea
+                  id="review-note"
+                  rows={3}
+                  placeholder="ระบุเหตุผล เช่น ไม่จำเป็น หรือ สินค้าในคลังไม่เพียงพอ"
+                  value={note}
+                  onChange={(e) => {
+                    setNote(e.target.value);
                     if (error) setError(null);
                   }}
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
+                  autoFocus
+                />
+              </div>
+
+              <div className="review-modal__presets">
+                {REJECT_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className="review-modal__preset-chip"
+                    onClick={() => {
+                      setNote(preset);
+                      if (error) setError(null);
+                    }}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
 
           {error && (
@@ -141,8 +145,9 @@ export default function AdminReviewModal({
               className={`review-modal__btn ${
                 isApprove ? 'review-modal__btn--approve' : 'review-modal__btn--reject'
               }`}
+              autoFocus={isApprove}
             >
-              {isApprove ? '✓ ยืนยันอนุมัติ' : '✕ ยืนยันปฏิเสธ'}
+              {isApprove ? '✓ ยืนยัน' : '✕ ยืนยันปฏิเสธ'}
             </button>
           </div>
         </form>

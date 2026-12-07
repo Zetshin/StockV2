@@ -74,6 +74,14 @@
   background-color: #15803d;
 }
 
+.product-card--hidden {
+  background-color: #fafcff;
+}
+
+.product-card--hidden::before {
+  background-color: #94a3b8;
+}
+
 .product-card__header {
   display: flex;
   align-items: flex-start;
@@ -150,6 +158,29 @@
 .status-badge--in_stock {
   background-color: #dcfce7;
   color: #15803d;
+}
+
+.status-badge--hidden {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.product-card__restore-btn {
+  width: 100%;
+  height: 38px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background-color: #eff6ff;
+  color: #1d5fe0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.product-card__restore-btn:hover {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
 }
 
 .product-card__links {
@@ -259,13 +290,15 @@
 }
 
 .qty-save-btn {
-  flex: 1;
-  height: 40px;
+  flex: 0.9 1 0%;
+  margin-left: auto;
+  height: 36px;
+  padding: 0 12px;
   border: none;
-  border-radius: 11px;
+  border-radius: 10px;
   background-color: #2563eb;
   color: #ffffff;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;

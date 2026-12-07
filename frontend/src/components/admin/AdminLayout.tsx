@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import siamItLogo from '../../assets/siamit-logo.png';
 import { useAuth } from '../../context/AuthContext';
-import { loadProducts } from '../../services/productService';
+import { filterVisibleProducts, loadProducts } from '../../services/productService';
 import { loadRequests } from '../../services/requestService';
 import { getProductStatus } from '../../types/product';
 import LogoutConfirmModal from '../LogoutConfirmModal';
@@ -258,7 +258,7 @@ export default function AdminLayout({
   const headerRef = useRef<HTMLElement | null>(null);
 
   const liveStats = useMemo(() => {
-    const products = loadProducts();
+    const products = filterVisibleProducts(loadProducts());
     const computedRestock = products.filter((p) => {
       const st = getProductStatus(p);
       return st === 'out' || st === 'low';

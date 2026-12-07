@@ -6,6 +6,7 @@ import {
 } from '../services/unitService';
 import {
   CATEGORY_LABELS,
+  PRODUCT_CATEGORY_OPTIONS,
   STATUS_DETAIL_LABELS,
   type Product,
   type ProductCategory,
@@ -23,14 +24,8 @@ interface ProductFormModalProps {
   onClose: () => void;
   onSubmit: (values: ProductFormValues) => void;
   onDelete?: (productId: string) => void;
+  onToggleHide?: (productId: string, nextHidden: boolean) => void;
 }
-
-const CATEGORY_SELECT_OPTIONS: ProductCategory[] = [
-  'uncategorized',
-  'food',
-  'drink',
-  'supply',
-];
 
 const STATUS_SELECT_OPTIONS: StockStatus[] = ['in_stock', 'low', 'out'];
 
@@ -60,6 +55,7 @@ export default function ProductFormModal({
   onClose,
   onSubmit,
   onDelete,
+  onToggleHide,
 }: ProductFormModalProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ProductCategory>(defaultCategory);
@@ -118,6 +114,10 @@ export default function ProductFormModal({
       setError('กรุณากรอกชื่อสินค้า');
       return;
     }
+    if (category === 'uncategorized') {
+      setError('กรุณาเลือกประเภทสินค้า');
+      return;
+    }
 
     const finalUnit = unit.trim() || 'ชิ้น';
     if (trackingType === 'quantity') {
@@ -150,14 +150,28 @@ export default function ProductFormModal({
           <h2 id="product-modal-title" className="modal-title">
             {isEditMode ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'}
           </h2>
-          {isEditMode && editingProduct && onDelete && (
+          {isEditMode && editingProduct && onToggleHide ? (
             <button
               type="button"
-              className="modal-delete-link"
-              onClick={() => onDelete(editingProduct.id)}
+              className={`modal-hide-link ${
+                editingProduct.isHidden ? 'modal-hide-link--restore' : ''
+              }`}
+              onClick={() => onToggleHide(editingProduct.id, !editingProduct.isHidden)}
             >
-              ลบสินค้า
+              {editingProduct.isHidden ? 'นำกลับมาแสดง' : 'ซ่อนรายการ'}
             </button>
+          ) : (
+            isEditMode &&
+            editingProduct &&
+            onDelete && (
+              <button
+                type="button"
+                className="modal-delete-link"
+                onClick={() => onDelete(editingProduct.id)}
+              >
+                ลบสินค้า
+              </button>
+            )
           )}
         </div>
 
@@ -261,17 +275,24 @@ export default function ProductFormModal({
             </div>
           )}
 
-          {/* หมวดหมู่ */}
+          {/* ประเภทสินค้า */}
           <div className="modal-field">
-            <label htmlFor="product-category">หมวดหมู่</label>
+            <label htmlFor="product-category">
+              ประเภทสินค้า <span className="modal-required">*</span>
+            </label>
             <div className="modal-select-wrap">
               <select
                 id="product-category"
                 className="modal-select"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ProductCategory)}
+                onChange={(e) => {
+                  const nextCat = e.target.value as ProductCategory;
+                  setCategory(nextCat);
+                  if (error) setError(null);
+                }}
               >
-                {CATEGORY_SELECT_OPTIONS.map((cat) => (
+                <option value="uncategorized">เลือกประเภทสินค้า</option>
+                {PRODUCT_CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>
                     {CATEGORY_LABELS[cat]}
                   </option>

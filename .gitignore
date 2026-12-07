@@ -6,6 +6,12 @@ node_modules/
 .env.*
 !.env.example
 
+# SQLite database files
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+
 # Build output
 dist/
 build/

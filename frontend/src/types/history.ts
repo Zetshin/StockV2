@@ -5,7 +5,9 @@ export type HistoryActionType =
   | 'update_status'
   | 'add_product'
   | 'edit_product'
-  | 'delete_product';
+  | 'delete_product'
+  | 'hide_product'
+  | 'unhide_product';
 
 export type DateRangePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
 

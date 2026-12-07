@@ -15,46 +15,160 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
 }
 
-/* Trash Icon Toggle Button */
-.delete-mode-btn {
-  width: 40px;
-  height: 40px;
-  border: 1px solid #ffe4e6;
-  border-radius: 12px;
-  background-color: #fff1f2;
-  color: #dc2626;
+.admin-products-action-btns {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Hidden Items View Toggle Pill */
+.hidden-view-btn {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
+  white-space: nowrap;
   flex-shrink: 0;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.hidden-view-btn:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.hidden-view-btn--active {
+  background-color: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+/* Hide Mode Toggle Button */
+.hide-mode-btn {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  background-color: #f1f5f9;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
     box-shadow 0.15s ease,
     transform 0.1s ease;
 }
 
-.delete-mode-btn:hover {
-  background-color: #ffe4e6;
-  border-color: #fecdd3;
+.hide-mode-btn:hover {
+  background-color: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
 }
 
-.delete-mode-btn:active {
-  transform: scale(0.95);
+.hide-mode-btn:active {
+  transform: scale(0.97);
 }
 
-.delete-mode-btn--active {
-  background-color: #fee2e2;
-  border-color: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+.hide-mode-btn--active {
+  background-color: #475569;
+  border-color: #334155;
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(71, 85, 105, 0.16);
+}
+
+.hide-mode-btn--active:hover {
+  background-color: #334155;
+  border-color: #1e293b;
+  color: #ffffff;
+}
+
+/* Hidden Items View Banner */
+.hidden-view-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 15px;
+}
+
+.hidden-view-banner__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.hidden-view-banner__title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9rem;
+  color: #1e293b;
+}
+
+.hidden-view-banner__desc {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.hidden-view-banner__back {
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #1e293b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hidden-view-banner__back:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 /* Bulk Selection Bar */
-.bulk-delete-bar {
+.bulk-hide-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -110,12 +224,12 @@
   color: #ffffff;
 }
 
-.bulk-delete-btn {
+.bulk-hide-btn {
   height: 38px;
   padding: 0 14px;
   border: none;
   border-radius: 11px;
-  background-color: #dc2626;
+  background-color: #475569;
   color: #ffffff;
   font-size: 0.86rem;
   font-weight: 700;
@@ -123,19 +237,50 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.45);
+  box-shadow: 0 6px 14px -6px rgba(51, 65, 85, 0.42);
   transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
 }
 
-.bulk-delete-btn:hover:not(:disabled) {
-  background-color: #b91c1c;
+.bulk-hide-btn:hover:not(:disabled) {
+  background-color: #334155;
 }
 
-.bulk-delete-btn:active:not(:disabled) {
+.bulk-hide-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-.bulk-delete-btn:disabled {
+.bulk-hide-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.bulk-restore-btn {
+  height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 11px;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.45);
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+
+.bulk-restore-btn:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.bulk-restore-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.bulk-restore-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
@@ -148,7 +293,7 @@
   gap: 12px;
 }
 
-/* Bulk Delete Confirm Dialog */
+/* Bulk Hide Confirm Dialog */
 .bulk-confirm-backdrop {
   position: fixed;
   inset: 0;
@@ -187,12 +332,12 @@
 .bulk-confirm-dialog__list {
   margin: 0 0 18px;
   padding: 10px 14px 10px 28px;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #991b1b;
+  color: #334155;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -222,13 +367,13 @@
   background-color: #e2e8f0;
 }
 
-.bulk-confirm-dialog__btn--delete {
-  background-color: #dc2626;
+.bulk-confirm-dialog__btn--hide {
+  background-color: #475569;
   color: #ffffff;
 }
 
-.bulk-confirm-dialog__btn--delete:hover {
-  background-color: #b91c1c;
+.bulk-confirm-dialog__btn--hide:hover {
+  background-color: #334155;
 }
 
 /* Toast */
@@ -254,38 +399,34 @@
 /* Desktop Web App Layout */
 @media (min-width: 768px) {
   .admin-products-content {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
     padding: 24px 26px 32px;
     gap: 18px;
   }
 
   .admin-products-toolbar {
-    flex-direction: row;
-    align-items: center;
+    flex-direction: column;
     gap: 12px;
   }
 
   .admin-products-filter-row {
     gap: 10px;
-    flex-shrink: 0;
+    flex-wrap: nowrap;
   }
 
-  .delete-mode-btn {
-    width: 44px;
-    height: 44px;
+  .hide-mode-btn,
+  .hidden-view-btn {
+    height: 40px;
   }
 
   .admin-products-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 
   .admin-products-toast {
     bottom: 28px;
-  }
-}
-
-@media (min-width: 1180px) {
-  .admin-products-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
