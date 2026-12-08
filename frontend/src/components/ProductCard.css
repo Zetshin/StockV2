@@ -97,18 +97,98 @@
 
 .product-card__name {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #111827;
+  font-size: 1.03rem;
+  font-weight: 800;
+  color: #0f172a;
   line-height: 1.35;
   word-break: break-word;
 }
 
-.product-card__meta {
-  margin: 4px 0 0;
-  font-size: 0.79rem;
-  color: #64748b;
-  line-height: 1.45;
+.product-card__stock-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+}
+
+.product-card__stock-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  max-width: 100%;
+  padding: 5px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  line-height: 1.25;
+}
+
+.product-card__stock-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.product-card__stock-sep {
+  width: 1px;
+  height: 14px;
+  background-color: currentColor;
+  opacity: 0.25;
+  flex-shrink: 0;
+}
+
+.product-card__stock-pill--in_stock {
+  background-color: #ecfdf5;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.product-card__stock-pill--low {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.product-card__stock-pill--out {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.product-card__stock-pill--hidden {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.product-card__stock-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+.product-card__stock-value {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 1.12rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.product-card__stock-unit {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.product-card__stock-status {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.product-card__meta-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.35;
 }
 
 .product-card__side {

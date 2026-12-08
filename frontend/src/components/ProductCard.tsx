@@ -51,25 +51,29 @@ export default function ProductCard({
   onToggleSelect,
   onRestore,
 }: ProductCardProps) {
-  const [draftQuantity, setDraftQuantity] = useState<string>(String(product.quantity));
+  const [draftQuantity, setDraftQuantity] = useState<string>('0');
+  const [isDirty, setIsDirty] = useState<boolean>(false);
 
   useEffect(() => {
-    setDraftQuantity(String(product.quantity));
+    setDraftQuantity('0');
+    setIsDirty(false);
   }, [product.quantity, product.id]);
 
   const status = getProductStatus(product);
   const categoryLabel = getDisplayCategoryLabel(product);
   const parsedDraft = Math.max(0, Number.parseInt(draftQuantity || '0', 10) || 0);
-  const hasUnsavedQty =
-    product.trackingType === 'quantity' && parsedDraft !== product.quantity;
+  const hasUnsavedQty = product.trackingType === 'quantity' && isDirty;
 
   const handleStep = (delta: number) => {
     const next = Math.max(0, parsedDraft + delta);
     setDraftQuantity(String(next));
+    setIsDirty(true);
   };
 
   const handleSaveClick = () => {
     onSaveQuantity(product.id, parsedDraft);
+    setDraftQuantity('0');
+    setIsDirty(false);
   };
 
   const isHidden = Boolean(product.isHidden);
@@ -98,11 +102,40 @@ export default function ProductCard({
 
         <div className="product-card__info">
           <h2 className="product-card__name">{product.name}</h2>
-          <p className="product-card__meta">
-            {product.trackingType === 'quantity'
-              ? `ในระบบ ${product.quantity} ${product.unit} · ขั้นต่ำ ${product.minStock} · ${categoryLabel}`
-              : `สถานะในระบบ: ${STATUS_LABELS[status]} · ${categoryLabel}`}
-          </p>
+          <div className="product-card__stock-row">
+            <div
+              className={`product-card__stock-pill product-card__stock-pill--${
+                isHidden ? 'hidden' : status
+              }`}
+            >
+              {product.trackingType === 'quantity' ? (
+                <>
+                  <span className="product-card__stock-main">
+                    <span className="product-card__stock-label">คงเหลือ</span>
+                    <strong className="product-card__stock-value">
+                      {product.quantity}
+                    </strong>
+                    <span className="product-card__stock-unit">{product.unit}</span>
+                  </span>
+                  <span className="product-card__stock-sep" aria-hidden="true" />
+                  <span className="product-card__meta-sub">
+                    ขั้นต่ำ {product.minStock} · {categoryLabel}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="product-card__stock-main">
+                    <span className="product-card__stock-label">สถานะ</span>
+                    <strong className="product-card__stock-status">
+                      {STATUS_LABELS[status]}
+                    </strong>
+                  </span>
+                  <span className="product-card__stock-sep" aria-hidden="true" />
+                  <span className="product-card__meta-sub">{categoryLabel}</span>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="product-card__side">
@@ -177,9 +210,15 @@ export default function ProductCard({
                 className="qty-stepper__input"
                 value={draftQuantity}
                 aria-label={`จำนวน ${product.name}`}
+                onFocus={(e) => {
+                  e.currentTarget.select();
+                }}
                 onChange={(e) => {
-                  const digits = e.target.value.replace(/[^0-9]/g, '');
+                  const digits = e.target.value
+                    .replace(/[^0-9]/g, '')
+                    .replace(/^0+(?=\d)/, '');
                   setDraftQuantity(digits);
+                  setIsDirty(true);
                 }}
                 onBlur={() => {
                   setDraftQuantity(String(parsedDraft));
