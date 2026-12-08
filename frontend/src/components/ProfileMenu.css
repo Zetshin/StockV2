@@ -78,6 +78,11 @@
   gap: 4px;
 }
 
+.profile-menu__popover--right {
+  left: auto;
+  right: 0;
+}
+
 @media (min-width: 768px) {
   .profile-menu__popover--responsive {
     left: auto;
@@ -144,6 +149,11 @@
 .profile-menu__role-badge--admin {
   background-color: #fef3c7;
   color: #92400e;
+}
+
+.profile-menu__role-badge--staff {
+  background-color: #dbeafe;
+  color: #1d4ed8;
 }
 
 .profile-menu__role-badge--user {

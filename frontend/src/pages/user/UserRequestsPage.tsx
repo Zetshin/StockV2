@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import RequestCard from '../../components/RequestCard';
-import StaffReceivingTab from '../../components/StaffReceivingTab';
 import UnitCombobox from '../../components/UnitCombobox';
 import UserHeader from '../../components/UserHeader';
 import { useAuth } from '../../context/AuthContext';
@@ -11,6 +10,7 @@ import { filterVisibleProducts, loadProducts } from '../../services/productServi
 import {
   cancelProductRequest,
   createProductRequest,
+  isRequestOwnedByUser,
   loadRequests,
 } from '../../services/requestService';
 import {
@@ -22,7 +22,6 @@ import {
   CATEGORY_LABELS,
   getProductStatus,
   PRODUCT_CATEGORY_OPTIONS,
-  type Product,
   type ProductCategory,
 } from '../../types/product';
 import {
@@ -33,7 +32,7 @@ import {
 import './UserProductsPage.css';
 import './UserRequestsPage.css';
 
-type ActiveTab = 'receiving' | 'new' | 'mine';
+type ActiveTab = 'new' | 'mine';
 
 const STATUS_FILTER_OPTIONS: RequestStatusFilter[] = [
   'all',
@@ -137,12 +136,8 @@ interface FormErrors {
 export default function UserRequestsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isStaff = user?.role === 'staff';
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
-    user?.role === 'staff' ? 'receiving' : 'mine',
-  );
-  const [products, setProducts] = useState<Product[]>(() => loadProducts());
+  const [activeTab, setActiveTab] = useState<ActiveTab>('mine');
   const [requests, setRequests] = useState<ProductRequest[]>(() => loadRequests());
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<RequestStatusFilter>('all');
@@ -167,7 +162,7 @@ export default function UserRequestsPage() {
 
   // Header notification stats synced with products
   const headerNotif = useMemo(() => {
-    const visible = filterVisibleProducts(products);
+    const visible = filterVisibleProducts(loadProducts());
     const urgentItems = visible.filter((item) => {
       const st = getProductStatus(item);
       return st === 'out' || st === 'low';
@@ -176,7 +171,7 @@ export default function UserRequestsPage() {
       (item) => getProductStatus(item) === 'out',
     ).length;
     return { urgentItems, outCount };
-  }, [products]);
+  }, []);
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -216,22 +211,27 @@ export default function UserRequestsPage() {
     };
   }, []);
 
+  const myRequests = useMemo(
+    () => requests.filter((item) => isRequestOwnedByUser(item, user)),
+    [requests, user],
+  );
+
   const counts = useMemo(() => {
     const result: Record<RequestStatusFilter, number> = {
-      all: requests.length,
+      all: myRequests.length,
       pending: 0,
       approved: 0,
       rejected: 0,
     };
-    for (const item of requests) {
+    for (const item of myRequests) {
       result[item.status] += 1;
     }
     return result;
-  }, [requests]);
+  }, [myRequests]);
 
   const filteredRequests = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return requests.filter((item) => {
+    return myRequests.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) {
         return false;
       }
@@ -250,7 +250,7 @@ export default function UserRequestsPage() {
         .toLowerCase();
       return searchable.includes(query);
     });
-  }, [requests, statusFilter, searchQuery]);
+  }, [myRequests, statusFilter, searchQuery]);
 
   const validateForm = (): boolean => {
     const errors: FormErrors = {};
@@ -281,6 +281,8 @@ export default function UserRequestsPage() {
     const trimmedUnit = unit.trim();
 
     const updated = createProductRequest(requests, requesterName, {
+      requesterId: user?.id !== undefined ? String(user.id) : undefined,
+      requesterUsername: user?.username,
       productName: productName.trim(),
       category,
       quantity: parsedQty,
@@ -341,25 +343,7 @@ export default function UserRequestsPage() {
         <main className="requests-content">
           {/* Segmented Tab Switcher */}
           <div className="requests-tabs-wrap">
-            <div
-              className={`requests-tabs ${isStaff ? 'requests-tabs--staff' : ''}`}
-              role="tablist"
-              aria-label="เมนูคำขอสินค้า"
-            >
-              {isStaff && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'receiving'}
-                  className={`requests-tab ${
-                    activeTab === 'receiving' ? 'requests-tab--active' : ''
-                  }`}
-                  onClick={() => setActiveTab('receiving')}
-                >
-                  <span>ตรวจรับเข้าคลัง</span>
-                </button>
-              )}
-
+            <div className="requests-tabs" role="tablist" aria-label="เมนูคำขอสินค้า">
               <button
                 type="button"
                 role="tab"
@@ -382,22 +366,12 @@ export default function UserRequestsPage() {
                 }`}
                 onClick={() => setActiveTab('mine')}
               >
-                <span>{isStaff ? 'รายการคำขอ' : 'คำขอของฉัน'}</span>
+                <span>คำขอของฉัน</span>
               </button>
             </div>
           </div>
 
-          {activeTab === 'receiving' && isStaff ? (
-            <StaffReceivingTab
-              products={products}
-              requests={requests}
-              actorName={user?.name || user?.username || 'Staff'}
-              onStockSynced={(nextProducts, message) => {
-                setProducts(nextProducts);
-                showToast(message);
-              }}
-            />
-          ) : activeTab === 'new' ? (
+          {activeTab === 'new' ? (
             /* Tab 1: ขอสินค้าใหม่ */
             <form
               className="new-request-section"
@@ -667,9 +641,15 @@ export default function UserRequestsPage() {
               <section className="requests-grid" aria-label="รายการคำขอสินค้าของฉัน">
                 {filteredRequests.length === 0 ? (
                   <div className="empty-state">
-                    <p className="empty-state__title">ไม่พบรายการคำขอสินค้า</p>
+                    <p className="empty-state__title">
+                      {myRequests.length === 0
+                        ? 'คุณยังไม่มีคำขอสินค้า'
+                        : 'ไม่พบรายการคำขอสินค้า'}
+                    </p>
                     <p className="empty-state__desc">
-                      ลองเปลี่ยนตัวกรองสถานะ หรือสลับไปที่แท็บ "ขอสินค้าใหม่"
+                      {myRequests.length === 0
+                        ? 'สามารถส่งคำขอเพิ่มสินค้าได้ที่แท็บ "ขอสินค้าใหม่"'
+                        : 'ลองเปลี่ยนคำค้นหาหรือตัวกรองสถานะ'}
                     </p>
                   </div>
                 ) : (

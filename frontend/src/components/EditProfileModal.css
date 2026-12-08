@@ -238,6 +238,11 @@
   color: #92400e;
 }
 
+.profile-modal__role-pill--staff {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
 .profile-modal__role-pill--user {
   background-color: #dcfce7;
   color: #15803d;

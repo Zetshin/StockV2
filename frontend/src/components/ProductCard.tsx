@@ -92,8 +92,8 @@ export default function ProductCard({
   return (
     <article
       className={`product-card product-card--${isHidden ? 'hidden' : status} ${
-        selectionMode && selected ? 'product-card--selected' : ''
-      }`}
+        readOnly ? 'product-card--readonly' : ''
+      } ${selectionMode && selected ? 'product-card--selected' : ''}`}
     >
       <div className="product-card__header">
         {selectionMode && (
@@ -206,128 +206,113 @@ export default function ProductCard({
         </div>
       </div>
 
-      <div
-        className={`product-card__controls-wrap ${
-          selectionMode ? 'product-card__controls-wrap--indented' : ''
-        }`}
-      >
-        {readOnly ? (
-          <div className="product-card__readonly-row">
-            <span className="product-card__readonly-text">
-              {product.trackingType === 'quantity' ? (
-                <>
-                  คงเหลือ{' '}
-                  <strong>
-                    {product.quantity} {product.unit}
-                  </strong>
-                </>
-              ) : (
-                <>
-                  สถานะคลัง <strong>{STATUS_LABELS[status]}</strong>
-                </>
-              )}
-            </span>
-          </div>
-        ) : isHidden && onRestore ? (
-          <button
-            type="button"
-            className="product-card__restore-btn"
-            onClick={() => onRestore(product.id)}
-          >
-            นำกลับมาแสดงในรายการ
-          </button>
-        ) : product.trackingType === 'quantity' ? (
-          <div className="product-card__quantity-row">
-            <div className="qty-stepper" aria-label={`ปรับจำนวน ${product.name}`}>
-              <button
-                type="button"
-                className="qty-stepper__btn"
-                onClick={() => handleStep(-1)}
-                aria-label="ลดจำนวนจากเดิม"
-                disabled={clampedDelta <= minDelta}
-              >
-                −
-              </button>
-              <input
-                type="text"
-                inputMode="numeric"
-                className={`qty-stepper__input ${
-                  clampedDelta > 0
-                    ? 'qty-stepper__input--pos'
-                    : clampedDelta < 0
-                      ? 'qty-stepper__input--neg'
-                      : ''
-                }`}
-                value={draftDelta}
-                aria-label={`จำนวนที่เพิ่มหรือลด ${product.name}`}
-                onFocus={(e) => {
-                  e.currentTarget.select();
-                }}
-                onChange={(e) => {
-                  const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
-                  const signMatch = cleaned.match(/^[+-]/);
-                  const sign = signMatch ? signMatch[0] : '';
-                  const digits = cleaned.replace(/[+-]/g, '').replace(/^0+(?=\d)/, '');
-                  if (!digits) {
-                    setDraftDelta(sign);
-                    return;
-                  }
-                  const num = Number.parseInt(`${sign}${digits}`, 10);
-                  if (Number.isNaN(num)) {
-                    setDraftDelta('0');
-                    return;
-                  }
-                  const bounded = Math.max(minDelta, num);
-                  setDraftDelta(bounded > 0 && sign === '+' ? `+${bounded}` : String(bounded));
-                }}
-                onBlur={() => {
-                  setDraftDelta(formatDelta(clampedDelta));
-                }}
-              />
-              <button
-                type="button"
-                className="qty-stepper__btn"
-                onClick={() => handleStep(1)}
-                aria-label="เพิ่มจำนวนจากเดิม"
-              >
-                +
-              </button>
-            </div>
-
+      {!readOnly && (
+        <div
+          className={`product-card__controls-wrap ${
+            selectionMode ? 'product-card__controls-wrap--indented' : ''
+          }`}
+        >
+          {isHidden && onRestore ? (
             <button
               type="button"
-              className={`qty-save-btn ${hasUnsavedQty ? 'qty-save-btn--changed' : ''}`}
-              disabled={!hasUnsavedQty}
-              onClick={handleSaveClick}
+              className="product-card__restore-btn"
+              onClick={() => onRestore(product.id)}
             >
-              บันทึกยอด
+              นำกลับมาแสดงในรายการ
             </button>
-          </div>
-        ) : (
-          <div
-            className="product-card__status-row"
-            role="group"
-            aria-label={`เลือกสถานะ ${product.name}`}
-          >
-            {STATUS_OPTIONS.map((option) => {
-              const isActive = status === option;
-              return (
+          ) : product.trackingType === 'quantity' ? (
+            <div className="product-card__quantity-row">
+              <div className="qty-stepper" aria-label={`ปรับจำนวน ${product.name}`}>
                 <button
-                  key={option}
                   type="button"
-                  className={`status-option-btn ${
-                    isActive ? `status-option-btn--active-${option}` : ''
-                  }`}
-                  aria-pressed={isActive}
-                  onClick={() => onChangeStatus(product.id, option)}
+                  className="qty-stepper__btn"
+                  onClick={() => handleStep(-1)}
+                  aria-label="ลดจำนวนจากเดิม"
+                  disabled={clampedDelta <= minDelta}
                 >
-                  {STATUS_LABELS[option]}
+                  −
                 </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className={`qty-stepper__input ${
+                    clampedDelta > 0
+                      ? 'qty-stepper__input--pos'
+                      : clampedDelta < 0
+                        ? 'qty-stepper__input--neg'
+                        : ''
+                  }`}
+                  value={draftDelta}
+                  aria-label={`จำนวนที่เพิ่มหรือลด ${product.name}`}
+                  onFocus={(e) => {
+                    e.currentTarget.select();
+                  }}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
+                    const signMatch = cleaned.match(/^[+-]/);
+                    const sign = signMatch ? signMatch[0] : '';
+                    const digits = cleaned.replace(/[+-]/g, '').replace(/^0+(?=\d)/, '');
+                    if (!digits) {
+                      setDraftDelta(sign);
+                      return;
+                    }
+                    const num = Number.parseInt(`${sign}${digits}`, 10);
+                    if (Number.isNaN(num)) {
+                      setDraftDelta('0');
+                      return;
+                    }
+                    const bounded = Math.max(minDelta, num);
+                    setDraftDelta(bounded > 0 && sign === '+' ? `+${bounded}` : String(bounded));
+                  }}
+                  onBlur={() => {
+                    setDraftDelta(formatDelta(clampedDelta));
+                  }}
+                />
+                <button
+                  type="button"
+                  className="qty-stepper__btn"
+                  onClick={() => handleStep(1)}
+                  aria-label="เพิ่มจำนวนจากเดิม"
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`qty-save-btn ${hasUnsavedQty ? 'qty-save-btn--changed' : ''}`}
+                disabled={!hasUnsavedQty}
+                onClick={handleSaveClick}
+              >
+                บันทึกยอด
+              </button>
+            </div>
+          ) : (
+            <div
+              className="product-card__status-row"
+              role="group"
+              aria-label={`เลือกสถานะ ${product.name}`}
+            >
+              {STATUS_OPTIONS.map((option) => {
+                const isActive = status === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`status-option-btn ${
+                      isActive ? `status-option-btn--active-${option}` : ''
+                    }`}
+                    aria-pressed={isActive}
+                    onClick={() => onChangeStatus(product.id, option)}
+                  >
+                    {STATUS_LABELS[option]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </article>
   );
 }

@@ -90,6 +90,10 @@
   margin-bottom: 14px;
 }
 
+.product-card--readonly .product-card__header {
+  margin-bottom: 0;
+}
+
 .product-card__info {
   min-width: 0;
   flex: 1;

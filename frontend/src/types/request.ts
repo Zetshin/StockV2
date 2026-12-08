@@ -8,6 +8,8 @@ export type AdminHistoryFilter = 'all' | 'approved' | 'rejected';
 
 export interface ProductRequest {
   id: string;
+  requesterId?: string;
+  requesterUsername?: string;
   requesterName: string;
   department?: string;
   productName: string;
@@ -33,6 +35,8 @@ export interface NewProductRequestValues {
   extraNote?: string;
   reason?: string;
   department?: string;
+  requesterId?: string;
+  requesterUsername?: string;
 }
 
 export const REQUEST_STATUS_FILTER_LABELS: Record<RequestStatusFilter, string> = {

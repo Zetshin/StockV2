@@ -17,8 +17,8 @@ import {
 } from '../../services/reportExportService';
 import { loadRequests } from '../../services/requestService';
 import { loadManagedUsers } from '../../services/userService';
-import type { StockHistoryEntry } from '../../types/history';
-import { getProductStatus, STATUS_LABELS } from '../../types/product';
+import type { HistoryActionType, StockHistoryEntry } from '../../types/history';
+import { getProductStatus, STATUS_LABELS, type StockStatus } from '../../types/product';
 import './AdminReportsPage.css';
 
 type ReportTab = 'purchase' | 'changes';
@@ -166,6 +166,126 @@ function ChevronDownIcon() {
     >
       <path d="m6 9 6 6 6-6" />
     </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15.5 14" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="13 6 19 12 13 18" />
+    </svg>
+  );
+}
+
+function ActorIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+
+type ChangeCardTone = 'pos' | 'neg' | 'warn' | 'info' | 'muted';
+
+function getChangeCardTone(
+  entry: StockHistoryEntry,
+  delta: number,
+  isQty: boolean,
+): ChangeCardTone {
+  if (entry.actionType === 'adjust_qty' && isQty) {
+    if (delta > 0) return 'pos';
+    if (delta < 0) return 'neg';
+    return 'info';
+  }
+  if (entry.actionType === 'update_status') {
+    if (entry.newStatus === 'out') return 'neg';
+    if (entry.newStatus === 'low') return 'warn';
+    if (entry.newStatus === 'in_stock') return 'pos';
+    return 'info';
+  }
+  if (entry.actionType === 'add_product') return 'pos';
+  if (entry.actionType === 'delete_product') return 'neg';
+  if (entry.actionType === 'hide_product') return 'muted';
+  return 'info';
+}
+
+function getChangeBadgeClass(actionType: HistoryActionType): string {
+  switch (actionType) {
+    case 'adjust_qty':
+      return 'change-action-badge--blue';
+    case 'update_status':
+      return 'change-action-badge--amber';
+    case 'add_product':
+      return 'change-action-badge--green';
+    case 'edit_product':
+    case 'unhide_product':
+      return 'change-action-badge--indigo';
+    case 'hide_product':
+      return 'change-action-badge--muted';
+    case 'delete_product':
+      return 'change-action-badge--red';
+    default:
+      return 'change-action-badge--blue';
+  }
+}
+
+function ChangeStatusPill({
+  status,
+  muted = false,
+}: {
+  status: StockStatus;
+  muted?: boolean;
+}) {
+  return (
+    <span
+      className={`change-status-pill change-status-pill--${status} ${
+        muted ? 'change-status-pill--muted' : ''
+      }`}
+    >
+      <span className="change-status-pill__dot" aria-hidden="true" />
+      {STATUS_LABELS[status]}
+    </span>
   );
 }
 
@@ -697,6 +817,10 @@ export default function AdminReportsPage() {
               >
                 จัดการสินค้า
               </button>
+
+              <span className="changes-chips__total">
+                พบ {filteredHistory.length} รายการ
+              </span>
             </div>
 
             {/* Date-Grouped Change Cards */}
@@ -707,12 +831,18 @@ export default function AdminReportsPage() {
             ) : (
               <div className="changes-day-list">
                 {groupedHistory.map(([dateKey, items]) => (
-                  <article key={dateKey} className="changes-day-card">
-                    <h2 className="changes-day-card__header">
-                      {formatThaiDateHeader(dateKey)} · {items.length} รายการ
-                    </h2>
+                  <section key={dateKey} className="changes-day-group">
+                    <header className="changes-day-header">
+                      <h2 className="changes-day-header__title">
+                        <span className="changes-day-header__dot" aria-hidden="true" />
+                        {formatThaiDateHeader(dateKey)}
+                      </h2>
+                      <span className="changes-day-header__count">
+                        {items.length} รายการ
+                      </span>
+                    </header>
 
-                    <ul className="changes-day-card__items">
+                    <ul className="changes-day-items">
                       {items.map((item) => {
                         const isQty =
                           item.actionType === 'adjust_qty' &&
@@ -721,64 +851,127 @@ export default function AdminReportsPage() {
                         const delta = isQty
                           ? (item.newQuantity ?? 0) - (item.previousQuantity ?? 0)
                           : 0;
+                        const unit = item.unit || 'ชิ้น';
                         const deltaText =
                           delta > 0
-                            ? `+${delta} ${item.unit || 'ชิ้น'}`
-                            : `${delta} ${item.unit || 'ชิ้น'}`;
+                            ? `+${delta} ${unit}`
+                            : delta < 0
+                              ? `${delta} ${unit}`
+                              : `0 ${unit}`;
+                        const cardTone = getChangeCardTone(item, delta, isQty);
+                        const badgeClass = getChangeBadgeClass(item.actionType);
+                        const showNote =
+                          !isQty &&
+                          !(item.actionType === 'update_status' && item.newStatus) &&
+                          Boolean(item.detailNote);
 
                         return (
-                          <li key={item.id} className="change-entry">
-                            <h3 className="change-entry__name">{item.productName}</h3>
+                          <li
+                            key={item.id}
+                            className={`change-entry-card change-entry-card--${cardTone}`}
+                          >
+                            <div className="change-entry__top">
+                              <div className="change-entry__title-wrap">
+                                <h3 className="change-entry__name">
+                                  {item.productName}
+                                </h3>
+                                <span
+                                  className={`change-action-badge ${badgeClass}`}
+                                >
+                                  {item.actionLabel}
+                                </span>
+                              </div>
+
+                              <span className="change-entry__time">
+                                <ClockIcon />
+                                {item.timeLabel}
+                              </span>
+                            </div>
 
                             {isQty && (
-                              <>
-                                <p className="change-entry__detail">
-                                  <span>
-                                    {item.previousQuantity} → {item.newQuantity}{' '}
-                                    {item.unit || 'ชิ้น'}
+                              <div className="change-entry__detail-box change-entry__detail-box--qty">
+                                <div className="change-qty-flow">
+                                  <span className="change-qty-flow__prev">
+                                    เดิม <strong>{item.previousQuantity}</strong>
                                   </span>
-                                  <span
-                                    className={`change-entry__delta ${
-                                      delta > 0 ? 'change-entry__delta--pos' : ''
-                                    }`}
-                                  >
-                                    {deltaText}
+                                  <span className="change-flow-arrow" aria-hidden="true">
+                                    <ArrowRightIcon />
                                   </span>
-                                </p>
-                                <p className="change-entry__sub">
-                                  เหลือ {item.newQuantity} {item.unit || 'ชิ้น'}
-                                </p>
-                              </>
+                                  <span className="change-qty-flow__next">
+                                    คงเหลือ{' '}
+                                    <strong>
+                                      {item.newQuantity} {unit}
+                                    </strong>
+                                  </span>
+                                </div>
+
+                                <span
+                                  className={`change-delta-pill ${
+                                    delta > 0
+                                      ? 'change-delta-pill--pos'
+                                      : delta < 0
+                                        ? 'change-delta-pill--neg'
+                                        : 'change-delta-pill--zero'
+                                  }`}
+                                >
+                                  {deltaText}
+                                </span>
+                              </div>
                             )}
 
                             {item.actionType === 'update_status' && item.newStatus && (
-                              <p className="change-entry__detail">
-                                {item.previousStatus
-                                  ? `${STATUS_LABELS[item.previousStatus]} → ${STATUS_LABELS[item.newStatus]}`
-                                  : STATUS_LABELS[item.newStatus]}
-                              </p>
+                              <div className="change-entry__detail-box change-entry__detail-box--status">
+                                <div className="change-status-flow">
+                                  {item.previousStatus ? (
+                                    <>
+                                      <ChangeStatusPill
+                                        status={item.previousStatus}
+                                        muted
+                                      />
+                                      <span
+                                        className="change-flow-arrow"
+                                        aria-hidden="true"
+                                      >
+                                        <ArrowRightIcon />
+                                      </span>
+                                      <ChangeStatusPill status={item.newStatus} />
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="change-status-flow__label">
+                                        สถานะใหม่
+                                      </span>
+                                      <ChangeStatusPill status={item.newStatus} />
+                                    </>
+                                  )}
+                                </div>
+                              </div>
                             )}
 
-                            {(item.actionType === 'add_product' ||
-                              item.actionType === 'edit_product' ||
-                              item.actionType === 'delete_product' ||
-                              item.actionType === 'hide_product' ||
-                              item.actionType === 'unhide_product') &&
-                              item.detailNote && (
+                            {showNote && (
+                              <div className="change-entry__detail-box change-entry__detail-box--note">
                                 <p className="change-entry__multiline">
                                   {item.detailNote}
                                 </p>
-                              )}
+                              </div>
+                            )}
 
-                            <p className="change-entry__meta">
-                              {item.timeLabel} · {item.actionLabel} · โดย{' '}
-                              {item.actorName}
-                            </p>
+                            <div className="change-entry__footer">
+                              <span className="change-entry__actor">
+                                <span
+                                  className="change-entry__actor-icon"
+                                  aria-hidden="true"
+                                >
+                                  <ActorIcon />
+                                </span>
+                                โดย <strong>{item.actorName}</strong>
+                              </span>
+                            </div>
                           </li>
                         );
                       })}
                     </ul>
-                  </article>
+                  </section>
                 ))}
               </div>
             )}

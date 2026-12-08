@@ -174,7 +174,12 @@ export default function EditProfileModal({
 
   if (!isOpen || !user) return null;
 
-  const roleLabel = user.role === 'admin' ? 'แอดมิน' : 'พนักงาน';
+  const roleLabel =
+    user.role === 'admin'
+      ? 'แอดมิน'
+      : user.role === 'staff'
+        ? 'พนักงานรับมอบหมาย'
+        : 'พนักงาน';
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

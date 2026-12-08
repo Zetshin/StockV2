@@ -5,8 +5,8 @@ import EditProfileModal from './EditProfileModal';
 import './ProfileMenu.css';
 
 interface ProfileMenuProps {
-  /** Popover horizontal alignment: 'left' (Admin header) or 'responsive' (User header: left on mobile, right on PC) */
-  align?: 'left' | 'responsive';
+  /** Popover horizontal alignment: 'left', 'right', or 'responsive' (left on mobile, right on PC) */
+  align?: 'left' | 'right' | 'responsive';
   onRequestLogout: () => void;
 }
 
@@ -145,7 +145,12 @@ export default function ProfileMenu({
   }, [menuOpen]);
 
   const displayName = user?.name || user?.username || 'Donut';
-  const roleLabel = user?.role === 'admin' ? 'แอดมิน' : 'พนักงาน';
+  const roleLabel =
+    user?.role === 'admin'
+      ? 'แอดมิน'
+      : user?.role === 'staff'
+        ? 'พนักงานรับมอบหมาย'
+        : 'พนักงาน';
 
   const showToast = (message: string) => {
     setToastMessage(message);

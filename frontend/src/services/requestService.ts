@@ -1,4 +1,5 @@
 import { INITIAL_MOCK_REQUESTS } from '../data/mockRequests';
+import type { AuthUser } from '../types/auth';
 import type { NewProductRequestValues, ProductRequest } from '../types/request';
 
 const STORAGE_KEY = 'siamit_stock_requests_v2';
@@ -52,6 +53,34 @@ export function saveRequests(requests: ProductRequest[]): void {
   }
 }
 
+export function isRequestOwnedByUser(
+  request: ProductRequest,
+  user: AuthUser | null,
+): boolean {
+  if (!user) return false;
+
+  if (request.requesterId !== undefined && user.id !== undefined) {
+    return String(request.requesterId) === String(user.id);
+  }
+
+  if (request.requesterUsername && user.username) {
+    return (
+      request.requesterUsername.trim().toLowerCase() ===
+      user.username.trim().toLowerCase()
+    );
+  }
+
+  const reqName = request.requesterName.trim().toLowerCase();
+  const userDisplay = user.name?.trim().toLowerCase();
+  const userHandle = user.username?.trim().toLowerCase();
+
+  return Boolean(
+    reqName &&
+      ((userDisplay && reqName === userDisplay) ||
+        (userHandle && reqName === userHandle)),
+  );
+}
+
 export function createProductRequest(
   existing: ProductRequest[],
   requesterName: string,
@@ -59,6 +88,8 @@ export function createProductRequest(
 ): ProductRequest[] {
   const nextRequest: ProductRequest = {
     id: `req-${Date.now()}`,
+    requesterId: values.requesterId,
+    requesterUsername: values.requesterUsername?.trim() || undefined,
     requesterName: requesterName.trim() || 'Donut',
     department: values.department?.trim() || 'พนักงาน',
     productName: values.productName.trim(),

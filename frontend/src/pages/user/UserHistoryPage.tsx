@@ -13,9 +13,10 @@ import { filterVisibleProducts, loadProducts } from '../../services/productServi
 import {
   DATE_PRESET_LABELS,
   type DateRangePreset,
+  type HistoryActionType,
   type StockHistoryEntry,
 } from '../../types/history';
-import { getProductStatus, STATUS_LABELS } from '../../types/product';
+import { getProductStatus, STATUS_LABELS, type StockStatus } from '../../types/product';
 import './UserProductsPage.css';
 import './UserHistoryPage.css';
 
@@ -63,6 +64,136 @@ function ChevronDownIcon({ rotated }: { rotated: boolean }) {
     >
       <path d="m6 9 6 6 6-6" />
     </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15.5 14" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <line x1="20" y1="20" x2="16.65" y2="16.65" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="13 6 19 12 13 18" />
+    </svg>
+  );
+}
+
+function HistoryListIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+type CardTone = 'pos' | 'neg' | 'warn' | 'info' | 'muted';
+
+function getEntryTone(entry: StockHistoryEntry, delta: number, hasQtyDelta: boolean): CardTone {
+  if (entry.actionType === 'adjust_qty' && hasQtyDelta) {
+    if (delta > 0) return 'pos';
+    if (delta < 0) return 'neg';
+    return 'info';
+  }
+  if (entry.actionType === 'update_status') {
+    if (entry.newStatus === 'out') return 'neg';
+    if (entry.newStatus === 'low') return 'warn';
+    if (entry.newStatus === 'in_stock') return 'pos';
+    return 'info';
+  }
+  if (entry.actionType === 'add_product') return 'pos';
+  if (entry.actionType === 'delete_product') return 'neg';
+  if (entry.actionType === 'hide_product') return 'muted';
+  return 'info';
+}
+
+function getActionBadgeTone(actionType: HistoryActionType): string {
+  switch (actionType) {
+    case 'adjust_qty':
+      return 'history-action-badge--blue';
+    case 'update_status':
+      return 'history-action-badge--amber';
+    case 'add_product':
+      return 'history-action-badge--green';
+    case 'edit_product':
+    case 'unhide_product':
+      return 'history-action-badge--indigo';
+    case 'hide_product':
+      return 'history-action-badge--muted';
+    case 'delete_product':
+      return 'history-action-badge--red';
+    default:
+      return 'history-action-badge--blue';
+  }
+}
+
+function StatusPill({ status, muted = false }: { status: StockStatus; muted?: boolean }) {
+  return (
+    <span
+      className={`history-status-pill history-status-pill--${status} ${
+        muted ? 'history-status-pill--muted' : ''
+      }`}
+    >
+      <span className="history-status-pill__dot" aria-hidden="true" />
+      {STATUS_LABELS[status]}
+    </span>
   );
 }
 
@@ -159,6 +290,18 @@ export default function UserHistoryPage() {
     return Array.from(groups.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filteredEntries]);
 
+  const summaryStats = useMemo(() => {
+    let adjustCount = 0;
+    let statusCount = 0;
+    let otherCount = 0;
+    for (const entry of filteredEntries) {
+      if (entry.actionType === 'adjust_qty') adjustCount += 1;
+      else if (entry.actionType === 'update_status') statusCount += 1;
+      else otherCount += 1;
+    }
+    return { adjustCount, statusCount, otherCount };
+  }, [filteredEntries]);
+
   const dateTriggerLabel = useMemo(() => {
     if (datePreset === 'all') return 'เลือกช่วงวันที่';
     if (datePreset === 'custom') {
@@ -220,10 +363,42 @@ export default function UserHistoryPage() {
 
           {/* Summary Card */}
           <section className="history-summary-card" aria-label="สรุปจำนวนรายการ">
-            <span className="history-summary-card__count">
-              {filteredEntries.length}
-            </span>
-            <span className="history-summary-card__label">รายการที่คุณทำ</span>
+            <div className="history-summary-card__main">
+              <span className="history-summary-card__icon" aria-hidden="true">
+                <HistoryListIcon />
+              </span>
+              <div className="history-summary-card__text">
+                <div className="history-summary-card__count-row">
+                  <span className="history-summary-card__count">
+                    {filteredEntries.length}
+                  </span>
+                  <span className="history-summary-card__label">รายการที่คุณทำ</span>
+                </div>
+                <span className="history-summary-card__sub">
+                  ช่วงแสดงผล: {datePreset === 'all' ? 'ทั้งหมด' : dateTriggerLabel}
+                </span>
+              </div>
+            </div>
+
+            {filteredEntries.length > 0 && (
+              <div className="history-summary-card__chips" aria-label="แยกตามประเภทการทำรายการ">
+                {summaryStats.adjustCount > 0 && (
+                  <span className="history-summary-chip history-summary-chip--blue">
+                    ปรับยอด <strong>{summaryStats.adjustCount}</strong>
+                  </span>
+                )}
+                {summaryStats.statusCount > 0 && (
+                  <span className="history-summary-chip history-summary-chip--amber">
+                    เปลี่ยนสถานะ <strong>{summaryStats.statusCount}</strong>
+                  </span>
+                )}
+                {summaryStats.otherCount > 0 && (
+                  <span className="history-summary-chip history-summary-chip--green">
+                    จัดการสินค้า <strong>{summaryStats.otherCount}</strong>
+                  </span>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Date Range + Search Controls */}
@@ -314,6 +489,9 @@ export default function UserHistoryPage() {
 
             <div className="history-search-group">
               <div className="history-search-box">
+                <span className="history-search-box__icon" aria-hidden="true">
+                  <SearchIcon />
+                </span>
                 <input
                   type="search"
                   className="history-search-box__input"
@@ -347,12 +525,18 @@ export default function UserHistoryPage() {
               </div>
             ) : (
               groupedByDate.map(([dateKey, items]) => (
-                <article key={dateKey} className="history-day-card">
-                  <h2 className="history-day-card__header">
-                    {formatThaiDateHeader(dateKey)} · {items.length} รายการ
-                  </h2>
+                <section key={dateKey} className="history-day-group">
+                  <header className="history-day-header">
+                    <h2 className="history-day-header__title">
+                      <span className="history-day-header__dot" aria-hidden="true" />
+                      {formatThaiDateHeader(dateKey)}
+                    </h2>
+                    <span className="history-day-header__count">
+                      {items.length} รายการ
+                    </span>
+                  </header>
 
-                  <ul className="history-day-card__list">
+                  <ul className="history-day-list">
                     {items.map((item) => {
                       const hasQtyDelta =
                         item.actionType === 'adjust_qty' &&
@@ -361,71 +545,106 @@ export default function UserHistoryPage() {
                       const delta = hasQtyDelta
                         ? (item.newQuantity ?? 0) - (item.previousQuantity ?? 0)
                         : 0;
+                      const unit = item.unit || 'ชิ้น';
                       const deltaLabel =
-                        delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : '0';
+                        delta > 0
+                          ? `+${delta} ${unit}`
+                          : delta < 0
+                            ? `${delta} ${unit}`
+                            : `0 ${unit}`;
+                      const cardTone = getEntryTone(item, delta, hasQtyDelta);
+                      const badgeToneClass = getActionBadgeTone(item.actionType);
+                      const showNote =
+                        !hasQtyDelta &&
+                        !(item.actionType === 'update_status' && item.newStatus) &&
+                        Boolean(item.detailNote);
 
                       return (
-                        <li key={item.id} className="history-entry">
-                          <h3 className="history-entry__name">{item.productName}</h3>
+                        <li
+                          key={item.id}
+                          className={`history-entry-card history-entry-card--${cardTone}`}
+                        >
+                          <div className="history-entry__top">
+                            <div className="history-entry__title-wrap">
+                              <h3 className="history-entry__name">{item.productName}</h3>
+                              <span
+                                className={`history-action-badge ${badgeToneClass}`}
+                              >
+                                {item.actionLabel}
+                              </span>
+                            </div>
+
+                            <span className="history-entry__time">
+                              <ClockIcon />
+                              {item.timeLabel}
+                            </span>
+                          </div>
 
                           {hasQtyDelta && (
-                            <>
-                              <p className="history-entry__change">
-                                <span>
-                                  {item.previousQuantity} → {item.newQuantity}{' '}
-                                  {item.unit || 'ชิ้น'}
+                            <div className="history-entry__detail history-entry__detail--qty">
+                              <div className="history-qty-flow">
+                                <span className="history-qty-flow__prev">
+                                  เดิม{' '}
+                                  <strong>{item.previousQuantity}</strong>
                                 </span>
-                                <span
-                                  className={`history-entry__delta ${
-                                    delta > 0
-                                      ? 'history-entry__delta--pos'
-                                      : delta < 0
-                                        ? 'history-entry__delta--neg'
-                                        : ''
-                                  }`}
-                                >
-                                  {deltaLabel}
+                                <span className="history-flow-arrow" aria-hidden="true">
+                                  <ArrowRightIcon />
                                 </span>
-                              </p>
-                              <p className="history-entry__remaining">
-                                เหลือ {item.newQuantity} {item.unit || 'ชิ้น'}
-                              </p>
-                            </>
+                                <span className="history-qty-flow__next">
+                                  คงเหลือ{' '}
+                                  <strong>
+                                    {item.newQuantity} {unit}
+                                  </strong>
+                                </span>
+                              </div>
+
+                              <span
+                                className={`history-delta-pill ${
+                                  delta > 0
+                                    ? 'history-delta-pill--pos'
+                                    : delta < 0
+                                      ? 'history-delta-pill--neg'
+                                      : 'history-delta-pill--zero'
+                                }`}
+                              >
+                                {deltaLabel}
+                              </span>
+                            </div>
                           )}
 
-                          {item.actionType === 'update_status' &&
-                            item.newStatus && (
-                              <>
-                                <p className="history-entry__change">
-                                  {item.previousStatus
-                                    ? `${STATUS_LABELS[item.previousStatus]} → ${STATUS_LABELS[item.newStatus]}`
-                                    : STATUS_LABELS[item.newStatus]}
-                                </p>
-                                <p className="history-entry__remaining">
-                                  สถานะปัจจุบัน: {STATUS_LABELS[item.newStatus]}
-                                </p>
-                              </>
-                            )}
+                          {item.actionType === 'update_status' && item.newStatus && (
+                            <div className="history-entry__detail history-entry__detail--status">
+                              <div className="history-status-flow">
+                                {item.previousStatus ? (
+                                  <>
+                                    <StatusPill status={item.previousStatus} muted />
+                                    <span className="history-flow-arrow" aria-hidden="true">
+                                      <ArrowRightIcon />
+                                    </span>
+                                    <StatusPill status={item.newStatus} />
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="history-status-flow__label">
+                                      สถานะใหม่
+                                    </span>
+                                    <StatusPill status={item.newStatus} />
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          )}
 
-                          {(item.actionType === 'add_product' ||
-                            item.actionType === 'edit_product' ||
-                            item.actionType === 'delete_product' ||
-                            item.actionType === 'hide_product' ||
-                            item.actionType === 'unhide_product') &&
-                            item.detailNote && (
-                              <p className="history-entry__remaining">
-                                {item.detailNote}
-                              </p>
-                            )}
-
-                          <p className="history-entry__meta">
-                            {item.timeLabel} · {item.actionLabel}
-                          </p>
+                          {showNote && (
+                            <div className="history-entry__detail history-entry__detail--note">
+                              <p className="history-entry__note">{item.detailNote}</p>
+                            </div>
+                          )}
                         </li>
                       );
                     })}
                   </ul>
-                </article>
+                </section>
               ))
             )}
           </section>

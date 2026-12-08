@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import siamItLogo from '../../assets/siamit-logo.png';
 import { useAuth } from '../../context/AuthContext';
 import { filterVisibleProducts, loadProducts } from '../../services/productService';
@@ -382,28 +382,45 @@ export default function AdminLayout({
                 <HamburgerIcon />
               </button>
 
-              <ProfileMenu
-                align="left"
-                onRequestLogout={() => setLogoutConfirmOpen(true)}
-              />
+              <Link
+                to="/admin/overview"
+                className="admin-header__brand"
+                aria-label="SiamIT Stock หน้าภาพรวม"
+              >
+                <img
+                  src={siamItLogo}
+                  alt="SiamIT"
+                  className="admin-header__logo"
+                  width={52}
+                  height={26}
+                />
+                <span className="admin-header__brand-name">SiamIT Stock</span>
+              </Link>
             </div>
 
-            <div className="admin-header__actions">
-              <ThemeToggleButton variant="icon" />
-              <button
-                type="button"
-                className="admin-header__icon-btn admin-header__bell"
-                onClick={() => setNotifOpen((prev) => !prev)}
-                aria-label="การแจ้งเตือนคำขอสินค้า"
-                aria-expanded={notifOpen}
-              >
-                <BellIcon />
-                {liveStats.pendingCount > 0 && (
-                  <span className="admin-header__badge">
-                    {liveStats.pendingCount > 99 ? '99+' : liveStats.pendingCount}
-                  </span>
-                )}
-              </button>
+            <div className="admin-header__right">
+              <ProfileMenu
+                align="right"
+                onRequestLogout={() => setLogoutConfirmOpen(true)}
+              />
+
+              <div className="admin-header__actions">
+                <ThemeToggleButton variant="icon" />
+                <button
+                  type="button"
+                  className="admin-header__icon-btn admin-header__bell"
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  aria-label="การแจ้งเตือนคำขอสินค้า"
+                  aria-expanded={notifOpen}
+                >
+                  <BellIcon />
+                  {liveStats.pendingCount > 0 && (
+                    <span className="admin-header__badge">
+                      {liveStats.pendingCount > 99 ? '99+' : liveStats.pendingCount}
+                    </span>
+                  )}
+                </button>
+              </div>
             </div>
 
             {notifOpen && (

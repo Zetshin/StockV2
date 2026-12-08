@@ -54,8 +54,34 @@
 .admin-header__left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+}
+
+.admin-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  flex-shrink: 0;
+  padding-right: 4px;
+}
+
+.admin-header__logo {
+  display: block;
+  height: 24px;
+  width: auto;
+  object-fit: contain;
+}
+
+.admin-header__brand-name {
+  display: none;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0b224b;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .admin-header__toggle {
@@ -112,10 +138,18 @@
   text-overflow: ellipsis;
 }
 
+.admin-header__right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
 .admin-header__actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -679,6 +713,26 @@
 
   .admin-header__inner {
     padding: 12px 26px;
+  }
+
+  .admin-header__left {
+    gap: 14px;
+  }
+
+  .admin-header__right {
+    gap: 14px;
+  }
+
+  .admin-header__actions {
+    gap: 10px;
+  }
+
+  .admin-header__logo {
+    height: 26px;
+  }
+
+  .admin-header__brand-name {
+    display: inline;
   }
 
   .admin-header__toggle {

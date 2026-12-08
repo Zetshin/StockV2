@@ -143,8 +143,40 @@ export default function AdminRequestsPage() {
   return (
     <AdminLayout pendingRequestCount={pendingRequests.length}>
       <main className="admin-requests-page">
-        {/* Top Search + Main Tabs Toolbar */}
+        {/* Centered Segmented Tab Switcher + Search Toolbar */}
         <div className="admin-req-controls">
+          <div className="admin-req-tabs-wrap">
+            <div
+              className="admin-req-tabs"
+              role="tablist"
+              aria-label="ประเภทคำขอสินค้า"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'pending'}
+                className={`admin-req-tab ${
+                  activeTab === 'pending' ? 'admin-req-tab--active' : ''
+                }`}
+                onClick={() => setActiveTab('pending')}
+              >
+                คำขอสินค้า ({pendingRequests.length})
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'history'}
+                className={`admin-req-tab ${
+                  activeTab === 'history' ? 'admin-req-tab--active' : ''
+                }`}
+                onClick={() => setActiveTab('history')}
+              >
+                ประวัติคำขอสินค้า ({historyRequests.length})
+              </button>
+            </div>
+          </div>
+
           <div className="admin-req-search">
             <span className="admin-req-search__icon">
               <SearchIcon />
@@ -167,32 +199,6 @@ export default function AdminRequestsPage() {
                 ✕
               </button>
             )}
-          </div>
-
-          <div className="admin-req-tabs" role="tablist" aria-label="ประเภทคำขอสินค้า">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'pending'}
-              className={`admin-req-tab ${
-                activeTab === 'pending' ? 'admin-req-tab--active' : ''
-              }`}
-              onClick={() => setActiveTab('pending')}
-            >
-              คำขอสินค้า ({pendingRequests.length})
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'history'}
-              className={`admin-req-tab ${
-                activeTab === 'history' ? 'admin-req-tab--active' : ''
-              }`}
-              onClick={() => setActiveTab('history')}
-            >
-              ประวัติคำขอสินค้า ({historyRequests.length})
-            </button>
           </div>
         </div>
 
