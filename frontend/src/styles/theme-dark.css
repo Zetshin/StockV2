@@ -315,14 +315,6 @@
   color: #93c5fd;
 }
 
-:root[data-theme='dark'] .profile-menu__switch {
-  background-color: #334155;
-}
-
-:root[data-theme='dark'] .profile-menu__switch--on {
-  background-color: #2563eb;
-}
-
 :root[data-theme='dark'] .profile-menu__item--danger {
   color: #f87171;
 }

@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import EditProfileModal from './EditProfileModal';
-import { MoonIcon, SunIcon } from './ThemeToggleButton';
 import './ProfileMenu.css';
 
 interface ProfileMenuProps {
@@ -113,7 +111,6 @@ export default function ProfileMenu({
   onRequestLogout,
 }: ProfileMenuProps) {
   const { user, updateProfile } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -219,27 +216,6 @@ export default function ProfileMenu({
             >
               <EditProfileIcon />
               <span>แก้ไขโปรไฟล์</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={isDark}
-              className="profile-menu__item profile-menu__item--theme"
-              onClick={toggleTheme}
-            >
-              <span className="profile-menu__theme-left">
-                {isDark ? <SunIcon size={17} /> : <MoonIcon size={17} />}
-                <span>{isDark ? 'ธีมมืด' : 'ธีมสว่าง'}</span>
-              </span>
-              <span
-                className={`profile-menu__switch ${
-                  isDark ? 'profile-menu__switch--on' : ''
-                }`}
-                aria-hidden="true"
-              >
-                <span className="profile-menu__switch-thumb" />
-              </span>
             </button>
 
             <button

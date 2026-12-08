@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import siamItLogo from '../assets/siamit-logo.png';
-import ThemeToggleButton from '../components/ThemeToggleButton';
 import { useAuth } from '../context/AuthContext';
 import { loginUser } from '../services/authService';
 import './LoginPage.css';
@@ -132,10 +131,6 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
-      <div className="login-theme-toggle">
-        <ThemeToggleButton variant="pill" />
-      </div>
-
       <section className="login-card" aria-labelledby="login-title">
         <header className="login-header">
           <img

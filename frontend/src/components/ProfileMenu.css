@@ -180,45 +180,6 @@
   color: #1d5fe0;
 }
 
-.profile-menu__item--theme {
-  justify-content: space-between;
-}
-
-.profile-menu__theme-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.profile-menu__switch {
-  width: 34px;
-  height: 20px;
-  padding: 2px;
-  border-radius: 999px;
-  background-color: #cbd5e1;
-  display: inline-flex;
-  align-items: center;
-  transition: background-color 0.18s ease;
-  flex-shrink: 0;
-}
-
-.profile-menu__switch--on {
-  background-color: #2563eb;
-}
-
-.profile-menu__switch-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
-  transition: transform 0.18s ease;
-}
-
-.profile-menu__switch--on .profile-menu__switch-thumb {
-  transform: translateX(14px);
-}
-
 .profile-menu__item--danger {
   color: #dc2626;
 }

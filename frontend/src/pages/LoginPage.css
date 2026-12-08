@@ -1,24 +1,16 @@
 .login-page {
-  position: relative;
   min-height: 100vh;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 64px 16px 24px;
+  padding: 24px 16px;
   background: radial-gradient(
       circle at 50% 0%,
       rgba(255, 255, 255, 0.72) 0%,
       rgba(235, 242, 253, 0) 60%
     ),
     linear-gradient(180deg, var(--bg-page-start) 0%, var(--bg-page-end) 100%);
-}
-
-.login-theme-toggle {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 20;
 }
 
 .login-card {
