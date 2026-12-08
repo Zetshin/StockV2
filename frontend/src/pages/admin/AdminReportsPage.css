@@ -182,7 +182,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
   padding: 14px 18px;
   border-top: 1px solid #f1f5f9;
 }
@@ -194,26 +195,91 @@
 .purchase-table-row__info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
+  flex: 1 1 200px;
+}
+
+.purchase-table-row__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .purchase-table-row__info strong {
   font-size: 0.96rem;
   font-weight: 800;
   color: #0f172a;
+  word-break: break-word;
 }
 
-.purchase-table-row__info span {
-  font-size: 0.8rem;
+.purchase-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.purchase-source-pill--restock {
+  background-color: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.purchase-source-pill--request {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #dbeafe;
+}
+
+.purchase-table-row__sub {
+  font-size: 0.79rem;
   color: #64748b;
+  line-height: 1.4;
+}
+
+.purchase-table-row__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .purchase-table-row__qty {
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-receive-btn {
+  height: 36px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 10px;
+  background-color: #16a34a;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(22, 163, 74, 0.5);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.purchase-receive-btn:hover {
+  background-color: #15803d;
+}
+
+.purchase-receive-btn:active {
+  transform: scale(0.97);
 }
 
 .reports-empty-inline {
@@ -561,6 +627,20 @@
   margin: 0;
   font-size: 0.85rem;
   color: #334155;
+}
+
+.change-entry__note-tag {
+  margin: 3px 0 0;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background-color: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .change-entry__multiline {

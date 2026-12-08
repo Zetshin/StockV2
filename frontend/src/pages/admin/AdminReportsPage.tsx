@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import ClearStockLogsModal from '../../components/admin/ClearStockLogsModal';
@@ -15,12 +16,23 @@ import {
 import TextReportModal, {
   type TextReportPayload,
 } from '../../components/admin/TextReportModal';
+import ReceivePurchaseModal, {
+  type PurchaseListItem,
+  type ReceivePurchasePayload,
+} from '../../components/admin/ReceivePurchaseModal';
 import {
   deleteStockLogsByRangeApi,
   fetchAllStockHistory,
   formatThaiDateHeader,
 } from '../../services/historyService';
-import { fetchProducts, filterVisibleProducts } from '../../services/productService';
+import {
+  createProductApi,
+  fetchProducts,
+  filterVisibleProducts,
+  setProductsHidden,
+  updateProductQuantityApi,
+  updateProductStatusApi,
+} from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   copyTextToClipboard,
@@ -28,7 +40,11 @@ import {
   exportReportToPdf,
   exportReportToTxt,
 } from '../../services/reportExportService';
-import { fetchAllRequests } from '../../services/requestService';
+import {
+  fetchAllRequests,
+  markProductRequestPurchasedApi,
+} from '../../services/requestService';
+import { incrementUnitUsage, loadUnits } from '../../services/unitService';
 import { fetchManagedUsers } from '../../services/userService';
 import type { StockHistoryEntry } from '../../types/history';
 import type { ManagedUser } from '../../types/managedUser';
@@ -38,13 +54,6 @@ import './AdminReportsPage.css';
 
 type ReportTab = 'purchase' | 'changes';
 type ChangeCategoryChip = 'all' | 'stock' | 'manage';
-
-interface PurchaseListItem {
-  id: string;
-  productName: string;
-  sourceLabel: 'เติมสต๊อก' | 'คำขอพนักงาน';
-  quantityText: string;
-}
 
 function describeEntryForExport(item: StockHistoryEntry): string {
   if (
@@ -66,6 +75,8 @@ function describeEntryForExport(item: StockHistoryEntry): string {
 }
 
 export default function AdminReportsPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ReportTab>('purchase');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -82,6 +93,11 @@ export default function AdminReportsPage() {
   const [clearEndDate, setClearEndDate] = useState('');
   const [clearLogsError, setClearLogsError] = useState<string | null>(null);
   const [isClearingLogs, setIsClearingLogs] = useState(false);
+
+  // Receive-to-stock modal state
+  const [receivingItem, setReceivingItem] = useState<PurchaseListItem | null>(null);
+  const [isReceiving, setIsReceiving] = useState(false);
+  const [receiveError, setReceiveError] = useState<string | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [textModal, setTextModal] = useState<TextReportPayload | null>(null);
@@ -149,6 +165,15 @@ export default function AdminReportsPage() {
   });
 
   useEffect(() => {
+    const state = location.state as { highlightQuery?: string } | null;
+    if (state?.highlightQuery) {
+      setActiveTab('purchase');
+      setSearchQuery(state.highlightQuery);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
+
+  useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
@@ -169,26 +194,154 @@ export default function AdminReportsPage() {
             : 1;
         list.push({
           id: `restock-${prod.id}`,
+          sourceType: 'restock',
           productName: prod.name,
           sourceLabel: 'เติมสต๊อก',
-          quantityText: `${needed} ${prod.unit}`,
+          quantityText:
+            prod.trackingType === 'quantity'
+              ? `${needed} ${prod.unit}`
+              : STATUS_LABELS[st],
+          suggestedQuantity: needed,
+          unit: prod.unit,
+          subDetail:
+            prod.trackingType === 'quantity'
+              ? `คงเหลือ ${prod.quantity} / ขั้นต่ำ ${prod.minStock} ${prod.unit} · ${STATUS_LABELS[st]}`
+              : `สถานะปัจจุบัน: ${STATUS_LABELS[st]}`,
+          product: prod,
         });
       }
     }
 
     for (const req of requests) {
-      if (req.status === 'approved' && !req.isPurchased && req.approvedStatusText !== 'จัดซื้อแล้ว') {
+      if (
+        req.status === 'approved' &&
+        !req.isPurchased &&
+        req.approvedStatusText !== 'จัดซื้อแล้ว'
+      ) {
+        const normalizedReqName = req.productName.trim().toLowerCase();
+        const matchedProduct = products.find(
+          (prod) => prod.name.trim().toLowerCase() === normalizedReqName,
+        );
         list.push({
           id: `req-${req.id}`,
+          sourceType: 'request',
           productName: req.productName,
           sourceLabel: 'คำขอพนักงาน',
           quantityText: `${req.quantity} ${req.unit}`,
+          suggestedQuantity: Math.max(1, req.quantity || 1),
+          unit: req.unit,
+          subDetail: `ขอโดย ${req.requesterName}${req.reason ? ` · ${req.reason}` : ''}`,
+          request: req,
+          matchedProduct,
         });
       }
     }
 
     return list;
   }, [products, requests]);
+
+  const handleOpenReceiveModal = (item: PurchaseListItem) => {
+    setReceiveError(null);
+    setReceivingItem(item);
+  };
+
+  const handleConfirmReceive = async (payload: ReceivePurchasePayload) => {
+    if (!receivingItem || isReceiving) return;
+    setIsReceiving(true);
+    setReceiveError(null);
+
+    try {
+      if (receivingItem.sourceType === 'restock' && receivingItem.product) {
+        const prod = receivingItem.product;
+        const logNote = payload.note || 'รับเข้าคลังจากรายการซื้อ';
+
+        if (prod.trackingType === 'quantity') {
+          const nextQty = Number(
+            (prod.quantity + payload.receivedQuantity).toFixed(2),
+          );
+          await updateProductQuantityApi(prod.id, nextQty, logNote);
+          showToast(
+            `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit})`,
+          );
+        } else {
+          await updateProductStatusApi(prod.id, payload.targetStatus, logNote);
+          showToast(
+            `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
+          );
+        }
+      } else if (receivingItem.sourceType === 'request' && receivingItem.request) {
+        const req = receivingItem.request;
+        const logNote =
+          payload.note || `รับเข้าคลังจากคำขอพนักงาน (${req.requesterName})`;
+        let stockSummary = '';
+
+        if (payload.syncToInventory) {
+          const matched = receivingItem.matchedProduct;
+          if (matched) {
+            if (matched.isHidden) {
+              setProductsHidden(products, [matched.id], false);
+            }
+            if (matched.trackingType === 'quantity') {
+              const nextQty = Number(
+                (matched.quantity + payload.receivedQuantity).toFixed(2),
+              );
+              await updateProductQuantityApi(matched.id, nextQty, logNote);
+              stockSummary = `บวกคลังเดิม +${payload.receivedQuantity} ${matched.unit} (คงเหลือ ${nextQty})`;
+            } else {
+              await updateProductStatusApi(
+                matched.id,
+                payload.targetStatus,
+                logNote,
+              );
+              stockSummary = `อัปเดตสถานะเป็น ${STATUS_LABELS[payload.targetStatus]}`;
+            }
+          } else {
+            await createProductApi(
+              {
+                name: payload.productName,
+                category: payload.category,
+                trackingType: payload.trackingType,
+                quantity: payload.receivedQuantity,
+                minStock: payload.minStock,
+                unit: payload.unit,
+                manualStatus: payload.targetStatus,
+              },
+              logNote,
+            );
+            if (payload.trackingType === 'quantity' && payload.unit.trim()) {
+              incrementUnitUsage(loadUnits(), payload.unit.trim());
+            }
+            stockSummary =
+              payload.trackingType === 'quantity'
+                ? `เพิ่มสินค้าใหม่ ${payload.receivedQuantity} ${payload.unit}`
+                : `เพิ่มสินค้าใหม่ (${STATUS_LABELS[payload.targetStatus]})`;
+          }
+        }
+
+        await markProductRequestPurchasedApi(
+          req.id,
+          payload.note || 'จัดซื้อและรับสินค้าเข้าคลังเรียบร้อยแล้ว',
+        );
+
+        showToast(
+          stockSummary
+            ? `รับ "${req.productName}" เข้าคลัง (${stockSummary}) และปิดคำขอแล้ว`
+            : `ปิดคำขอ "${req.productName}" เป็นจัดซื้อแล้ว`,
+        );
+      }
+
+      setReceivingItem(null);
+      await Promise.all([refreshBaseData(), refreshHistoryData()]);
+    } catch (err) {
+      setReceiveError(
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถบันทึกรับสินค้าเข้าคลังได้',
+      );
+    } finally {
+      setIsReceiving(false);
+    }
+  };
 
   const filteredPurchaseItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -488,7 +641,7 @@ export default function AdminReportsPage() {
             }`}
             onClick={() => setActiveTab('purchase')}
           >
-            รายการซื้อ
+            รายการซื้อ ({purchaseItems.length})
           </button>
 
           <button
@@ -563,7 +716,7 @@ export default function AdminReportsPage() {
           <section className="purchase-table-card" aria-label="ตารางรายการซื้อ">
             <div className="purchase-table-head">
               <span>สินค้า</span>
-              <span>จำนวน</span>
+              <span>จำนวน / รับเข้าคลัง</span>
             </div>
 
             {filteredPurchaseItems.length === 0 ? (
@@ -575,10 +728,27 @@ export default function AdminReportsPage() {
                 {filteredPurchaseItems.map((item) => (
                   <li key={item.id} className="purchase-table-row">
                     <div className="purchase-table-row__info">
-                      <strong>{item.productName}</strong>
-                      <span>{item.sourceLabel}</span>
+                      <div className="purchase-table-row__title">
+                        <strong>{item.productName}</strong>
+                        <span
+                          className={`purchase-source-pill purchase-source-pill--${item.sourceType}`}
+                        >
+                          {item.sourceLabel}
+                        </span>
+                      </div>
+                      <span className="purchase-table-row__sub">{item.subDetail}</span>
                     </div>
-                    <span className="purchase-table-row__qty">{item.quantityText}</span>
+
+                    <div className="purchase-table-row__actions">
+                      <span className="purchase-table-row__qty">{item.quantityText}</span>
+                      <button
+                        type="button"
+                        className="purchase-receive-btn"
+                        onClick={() => handleOpenReceiveModal(item)}
+                      >
+                        รับเข้าคลัง
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -716,15 +886,27 @@ export default function AdminReportsPage() {
                                 <p className="change-entry__sub">
                                   เหลือ {item.newQuantity} {item.unit || 'ชิ้น'}
                                 </p>
+                                {item.detailNote && (
+                                  <p className="change-entry__note-tag">
+                                    {item.detailNote}
+                                  </p>
+                                )}
                               </>
                             )}
 
                             {item.actionType === 'update_status' && item.newStatus && (
-                              <p className="change-entry__detail">
-                                {item.previousStatus
-                                  ? `${STATUS_LABELS[item.previousStatus]} → ${STATUS_LABELS[item.newStatus]}`
-                                  : STATUS_LABELS[item.newStatus]}
-                              </p>
+                              <>
+                                <p className="change-entry__detail">
+                                  {item.previousStatus
+                                    ? `${STATUS_LABELS[item.previousStatus]} → ${STATUS_LABELS[item.newStatus]}`
+                                    : STATUS_LABELS[item.newStatus]}
+                                </p>
+                                {item.detailNote && (
+                                  <p className="change-entry__note-tag">
+                                    {item.detailNote}
+                                  </p>
+                                )}
+                              </>
                             )}
 
                             {(item.actionType === 'add_product' ||
@@ -790,6 +972,19 @@ export default function AdminReportsPage() {
         onClose={() => setTextModal(null)}
         onDownload={handleDownloadTxtFromModal}
         onCopy={() => void handleCopyFromModal()}
+      />
+
+      <ReceivePurchaseModal
+        item={receivingItem}
+        isSubmitting={isReceiving}
+        errorMessage={receiveError}
+        onClose={() => {
+          if (!isReceiving) {
+            setReceivingItem(null);
+            setReceiveError(null);
+          }
+        }}
+        onConfirm={handleConfirmReceive}
       />
 
       {toastMessage && (

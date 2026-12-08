@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminRequestCard from '../../components/admin/AdminRequestCard';
 import AdminReviewModal from '../../components/admin/AdminReviewModal';
@@ -6,7 +7,6 @@ import { useRealtimeSync } from '../../services/realtimeService';
 import {
   approveProductRequestApi,
   fetchAllRequests,
-  markProductRequestPurchasedApi,
   rejectProductRequestApi,
 } from '../../services/requestService';
 import type { AdminHistoryFilter, ProductRequest } from '../../types/request';
@@ -34,6 +34,7 @@ function SearchIcon() {
 }
 
 export default function AdminRequestsPage() {
+  const navigate = useNavigate();
   const [requests, setRequests] = useState<ProductRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -45,7 +46,6 @@ export default function AdminRequestsPage() {
     mode: 'approve' | 'reject' | null;
     request: ProductRequest | null;
   }>({ mode: null, request: null });
-  const [markingPurchasedId, setMarkingPurchasedId] = useState<string | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -163,18 +163,10 @@ export default function AdminRequestsPage() {
     setReviewState({ mode: null, request: null });
   };
 
-  const handleMarkPurchased = async (target: ProductRequest) => {
-    if (markingPurchasedId) return;
-    setMarkingPurchasedId(target.id);
-    try {
-      const updated = await markProductRequestPurchasedApi(target.id);
-      setRequests((prev) => prev.map((item) => (item.id === target.id ? updated : item)));
-      showToast(`ทำเครื่องหมายจัดซื้อ "${target.productName}" เรียบร้อยแล้ว`);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'ไม่สามารถอัปเดตสถานะจัดซื้อได้');
-    } finally {
-      setMarkingPurchasedId(null);
-    }
+  const handleGoToPurchaseList = (target: ProductRequest) => {
+    navigate('/admin/reports', {
+      state: { highlightQuery: target.productName },
+    });
   };
 
   return (
@@ -312,8 +304,7 @@ export default function AdminRequestsPage() {
               <AdminRequestCard
                 key={item.id}
                 request={item}
-                onMarkPurchasedClick={handleMarkPurchased}
-                isMarkingPurchased={markingPurchasedId === item.id}
+                onGoToPurchaseListClick={handleGoToPurchaseList}
               />
             ))}
           </section>

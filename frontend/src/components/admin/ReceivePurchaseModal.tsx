@@ -1,0 +1,474 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  CATEGORY_LABELS,
+  getProductStatus,
+  PRODUCT_CATEGORY_OPTIONS,
+  STATUS_LABELS,
+  type Product,
+  type ProductCategory,
+  type StockStatus,
+  type TrackingType,
+} from '../../types/product';
+import type { ProductRequest } from '../../types/request';
+import { loadUnits, type UnitOption } from '../../services/unitService';
+import CustomSelect, { type CustomSelectOption } from '../CustomSelect';
+import UnitCombobox from '../UnitCombobox';
+import './ReceivePurchaseModal.css';
+
+export interface PurchaseListItem {
+  id: string;
+  sourceType: 'restock' | 'request';
+  productName: string;
+  sourceLabel: 'เติมสต๊อก' | 'คำขอพนักงาน';
+  quantityText: string;
+  suggestedQuantity: number;
+  unit: string;
+  subDetail: string;
+  product?: Product;
+  request?: ProductRequest;
+  matchedProduct?: Product;
+}
+
+export interface ReceivePurchasePayload {
+  syncToInventory: boolean;
+  productName: string;
+  trackingType: TrackingType;
+  receivedQuantity: number;
+  minStock: number;
+  unit: string;
+  category: ProductCategory;
+  targetStatus: StockStatus;
+  note: string;
+}
+
+interface ReceivePurchaseModalProps {
+  item: PurchaseListItem | null;
+  isSubmitting: boolean;
+  errorMessage: string | null;
+  onClose: () => void;
+  onConfirm: (payload: ReceivePurchasePayload) => Promise<void> | void;
+}
+
+const TRACKING_OPTIONS: CustomSelectOption<TrackingType>[] = [
+  { value: 'quantity', label: 'นับเป็นจำนวน (เทียบกับขั้นต่ำ)' },
+  { value: 'status', label: 'เลือกสถานะ (มีในสต๊อก / ใกล้หมด / หมด)' },
+];
+
+const TARGET_STATUS_OPTIONS: CustomSelectOption<StockStatus>[] = [
+  { value: 'in_stock', label: STATUS_LABELS.in_stock },
+  { value: 'low', label: STATUS_LABELS.low },
+];
+
+const CATEGORY_OPTIONS: CustomSelectOption<ProductCategory>[] = [
+  { value: 'uncategorized', label: 'ไม่ระบุหมวดหมู่' },
+  ...PRODUCT_CATEGORY_OPTIONS.map((cat) => ({
+    value: cat,
+    label: CATEGORY_LABELS[cat],
+  })),
+];
+
+function computePreviewStatus(nextQty: number, minStock: number): StockStatus {
+  if (nextQty <= 0) return 'out';
+  if (nextQty <= minStock) return 'low';
+  return 'in_stock';
+}
+
+export default function ReceivePurchaseModal({
+  item,
+  isSubmitting,
+  errorMessage,
+  onClose,
+  onConfirm,
+}: ReceivePurchaseModalProps) {
+  const [syncToInventory, setSyncToInventory] = useState(true);
+  const [productName, setProductName] = useState('');
+  const [trackingType, setTrackingType] = useState<TrackingType>('quantity');
+  const [receivedQtyInput, setReceivedQtyInput] = useState('1');
+  const [minStockInput, setMinStockInput] = useState('1');
+  const [unit, setUnit] = useState('ชิ้น');
+  const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
+  const [category, setCategory] = useState<ProductCategory>('uncategorized');
+  const [targetStatus, setTargetStatus] = useState<StockStatus>('in_stock');
+  const [note, setNote] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!item) return;
+
+    const existingProduct =
+      item.sourceType === 'restock' ? item.product : item.matchedProduct;
+
+    setSyncToInventory(true);
+    setProductName(existingProduct?.name ?? item.productName);
+    setTrackingType(existingProduct?.trackingType ?? 'quantity');
+    setReceivedQtyInput(String(Math.max(1, item.suggestedQuantity || 1)));
+    setMinStockInput(
+      String(
+        existingProduct
+          ? existingProduct.minStock
+          : Math.max(1, Math.min(5, Math.floor((item.suggestedQuantity || 1) / 2) || 1)),
+      ),
+    );
+    setUnit(existingProduct?.unit || item.unit || 'ชิ้น');
+    setUnitOptions(loadUnits());
+    setCategory(
+      existingProduct?.category ?? item.request?.category ?? 'uncategorized',
+    );
+    setTargetStatus('in_stock');
+    setNote(
+      item.sourceType === 'request' && item.request
+        ? `รับเข้าคลังจากคำขอพนักงาน (${item.request.requesterName})`
+        : 'รับเข้าคลังจากรายการซื้อ',
+    );
+    setLocalError(null);
+  }, [item]);
+
+  useEffect(() => {
+    if (!item) return;
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [item, isSubmitting, onClose]);
+
+  if (!item) return null;
+
+  const isRestock = item.sourceType === 'restock';
+  const existingProduct = isRestock ? item.product : item.matchedProduct;
+  const isCreatingNewProduct = !isRestock && !existingProduct;
+  const effectiveTrackingType: TrackingType = existingProduct
+    ? existingProduct.trackingType
+    : trackingType;
+  const effectiveUnit = existingProduct?.unit || unit.trim() || 'ชิ้น';
+
+  const parsedReceivedQty = Number(receivedQtyInput);
+  const validReceivedQty =
+    Number.isFinite(parsedReceivedQty) && parsedReceivedQty > 0
+      ? parsedReceivedQty
+      : 0;
+  const parsedMinStock = Number(minStockInput);
+  const validMinStock =
+    Number.isFinite(parsedMinStock) && parsedMinStock >= 0 ? parsedMinStock : 0;
+
+  const existingQty = existingProduct?.quantity ?? 0;
+  const previewNextQty = existingQty + validReceivedQty;
+  const previewStatus = existingProduct
+    ? existingProduct.trackingType === 'quantity'
+      ? computePreviewStatus(previewNextQty, existingProduct.minStock)
+      : targetStatus
+    : effectiveTrackingType === 'quantity'
+      ? computePreviewStatus(validReceivedQty, validMinStock)
+      : targetStatus;
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    if (syncToInventory) {
+      if (isCreatingNewProduct && !productName.trim()) {
+        setLocalError('กรุณากรอกชื่อสินค้าที่ต้องการเพิ่มเข้าคลัง');
+        return;
+      }
+      if (effectiveTrackingType === 'quantity' && validReceivedQty <= 0) {
+        setLocalError('กรุณาระบุจำนวนที่รับเข้าคลังมากกว่า 0');
+        return;
+      }
+      if (isCreatingNewProduct && effectiveTrackingType === 'quantity' && !unit.trim()) {
+        setLocalError('กรุณาระบุหน่วยบรรจุภัณฑ์');
+        return;
+      }
+    }
+
+    setLocalError(null);
+    void onConfirm({
+      syncToInventory,
+      productName: productName.trim() || item.productName,
+      trackingType: effectiveTrackingType,
+      receivedQuantity: validReceivedQty,
+      minStock: validMinStock,
+      unit: effectiveUnit,
+      category,
+      targetStatus,
+      note: note.trim(),
+    });
+  };
+
+  const displayError = localError || errorMessage;
+
+  return (
+    <div
+      className="receive-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="receive-purchase-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isSubmitting) {
+          onClose();
+        }
+      }}
+    >
+      <div className="receive-modal">
+        <header className="receive-modal__header">
+          <div className="receive-modal__title-wrap">
+            <h2 id="receive-purchase-title">รับสินค้าเข้าคลัง</h2>
+            <span
+              className={`receive-modal__source-badge receive-modal__source-badge--${item.sourceType}`}
+            >
+              {item.sourceLabel}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="receive-modal__close"
+            onClick={onClose}
+            disabled={isSubmitting}
+            aria-label="ปิดหน้าต่าง"
+          >
+            ✕
+          </button>
+        </header>
+
+        {/* Item Summary Header */}
+        <div className="receive-modal__summary">
+          <div className="receive-modal__summary-top">
+            <strong>{item.productName}</strong>
+            <span className="receive-modal__summary-qty">
+              แนะนำ/ขอซื้อ {item.quantityText}
+            </span>
+          </div>
+          <p className="receive-modal__summary-sub">{item.subDetail}</p>
+        </div>
+
+        <form className="receive-modal__form" onSubmit={handleSubmit} noValidate>
+          {/* Toggle for Request items: sync to inventory or close request only */}
+          {!isRestock && (
+            <label className="receive-modal__toggle">
+              <input
+                type="checkbox"
+                checked={syncToInventory}
+                onChange={(e) => {
+                  setSyncToInventory(e.target.checked);
+                  setLocalError(null);
+                }}
+              />
+              <span>
+                {existingProduct
+                  ? 'อัปเดตยอดเข้าสินค้าเดิมในคลังด้วย'
+                  : 'สร้างเป็นสินค้าใหม่เข้าคลังด้วย'}
+              </span>
+            </label>
+          )}
+
+          {/* Contextual Info Banner */}
+          {!isRestock && !syncToInventory ? (
+            <div className="receive-modal__banner receive-modal__banner--muted">
+              จะเปลี่ยนเฉพาะสถานะคำขอเป็น <strong>จัดซื้อแล้ว</strong> โดยไม่เพิ่มหรือแก้ไขรายการในหน้าสินค้า
+            </div>
+          ) : !isRestock && existingProduct ? (
+            <div className="receive-modal__banner receive-modal__banner--existing">
+              พบสินค้าเดิมในคลัง <strong>"{existingProduct.name}"</strong>
+              {existingProduct.isHidden ? ' (รายการที่ซ่อนอยู่ — จะนำกลับมาแสดงให้อัตโนมัติ)' : ''}{' '}
+              · ระบบจะอัปเดตสต๊อกและปิดคำขอเป็น <strong>จัดซื้อแล้ว</strong>
+            </div>
+          ) : isCreatingNewProduct && syncToInventory ? (
+            <div className="receive-modal__banner receive-modal__banner--new">
+              ยังไม่พบในคลังเดิม · ระบบจะสร้างเป็นสินค้าใหม่เข้าคลังและปิดคำขอเป็น{' '}
+              <strong>จัดซื้อแล้ว</strong>
+            </div>
+          ) : null}
+
+          {/* Inventory Sync Fields */}
+          {syncToInventory && (
+            <>
+              {/* Creating new product fields */}
+              {isCreatingNewProduct && (
+                <>
+                  <div className="receive-field">
+                    <label htmlFor="rcv-product-name">ชื่อสินค้าในคลัง</label>
+                    <input
+                      id="rcv-product-name"
+                      type="text"
+                      value={productName}
+                      onChange={(e) => setProductName(e.target.value)}
+                      placeholder="ระบุชื่อสินค้า"
+                    />
+                  </div>
+
+                  <div className="receive-field">
+                    <label htmlFor="rcv-tracking-type">วิธีนับสินค้า</label>
+                    <CustomSelect
+                      id="rcv-tracking-type"
+                      value={trackingType}
+                      options={TRACKING_OPTIONS}
+                      onChange={setTrackingType}
+                      ariaLabel="วิธีนับสินค้า"
+                      variant="outlined"
+                    />
+                  </div>
+                </>
+              )}
+
+              {effectiveTrackingType === 'quantity' ? (
+                <>
+                  <div
+                    className={
+                      isCreatingNewProduct
+                        ? 'receive-field-row'
+                        : 'receive-field'
+                    }
+                  >
+                    <div className="receive-field">
+                      <label htmlFor="rcv-qty">
+                        จำนวนที่รับเข้าจริง ({effectiveUnit})
+                      </label>
+                      <input
+                        id="rcv-qty"
+                        type="number"
+                        min={1}
+                        step="any"
+                        inputMode="decimal"
+                        value={receivedQtyInput}
+                        onChange={(e) => {
+                          setReceivedQtyInput(e.target.value);
+                          setLocalError(null);
+                        }}
+                      />
+                    </div>
+
+                    {isCreatingNewProduct && (
+                      <div className="receive-field">
+                        <label htmlFor="rcv-min-stock">ขั้นต่ำที่ต้องมี</label>
+                        <input
+                          id="rcv-min-stock"
+                          type="number"
+                          min={0}
+                          step="any"
+                          inputMode="decimal"
+                          value={minStockInput}
+                          onChange={(e) => setMinStockInput(e.target.value)}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {isCreatingNewProduct && (
+                    <div className="receive-field">
+                      <label htmlFor="rcv-unit">หน่วยบรรจุภัณฑ์</label>
+                      <UnitCombobox
+                        id="rcv-unit"
+                        value={unit}
+                        units={unitOptions}
+                        onChange={setUnit}
+                        onUnitsChange={setUnitOptions}
+                      />
+                    </div>
+                  )}
+
+                  {/* Live Stock Preview */}
+                  {existingProduct && (
+                    <div className="receive-preview">
+                      <div className="receive-preview__flow">
+                        <span className="receive-preview__label">ยอดหลังรับเข้า</span>
+                        <strong className="receive-preview__numbers">
+                          {existingQty} → {previewNextQty} {effectiveUnit}
+                        </strong>
+                        {validReceivedQty > 0 && (
+                          <span className="receive-preview__delta">
+                            +{validReceivedQty}
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`receive-preview__status receive-preview__status--${previewStatus}`}
+                      >
+                        {STATUS_LABELS[previewStatus]}
+                      </span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="receive-field">
+                  <label htmlFor="rcv-target-status">
+                    {isCreatingNewProduct
+                      ? 'สถานะเริ่มต้นในคลัง'
+                      : `สถานะหลังรับเข้าคลัง (ปัจจุบัน: ${
+                          existingProduct
+                            ? STATUS_LABELS[getProductStatus(existingProduct)]
+                            : '-'
+                        })`}
+                  </label>
+                  <CustomSelect
+                    id="rcv-target-status"
+                    value={targetStatus}
+                    options={TARGET_STATUS_OPTIONS}
+                    onChange={setTargetStatus}
+                    ariaLabel="สถานะหลังรับเข้าคลัง"
+                    variant="outlined"
+                  />
+                </div>
+              )}
+
+              {isCreatingNewProduct && (
+                <div className="receive-field">
+                  <label htmlFor="rcv-category">หมวดหมู่สินค้า</label>
+                  <CustomSelect
+                    id="rcv-category"
+                    value={category}
+                    options={CATEGORY_OPTIONS}
+                    onChange={setCategory}
+                    ariaLabel="หมวดหมู่สินค้า"
+                    variant="outlined"
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Note recorded into stock log / request comment */}
+          <div className="receive-field">
+            <label htmlFor="rcv-note">หมายเหตุ (บันทึกในประวัติ)</label>
+            <input
+              id="rcv-note"
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="เช่น รับเข้าคลังจากรายการซื้อ"
+              maxLength={250}
+            />
+          </div>
+
+          {displayError && (
+            <p className="receive-modal__error" role="alert">
+              {displayError}
+            </p>
+          )}
+
+          <div className="receive-modal__actions">
+            <button
+              type="button"
+              className="receive-modal__btn receive-modal__btn--cancel"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              className="receive-modal__btn receive-modal__btn--confirm"
+              disabled={isSubmitting}
+            >
+              {isSubmitting
+                ? 'กำลังบันทึก...'
+                : syncToInventory
+                  ? 'ยืนยันรับเข้าคลัง'
+                  : 'ปิดเป็นจัดซื้อแล้ว'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

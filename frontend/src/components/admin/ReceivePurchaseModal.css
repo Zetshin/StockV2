@@ -1,0 +1,330 @@
+.receive-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.receive-modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background-color: #ffffff;
+  border: 1px solid #e6edf7;
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 26px 56px -14px rgba(15, 23, 42, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.receive-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.receive-modal__title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.receive-modal__header h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0b224b;
+}
+
+.receive-modal__source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.receive-modal__source-badge--restock {
+  background-color: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.receive-modal__source-badge--request {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #dbeafe;
+}
+
+.receive-modal__close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #475569;
+  font-size: 0.85rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.receive-modal__close:hover:not(:disabled) {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Summary Box */
+.receive-modal__summary {
+  background-color: #f8fafd;
+  border: 1px solid #e6edf7;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.receive-modal__summary-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.receive-modal__summary-top strong {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.receive-modal__summary-qty {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #2563eb;
+  white-space: nowrap;
+}
+
+.receive-modal__summary-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+/* Form */
+.receive-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.receive-modal__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+  user-select: none;
+}
+
+.receive-modal__toggle input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #16a34a;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.receive-modal__banner {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  border: 1px solid transparent;
+}
+
+.receive-modal__banner--existing {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.receive-modal__banner--new {
+  background-color: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #5b21b6;
+}
+
+.receive-modal__banner--muted {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+.receive-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.receive-field label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.receive-field input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.receive-field input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.receive-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Live Stock Preview Strip */
+.receive-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background-color: #ecfdf5;
+  border: 1px solid #bbf7d0;
+}
+
+.receive-preview__flow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.receive-preview__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #166534;
+}
+
+.receive-preview__numbers {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #14532d;
+}
+
+.receive-preview__delta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.receive-preview__status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.receive-preview__status--in_stock {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.receive-preview__status--low {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.receive-preview__status--out {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.receive-modal__error {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.receive-modal__actions {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.receive-modal__btn {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.receive-modal__btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.receive-modal__btn--cancel {
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.receive-modal__btn--cancel:hover:not(:disabled) {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.receive-modal__btn--confirm {
+  background-color: #16a34a;
+  border: none;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(22, 163, 74, 0.48);
+}
+
+.receive-modal__btn--confirm:hover:not(:disabled) {
+  background-color: #15803d;
+}

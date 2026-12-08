@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import RequestCard from '../../components/RequestCard';
-import StaffReceivingTab from '../../components/StaffReceivingTab';
 import UnitCombobox from '../../components/UnitCombobox';
 import UserHeader from '../../components/UserHeader';
 import { useAuth } from '../../context/AuthContext';
@@ -35,7 +34,7 @@ import {
 import './UserProductsPage.css';
 import './UserRequestsPage.css';
 
-type ActiveTab = 'receiving' | 'new' | 'mine';
+type ActiveTab = 'new' | 'mine';
 
 const STATUS_FILTER_OPTIONS: RequestStatusFilter[] = [
   'all',
@@ -139,12 +138,9 @@ interface FormErrors {
 export default function UserRequestsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isStaff = user?.role === 'staff';
   const isAdmin = user?.role === 'admin';
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
-    user?.role === 'staff' ? 'receiving' : 'mine',
-  );
+  const [activeTab, setActiveTab] = useState<ActiveTab>('mine');
   const [requests, setRequests] = useState<ProductRequest[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -385,25 +381,7 @@ export default function UserRequestsPage() {
         <main className="requests-content">
           {/* Segmented Tab Switcher */}
           <div className="requests-tabs-wrap">
-            <div
-              className={`requests-tabs ${isStaff ? 'requests-tabs--staff' : ''}`}
-              role="tablist"
-              aria-label="เมนูคำขอสินค้า"
-            >
-              {isStaff && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'receiving'}
-                  className={`requests-tab ${
-                    activeTab === 'receiving' ? 'requests-tab--active' : ''
-                  }`}
-                  onClick={() => setActiveTab('receiving')}
-                >
-                  <span>ตรวจรับเข้าคลัง</span>
-                </button>
-              )}
-
+            <div className="requests-tabs" role="tablist" aria-label="เมนูคำขอสินค้า">
               <button
                 type="button"
                 role="tab"
@@ -426,22 +404,12 @@ export default function UserRequestsPage() {
                 }`}
                 onClick={() => setActiveTab('mine')}
               >
-                <span>{isStaff ? 'รายการคำขอ' : 'คำขอของฉัน'}</span>
+                <span>คำขอของฉัน</span>
               </button>
             </div>
           </div>
 
-          {activeTab === 'receiving' && isStaff ? (
-            <StaffReceivingTab
-              products={products}
-              requests={requests}
-              actorName={user?.name || user?.username || 'Staff'}
-              onStockSynced={(nextProducts, message) => {
-                setProducts(nextProducts);
-                showToast(message);
-              }}
-            />
-          ) : activeTab === 'new' ? (
+          {activeTab === 'new' ? (
             /* Tab 1: ขอสินค้าใหม่ */
             <form
               className="new-request-section"

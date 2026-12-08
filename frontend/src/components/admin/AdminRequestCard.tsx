@@ -6,8 +6,7 @@ interface AdminRequestCardProps {
   request: ProductRequest;
   onApproveClick?: (request: ProductRequest) => void;
   onRejectClick?: (request: ProductRequest) => void;
-  onMarkPurchasedClick?: (request: ProductRequest) => void;
-  isMarkingPurchased?: boolean;
+  onGoToPurchaseListClick?: (request: ProductRequest) => void;
 }
 
 function CheckCircleIcon() {
@@ -53,8 +52,7 @@ export default function AdminRequestCard({
   request,
   onApproveClick,
   onRejectClick,
-  onMarkPurchasedClick,
-  isMarkingPurchased = false,
+  onGoToPurchaseListClick,
 }: AdminRequestCardProps) {
   const isPending = request.status === 'pending';
   const isApproved = request.status === 'approved';
@@ -176,14 +174,13 @@ export default function AdminRequestCard({
             <span>{isApproved ? 'อัปเดตเมื่อ' : 'ปฏิเสธเมื่อ'}</span>{' '}
             <strong>{request.updatedAtLabel || request.createdAtLabel}</strong>
           </p>
-          {isApproved && !isPurchased && onMarkPurchasedClick && (
+          {isApproved && !isPurchased && onGoToPurchaseListClick && (
             <button
               type="button"
               className="admin-req-btn admin-req-btn--purchased"
-              onClick={() => onMarkPurchasedClick(request)}
-              disabled={isMarkingPurchased}
+              onClick={() => onGoToPurchaseListClick(request)}
             >
-              {isMarkingPurchased ? 'กำลังบันทึก...' : '✓ ทำเครื่องหมายจัดซื้อแล้ว'}
+              ไปรับเข้าคลัง →
             </button>
           )}
         </div>

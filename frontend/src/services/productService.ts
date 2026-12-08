@@ -167,8 +167,12 @@ export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
   return mapped;
 }
 
-export async function createProductApi(values: ProductFormValues): Promise<Product> {
+export async function createProductApi(
+  values: ProductFormValues,
+  note?: string,
+): Promise<Product> {
   const isQuantity = values.trackingType === 'quantity';
+  const cleanNote = note?.trim();
   const body = {
     name: values.name.trim(),
     category: mapFrontendCategoryToApi(values.category, values.categoryLabel),
@@ -177,6 +181,7 @@ export async function createProductApi(values: ProductFormValues): Promise<Produ
     min_qty: isQuantity ? Math.max(0, Number(values.minStock) || 0) : null,
     unit: isQuantity ? values.unit.trim() || 'ชิ้น' : null,
     current_status: isQuantity ? null : mapFrontendStatusToApi(values.manualStatus),
+    ...(cleanNote ? { note: cleanNote } : {}),
   };
 
   const created = await apiRequest<BackendProductDto>('/products', {
@@ -229,11 +234,16 @@ export async function updateProductApi(
 export async function updateProductQuantityApi(
   productId: string,
   quantity: number,
+  note?: string,
 ): Promise<Product> {
   const safeQty = Math.max(0, Number(quantity) || 0);
+  const cleanNote = note?.trim();
   const updated = await apiRequest<BackendProductDto>(`/products/${encodeURIComponent(productId)}`, {
     method: 'PATCH',
-    body: { current_qty: safeQty },
+    body: {
+      current_qty: safeQty,
+      ...(cleanNote ? { note: cleanNote } : {}),
+    },
   });
   return mapBackendProduct(updated);
 }
@@ -241,10 +251,15 @@ export async function updateProductQuantityApi(
 export async function updateProductStatusApi(
   productId: string,
   status: StockStatus,
+  note?: string,
 ): Promise<Product> {
+  const cleanNote = note?.trim();
   const updated = await apiRequest<BackendProductDto>(`/products/${encodeURIComponent(productId)}`, {
     method: 'PATCH',
-    body: { current_status: mapFrontendStatusToApi(status) },
+    body: {
+      current_status: mapFrontendStatusToApi(status),
+      ...(cleanNote ? { note: cleanNote } : {}),
+    },
   });
   return mapBackendProduct(updated);
 }

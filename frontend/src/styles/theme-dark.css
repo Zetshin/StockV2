@@ -2036,165 +2036,148 @@
   background-color: #273549;
 }
 
-/* Staff Receiving Tab */
-:root[data-theme='dark'] .receiving-hero,
-:root[data-theme='dark'] .receiving-card,
-:root[data-theme='dark'] .receiving-modal-card {
-  background-color: #162033;
-  border-color: #243247;
-  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.55);
+/* Purchase List Receive-to-Stock UI & Modal */
+:root[data-theme='dark'] .purchase-source-pill--restock {
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fcd34d;
 }
 
-:root[data-theme='dark'] .receiving-hero__text h2,
-:root[data-theme='dark'] .receiving-card__title-row h3,
-:root[data-theme='dark'] .receiving-modal__header h2 {
-  color: #f1f5f9;
-}
-
-:root[data-theme='dark'] .receiving-hero__text p,
-:root[data-theme='dark'] .receiving-card__meta,
-:root[data-theme='dark'] .receiving-card__note,
-:root[data-theme='dark'] .receiving-qty-input-group,
-:root[data-theme='dark'] .receiving-status-target {
-  color: #94a3b8;
-}
-
-:root[data-theme='dark'] .approved-pull-box {
-  background-color: rgba(14, 165, 233, 0.12);
-  border-color: rgba(56, 189, 248, 0.32);
-}
-
-:root[data-theme='dark'] .approved-pull-box__head {
-  color: #7dd3fc;
-}
-
-:root[data-theme='dark'] .approved-pull-chip {
-  background-color: #0f172a;
-  border-color: #243247;
-}
-
-:root[data-theme='dark'] .approved-pull-chip__info strong {
-  color: #f1f5f9;
-}
-
-:root[data-theme='dark'] .approved-pull-chip__info span {
-  color: #94a3b8;
-}
-
-:root[data-theme='dark'] .approved-pull-chip__btn {
-  background-color: rgba(37, 99, 235, 0.2);
-  border-color: rgba(59, 130, 246, 0.45);
+:root[data-theme='dark'] .purchase-source-pill--request {
+  background-color: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.35);
   color: #93c5fd;
 }
 
-:root[data-theme='dark'] .approved-pull-chip__btn:hover {
-  background-color: rgba(37, 99, 235, 0.3);
+:root[data-theme='dark'] .purchase-table-row__sub {
+  color: #94a3b8;
 }
 
-:root[data-theme='dark'] .receiving-filter-pill {
+:root[data-theme='dark'] .change-entry__note-tag {
+  background-color: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.32);
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .receive-modal {
   background-color: #162033;
-  border-color: #2c3c55;
-  color: #cbd5e1;
+  border-color: #243247;
+  box-shadow: 0 26px 56px -14px rgba(0, 0, 0, 0.65);
 }
 
-:root[data-theme='dark'] .receiving-filter-pill:hover {
-  border-color: #475569;
+:root[data-theme='dark'] .receive-modal__header h2,
+:root[data-theme='dark'] .receive-modal__summary-top strong,
+:root[data-theme='dark'] .receive-modal__toggle {
   color: #f1f5f9;
 }
 
-:root[data-theme='dark'] .receiving-filter-pill--active {
-  background-color: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
+:root[data-theme='dark'] .receive-modal__source-badge--restock {
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fcd34d;
 }
 
-:root[data-theme='dark'] .receiving-card--done {
-  background-color: #122332;
-  border-color: rgba(34, 197, 94, 0.32);
+:root[data-theme='dark'] .receive-modal__source-badge--request {
+  background-color: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
 }
 
-:root[data-theme='dark'] .receiving-badge--pending_check {
-  background-color: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
+:root[data-theme='dark'] .receive-modal__close {
+  background-color: #1e293b;
+  color: #cbd5e1;
 }
 
-:root[data-theme='dark'] .receiving-badge--checked_in {
-  background-color: rgba(34, 197, 94, 0.18);
-  color: #4ade80;
+:root[data-theme='dark'] .receive-modal__close:hover:not(:disabled) {
+  background-color: #273549;
+  color: #f1f5f9;
 }
 
-:root[data-theme='dark'] .receiving-preview--existing {
+:root[data-theme='dark'] .receive-modal__summary {
+  background-color: #10192b;
+  border-color: #223045;
+}
+
+:root[data-theme='dark'] .receive-modal__summary-qty {
+  color: #60a5fa;
+}
+
+:root[data-theme='dark'] .receive-modal__summary-sub,
+:root[data-theme='dark'] .receive-field label {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .receive-modal__banner--existing {
   background-color: rgba(37, 99, 235, 0.15);
   border-color: rgba(59, 130, 246, 0.35);
   color: #93c5fd;
 }
 
-:root[data-theme='dark'] .receiving-preview--new {
+:root[data-theme='dark'] .receive-modal__banner--new {
   background-color: rgba(139, 92, 246, 0.15);
   border-color: rgba(167, 139, 250, 0.35);
   color: #c4b5fd;
 }
 
-:root[data-theme='dark'] .receiving-qty-input-group input {
+:root[data-theme='dark'] .receive-modal__banner--muted {
+  background-color: #10192b;
+  border-color: #243247;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .receive-field input {
   background-color: #0f172a;
   border-color: #334155;
   color: #f1f5f9;
 }
 
-:root[data-theme='dark'] .receiving-remove-btn {
-  background-color: #0f172a;
-  border-color: #334155;
-  color: #cbd5e1;
+:root[data-theme='dark'] .receive-field input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
 }
 
-:root[data-theme='dark'] .receiving-remove-btn:hover {
-  background-color: rgba(239, 68, 68, 0.16);
-  border-color: rgba(248, 113, 113, 0.4);
-  color: #f87171;
-}
-
-:root[data-theme='dark'] .receiving-result-box {
-  background-color: rgba(34, 197, 94, 0.14);
+:root[data-theme='dark'] .receive-preview {
+  background-color: rgba(34, 197, 94, 0.12);
   border-color: rgba(74, 222, 128, 0.32);
 }
 
-:root[data-theme='dark'] .receiving-result-box strong {
-  color: #4ade80;
-}
-
-:root[data-theme='dark'] .receiving-result-box span {
+:root[data-theme='dark'] .receive-preview__label {
   color: #86efac;
 }
 
-:root[data-theme='dark'] .receiving-modal__close {
+:root[data-theme='dark'] .receive-preview__numbers {
+  color: #dcfce7;
+}
+
+:root[data-theme='dark'] .receive-preview__delta,
+:root[data-theme='dark'] .receive-preview__status--in_stock {
+  background-color: rgba(34, 197, 94, 0.22);
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .receive-preview__status--low {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .receive-preview__status--out {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .receive-modal__error {
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .receive-modal__btn--cancel {
   background-color: #1e293b;
+  border-color: #334155;
   color: #cbd5e1;
 }
 
-:root[data-theme='dark'] .receiving-modal__close:hover {
+:root[data-theme='dark'] .receive-modal__btn--cancel:hover:not(:disabled) {
   background-color: #273549;
   color: #f1f5f9;
-}
-
-:root[data-theme='dark'] .receiving-mode-switch {
-  background-color: #0f172a;
-}
-
-:root[data-theme='dark'] .receiving-mode-btn {
-  color: #94a3b8;
-}
-
-:root[data-theme='dark'] .receiving-mode-btn--active {
-  background-color: #2563eb;
-  color: #ffffff;
-}
-
-:root[data-theme='dark'] .receiving-modal__submit {
-  background-color: #2563eb;
-}
-
-:root[data-theme='dark'] .receiving-modal__submit:hover {
-  background-color: #1d4ed8;
 }
 
 /* Clear Stock Logs Modal & Reports Clear Button */
