@@ -7,6 +7,7 @@ import { loadRequests } from '../../services/requestService';
 import { getProductStatus } from '../../types/product';
 import LogoutConfirmModal from '../LogoutConfirmModal';
 import ProfileMenu from '../ProfileMenu';
+import ThemeToggleButton from '../ThemeToggleButton';
 import './AdminLayout.css';
 
 interface AdminLayoutProps {
@@ -388,6 +389,7 @@ export default function AdminLayout({
             </div>
 
             <div className="admin-header__actions">
+              <ThemeToggleButton variant="icon" />
               <button
                 type="button"
                 className="admin-header__icon-btn admin-header__bell"

@@ -34,6 +34,10 @@
   transform: rotate(-90deg);
 }
 
+.donut-track {
+  stroke: #eef2f7;
+}
+
 .donut-arc {
   cursor: pointer;
   transition: opacity 0.2s ease, stroke-width 0.16s ease;
