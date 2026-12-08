@@ -1,32 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { UserRole } from '../../types/auth';
 import type { ManagedUser, UpdateUserInput } from '../../types/managedUser';
+import CustomSelect, { type CustomSelectOption } from '../CustomSelect';
 import './UserFormModal.css';
+
+const EDIT_ROLE_OPTIONS: CustomSelectOption<UserRole>[] = [
+  { value: 'user', label: 'พนักงาน' },
+  { value: 'staff', label: 'พนักงานรับมอบหมาย' },
+  { value: 'admin', label: 'แอดมิน' },
+];
 
 interface EditUserModalProps {
   targetUser: ManagedUser | null;
   isSelf?: boolean;
   onClose: () => void;
   onSubmit: (userId: string, input: UpdateUserInput) => Promise<void> | void;
-}
-
-function SelectChevron() {
-  return (
-    <svg
-      className="user-modal__chevron"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
 }
 
 export default function EditUserModal({
@@ -128,22 +116,19 @@ export default function EditUserModal({
 
           <div className="user-modal__field">
             <label htmlFor="edit-user-role">สิทธิ์การใช้งาน</label>
-            <div className="user-modal__select-wrap">
-              <select
-                id="edit-user-role"
-                className="user-modal__select"
-                value={role}
-                onChange={(e) => {
-                  setRole(e.target.value as UserRole);
-                  if (error) setError(null);
-                }}
-                disabled={isSelf || isSubmitting}
-              >
-                <option value="user">พนักงาน</option>
-                <option value="admin">แอดมิน</option>
-              </select>
-              <SelectChevron />
-            </div>
+            <CustomSelect
+              id="edit-user-role"
+              value={role}
+              options={EDIT_ROLE_OPTIONS}
+              onChange={(next) => {
+                setRole(next);
+                if (error) setError(null);
+              }}
+              ariaLabel="สิทธิ์การใช้งาน"
+              variant="soft"
+              disabled={isSelf || isSubmitting}
+              preferredPlacement="top"
+            />
             {isSelf && (
               <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
                 ไม่สามารถเปลี่ยนสิทธิ์บัญชีที่กำลังใช้งานอยู่ได้

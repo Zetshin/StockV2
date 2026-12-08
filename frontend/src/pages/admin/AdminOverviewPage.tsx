@@ -4,7 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import StockDonutChart, {
   type OverviewStatusFilter,
 } from '../../components/admin/StockDonutChart';
-import { fetchProducts } from '../../services/productService';
+import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   getDisplayCategoryLabel,
@@ -112,7 +112,7 @@ export default function AdminOverviewPage() {
     if (showSpinner) setIsLoading(true);
     try {
       const list = await fetchProducts();
-      setProducts(list);
+      setProducts(filterVisibleProducts(list));
       setLoadError(null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'ไม่สามารถโหลดภาพรวมสินค้าได้');

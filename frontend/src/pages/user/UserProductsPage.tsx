@@ -12,6 +12,7 @@ import {
   createProductApi,
   deleteProductApi,
   fetchProducts,
+  filterVisibleProducts,
   updateProductApi,
   updateProductQuantityApi,
   updateProductStatusApi,
@@ -60,6 +61,7 @@ export default function UserProductsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const isAdmin = user?.role === 'admin';
+  const isReadOnly = user?.role === 'user';
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -142,13 +144,18 @@ export default function UserProductsPage() {
     };
   }, []);
 
+  const visibleProducts = useMemo(
+    () => filterVisibleProducts(products),
+    [products],
+  );
+
   const stats = useMemo(() => {
     let outCount = 0;
     let lowCount = 0;
     let inStockCount = 0;
     const urgentItems: Product[] = [];
 
-    for (const item of products) {
+    for (const item of visibleProducts) {
       const status = getProductStatus(item);
       if (status === 'out') {
         outCount += 1;
@@ -171,15 +178,15 @@ export default function UserProductsPage() {
       lowCount,
       inStockCount,
       restockCount: outCount + lowCount,
-      totalCount: products.length,
+      totalCount: visibleProducts.length,
       urgentItems,
     };
-  }, [products]);
+  }, [visibleProducts]);
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return products
+    return visibleProducts
       .filter((item) => {
         if (selectedCategory !== 'all' && item.category !== selectedCategory) {
           return false;
@@ -204,7 +211,7 @@ export default function UserProductsPage() {
         (a, b) =>
           STATUS_SORT_WEIGHT[getProductStatus(a)] - STATUS_SORT_WEIGHT[getProductStatus(b)],
       );
-  }, [products, selectedCategory, statusFilter, searchQuery]);
+  }, [visibleProducts, selectedCategory, statusFilter, searchQuery]);
 
   const handleSaveQuantity = async (productId: string, nextQuantity: number) => {
     const target = products.find((p) => p.id === productId);
@@ -212,7 +219,11 @@ export default function UserProductsPage() {
       const updated = await updateProductQuantityApi(productId, nextQuantity);
       setProducts((prev) => prev.map((item) => (item.id === productId ? updated : item)));
       if (target) {
-        showToast(`บันทึกยอด "${updated.name}" เป็น ${updated.quantity} ${updated.unit} แล้ว`);
+        const delta = updated.quantity - target.quantity;
+        const deltaLabel = delta > 0 ? `+${delta}` : `${delta}`;
+        showToast(
+          `อัปเดต "${updated.name}" ${deltaLabel} ${updated.unit} (คงเหลือ ${updated.quantity} ${updated.unit})`,
+        );
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ไม่สามารถบันทึกยอดสินค้าได้');
@@ -271,6 +282,10 @@ export default function UserProductsPage() {
   };
 
   const handleSelectNotification = (product: Product) => {
+    if (isReadOnly) {
+      setSearchQuery(product.name);
+      return;
+    }
     navigate(`/user/products/${product.id}/status`);
   };
 
@@ -300,13 +315,15 @@ export default function UserProductsPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              className="add-product-btn"
-              onClick={handleOpenAddModal}
-            >
-              + เพิ่มสินค้าใหม่
-            </button>
+            {!isReadOnly && (
+              <button
+                type="button"
+                className="add-product-btn"
+                onClick={handleOpenAddModal}
+              >
+                + เพิ่มสินค้าใหม่
+              </button>
+            )}
           </div>
 
           {/* Search & Category Filter Toolbar */}
@@ -403,7 +420,9 @@ export default function UserProductsPage() {
               <div className="empty-state">
                 <p className="empty-state__title">ไม่พบรายการสินค้า</p>
                 <p className="empty-state__desc">
-                  ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"
+                  {isReadOnly
+                    ? 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือตัวกรองสถานะ'
+                    : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"'}
                 </p>
               </div>
             ) : (
@@ -411,6 +430,7 @@ export default function UserProductsPage() {
                 <ProductCard
                   key={product.id}
                   product={product}
+                  readOnly={isReadOnly}
                   onSaveQuantity={handleSaveQuantity}
                   onChangeStatus={handleChangeStatus}
                   onEdit={handleOpenEditModal}
@@ -430,18 +450,20 @@ export default function UserProductsPage() {
 
       <BottomNav />
 
-      <ProductFormModal
-        isOpen={modalOpen}
-        editingProduct={editingProduct}
-        defaultCategory={defaultModalCategory}
-        canEditAdminFields={isAdmin}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingProduct(null);
-        }}
-        onSubmit={handleSubmitModal}
-        onDelete={isAdmin ? handleDeleteProduct : undefined}
-      />
+      {!isReadOnly && (
+        <ProductFormModal
+          isOpen={modalOpen}
+          editingProduct={editingProduct}
+          defaultCategory={defaultModalCategory}
+          canEditAdminFields={isAdmin}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingProduct(null);
+          }}
+          onSubmit={handleSubmitModal}
+          onDelete={isAdmin ? handleDeleteProduct : undefined}
+        />
+      )}
     </div>
   );
 }

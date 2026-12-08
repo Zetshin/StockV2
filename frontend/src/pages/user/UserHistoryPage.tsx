@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import UserHeader from '../../components/UserHeader';
+import { useAuth } from '../../context/AuthContext';
 import {
   fetchMyStockHistory,
   formatShortThaiDate,
   formatThaiDateHeader,
   toDateKey,
 } from '../../services/historyService';
-import { fetchProducts } from '../../services/productService';
+import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   DATE_PRESET_LABELS,
@@ -73,6 +74,7 @@ function daysAgoKey(daysAgo: number): string {
 }
 
 export default function UserHistoryPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [entries, setEntries] = useState<StockHistoryEntry[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -114,7 +116,7 @@ export default function UserHistoryPage() {
   });
 
   const headerNotif = useMemo(() => {
-    const urgentItems = products.filter((item) => {
+    const urgentItems = filterVisibleProducts(products).filter((item) => {
       const st = getProductStatus(item);
       return st === 'out' || st === 'low';
     });
@@ -228,7 +230,13 @@ export default function UserHistoryPage() {
       <UserHeader
         urgentItems={headerNotif.urgentItems}
         badgeCount={headerNotif.outCount}
-        onSelectNotification={(item) => navigate(`/user/products/${item.id}/status`)}
+        onSelectNotification={(item) =>
+          navigate(
+            user?.role === 'user'
+              ? '/user/products'
+              : `/user/products/${item.id}/status`,
+          )
+        }
       />
 
       <div className="user-shell__container">
@@ -438,7 +446,9 @@ export default function UserHistoryPage() {
 
                           {(item.actionType === 'add_product' ||
                             item.actionType === 'edit_product' ||
-                            item.actionType === 'delete_product') && (
+                            item.actionType === 'delete_product' ||
+                            item.actionType === 'hide_product' ||
+                            item.actionType === 'unhide_product') && (
                             <p className="history-entry__remaining">
                               {item.detailNote
                                 ? item.detailNote

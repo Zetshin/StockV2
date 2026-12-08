@@ -14,6 +14,7 @@ import {
   type StockStatus,
   type TrackingType,
 } from '../types/product';
+import CustomSelect, { type CustomSelectOption } from './CustomSelect';
 import UnitCombobox from './UnitCombobox';
 import './ProductFormModal.css';
 
@@ -25,28 +26,19 @@ interface ProductFormModalProps {
   onClose: () => void;
   onSubmit: (values: ProductFormValues) => Promise<void> | void;
   onDelete?: (productId: string) => Promise<void> | void;
+  onToggleHide?: (productId: string, nextHidden: boolean) => void;
 }
 
-const STATUS_SELECT_OPTIONS: StockStatus[] = ['in_stock', 'low', 'out'];
+const TRACKING_TYPE_OPTIONS: CustomSelectOption<TrackingType>[] = [
+  { value: 'quantity', label: 'นับเป็นจำนวน (เทียบกับขั้นต่ำ)' },
+  { value: 'status', label: 'เลือกสถานะ (มีในสต๊อก / ใกล้จะหมด / หมด)' },
+];
 
-function SelectChevron() {
-  return (
-    <svg
-      className="modal-select__chevron"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
+const STATUS_SELECT_OPTIONS: CustomSelectOption<StockStatus>[] = [
+  { value: 'in_stock', label: STATUS_DETAIL_LABELS.in_stock },
+  { value: 'low', label: STATUS_DETAIL_LABELS.low },
+  { value: 'out', label: STATUS_DETAIL_LABELS.out },
+];
 
 export default function ProductFormModal({
   isOpen,
@@ -56,6 +48,7 @@ export default function ProductFormModal({
   onClose,
   onSubmit,
   onDelete,
+  onToggleHide,
 }: ProductFormModalProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ProductCategory>(defaultCategory);
@@ -109,6 +102,18 @@ export default function ProductFormModal({
 
   const isEditMode = Boolean(editingProduct);
   const lockAdminFields = isEditMode && !canEditAdminFields;
+  const categorySelectOptions: CustomSelectOption<ProductCategory>[] = [
+    {
+      value: 'uncategorized',
+      label: editingProduct?.categoryLabel
+        ? `${editingProduct.categoryLabel} (หมวดเดิม)`
+        : 'เลือกประเภทสินค้า',
+    },
+    ...PRODUCT_CATEGORY_OPTIONS.map((cat) => ({
+      value: cat,
+      label: CATEGORY_LABELS[cat],
+    })),
+  ];
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -179,15 +184,30 @@ export default function ProductFormModal({
           <h2 id="product-modal-title" className="modal-title">
             {isEditMode ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'}
           </h2>
-          {isEditMode && editingProduct && onDelete && (
+          {isEditMode && editingProduct && onToggleHide ? (
             <button
               type="button"
-              className="modal-delete-link"
-              onClick={() => void handleDeleteClick()}
+              className={`modal-hide-link ${
+                editingProduct.isHidden ? 'modal-hide-link--restore' : ''
+              }`}
+              onClick={() => onToggleHide(editingProduct.id, !editingProduct.isHidden)}
               disabled={isSubmitting}
             >
-              ลบสินค้า
+              {editingProduct.isHidden ? 'นำกลับมาแสดง' : 'ซ่อนรายการ'}
             </button>
+          ) : (
+            isEditMode &&
+            editingProduct &&
+            onDelete && (
+              <button
+                type="button"
+                className="modal-delete-link"
+                onClick={() => void handleDeleteClick()}
+                disabled={isSubmitting}
+              >
+                ลบสินค้า
+              </button>
+            )
           )}
         </div>
 
@@ -212,19 +232,16 @@ export default function ProductFormModal({
           {/* วิธีนับสินค้า */}
           <div className="modal-field">
             <label htmlFor="product-tracking-type">วิธีนับสินค้า</label>
-            <div className="modal-select-wrap">
-              <select
-                id="product-tracking-type"
-                className="modal-select"
-                value={trackingType}
-                onChange={(e) => setTrackingType(e.target.value as TrackingType)}
-                disabled={lockAdminFields || isSubmitting}
-              >
-                <option value="quantity">นับเป็นจำนวน (เทียบกับขั้นต่ำ)</option>
-                <option value="status">เลือกสถานะ (มีในสต๊อก / ใกล้จะหมด / หมด)</option>
-              </select>
-              <SelectChevron />
-            </div>
+            <CustomSelect
+              id="product-tracking-type"
+              value={trackingType}
+              options={TRACKING_TYPE_OPTIONS}
+              onChange={(next) => setTrackingType(next)}
+              ariaLabel="วิธีนับสินค้า"
+              variant="soft"
+              disabled={lockAdminFields || isSubmitting}
+              preferredPlacement="bottom"
+            />
           </div>
 
           {/* จำนวนที่มีอยู่ + ขั้นต่ำที่ต้องมี หรือ สถานะเริ่มต้น */}
@@ -275,21 +292,16 @@ export default function ProductFormModal({
           ) : (
             <div className="modal-field">
               <label htmlFor="product-status">สถานะสินค้า</label>
-              <div className="modal-select-wrap">
-                <select
-                  id="product-status"
-                  className="modal-select"
-                  value={manualStatus}
-                  onChange={(e) => setManualStatus(e.target.value as StockStatus)}
-                >
-                  {STATUS_SELECT_OPTIONS.map((st) => (
-                    <option key={st} value={st}>
-                      {STATUS_DETAIL_LABELS[st]}
-                    </option>
-                  ))}
-                </select>
-                <SelectChevron />
-              </div>
+              <CustomSelect
+                id="product-status"
+                value={manualStatus}
+                options={STATUS_SELECT_OPTIONS}
+                onChange={(next) => setManualStatus(next)}
+                ariaLabel="สถานะสินค้า"
+                variant="soft"
+                disabled={isSubmitting}
+                preferredPlacement="bottom"
+              />
             </div>
           )}
 
@@ -298,30 +310,19 @@ export default function ProductFormModal({
             <label htmlFor="product-category">
               ประเภทสินค้า <span className="modal-required">*</span>
             </label>
-            <div className="modal-select-wrap">
-              <select
-                id="product-category"
-                className="modal-select"
-                value={category}
-                onChange={(e) => {
-                  const nextCat = e.target.value as ProductCategory;
-                  setCategory(nextCat);
-                  if (error) setError(null);
-                }}
-              >
-                <option value="uncategorized">
-                  {editingProduct?.categoryLabel
-                    ? `${editingProduct.categoryLabel} (หมวดเดิม)`
-                    : 'เลือกประเภทสินค้า'}
-                </option>
-                {PRODUCT_CATEGORY_OPTIONS.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat]}
-                  </option>
-                ))}
-              </select>
-              <SelectChevron />
-            </div>
+            <CustomSelect
+              id="product-category"
+              value={category}
+              options={categorySelectOptions}
+              onChange={(nextCat) => {
+                setCategory(nextCat);
+                if (error) setError(null);
+              }}
+              ariaLabel="ประเภทสินค้า"
+              variant="soft"
+              disabled={isSubmitting}
+              preferredPlacement="top"
+            />
           </div>
 
           {error && (

@@ -8,13 +8,18 @@ import {
   markNotificationReadApi,
   type AppNotification,
 } from '../../services/notificationService';
-import { fetchProducts } from '../../services/productService';
+import {
+  fetchProducts,
+  filterVisibleProducts,
+  HIDDEN_PRODUCTS_CHANGE_EVENT,
+} from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import { fetchAllRequests } from '../../services/requestService';
 import { getProductStatus, type Product } from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import LogoutConfirmModal from '../LogoutConfirmModal';
 import ProfileMenu from '../ProfileMenu';
+import ThemeToggleButton from '../ThemeToggleButton';
 import {
   BellIcon,
   BoxIcon,
@@ -143,8 +148,19 @@ export default function AdminLayout({
     void refreshBadges();
   });
 
+  useEffect(() => {
+    const handleHiddenChange = () => {
+      void refreshBadges();
+    };
+    window.addEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, handleHiddenChange);
+    return () => {
+      window.removeEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, handleHiddenChange);
+    };
+  }, [refreshBadges]);
+
   const liveStats = useMemo(() => {
-    const computedRestock = badgeProducts.filter((p) => {
+    const visibleProducts = filterVisibleProducts(badgeProducts);
+    const computedRestock = visibleProducts.filter((p) => {
       const st = getProductStatus(p);
       return st === 'out' || st === 'low';
     }).length;
@@ -306,6 +322,7 @@ export default function AdminLayout({
             </div>
 
             <div className="admin-header__actions">
+              <ThemeToggleButton variant="icon" />
               <button
                 type="button"
                 className="admin-header__icon-btn admin-header__bell"

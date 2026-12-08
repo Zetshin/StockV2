@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import LoginPage from './pages/LoginPage';
 import AdminOverviewPage from './pages/admin/AdminOverviewPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
@@ -20,8 +21,8 @@ function AuthLoadingScreen() {
         minHeight: '100vh',
         display: 'grid',
         placeItems: 'center',
-        background: '#eaf0fb',
-        color: '#1b2c4e',
+        background: 'var(--bg-page-start)',
+        color: 'var(--text-primary)',
         fontWeight: 600,
         fontSize: '0.95rem',
       }}
@@ -78,44 +79,45 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
 
-          {/* User Routes */}
-          <Route
-            path="/user/products"
-            element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
-                <UserProductsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/user/products/:productId/status"
-            element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
-                <UserUpdateStatusPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/user/requests"
-            element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
-                <UserRequestsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/user/history"
-            element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
-                <UserHistoryPage />
-              </ProtectedRoute>
-            }
-          />
+            {/* User & Assigned Staff Routes */}
+            <Route
+              path="/user/products"
+              element={
+                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
+                  <UserProductsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/user/products/:productId/status"
+              element={
+                <ProtectedRoute allowedRoles={['staff', 'admin']}>
+                  <UserUpdateStatusPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/user/requests"
+              element={
+                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
+                  <UserRequestsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/user/history"
+              element={
+                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
+                  <UserHistoryPage />
+                </ProtectedRoute>
+              }
+            />
 
           {/* Admin Routes */}
           <Route
@@ -177,8 +179,9 @@ export default function App() {
 
           <Route path="/" element={<HomeRedirect />} />
           <Route path="*" element={<HomeRedirect />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

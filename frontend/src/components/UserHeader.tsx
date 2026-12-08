@@ -13,6 +13,7 @@ import type { Product } from '../types/product';
 import LogoutConfirmModal from './LogoutConfirmModal';
 import NotificationPopover from './NotificationPopover';
 import ProfileMenu from './ProfileMenu';
+import ThemeToggleButton from './ThemeToggleButton';
 import UserSidebar from './UserSidebar';
 import './UserHeader.css';
 
@@ -116,7 +117,11 @@ export default function UserHeader({
       return;
     }
     if (notif.referenceId) {
-      navigate(`/user/products/${notif.referenceId}/status`);
+      navigate(
+        user?.role === 'user'
+          ? '/user/products'
+          : `/user/products/${notif.referenceId}/status`,
+      );
       return;
     }
     navigate('/user/products');
@@ -183,6 +188,7 @@ export default function UserHeader({
             />
 
             <div className="user-header__actions">
+              <ThemeToggleButton variant="icon" />
               <button
                 type="button"
                 className="user-header__icon-btn user-header__bell-btn"

@@ -1,13 +1,19 @@
 import type { ManagedUser, NewUserInput, UpdateUserInput } from '../types/managedUser';
 import { apiRequest } from './apiClient';
-import { mapBackendRole, type BackendPublicUser } from './authService';
+import {
+  mapBackendRole,
+  setUserDelegatedStaff,
+  type BackendPublicUser,
+} from './authService';
 
 function mapManagedUser(dto: BackendPublicUser): ManagedUser {
+  const role = mapBackendRole(dto.role, dto.id);
   return {
     id: dto.id,
     username: dto.username,
     name: dto.full_name || dto.username,
-    role: mapBackendRole(dto.role),
+    role,
+    previousRole: role === 'staff' ? 'user' : undefined,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
   };
@@ -28,6 +34,7 @@ export async function createManagedUserApi(input: NewUserInput): Promise<Managed
       role: input.role === 'admin' ? 'ADMIN' : 'STAFF',
     },
   });
+  setUserDelegatedStaff(created.id, input.role === 'staff');
   return mapManagedUser(created);
 }
 
@@ -42,7 +49,42 @@ export async function updateManagedUserApi(
       role: input.role === 'admin' ? 'ADMIN' : 'STAFF',
     },
   });
+  setUserDelegatedStaff(updated.id, input.role === 'staff');
   return mapManagedUser(updated);
+}
+
+export function toggleManagedUserStockAssignment(
+  existing: ManagedUser[],
+  userId: string,
+): ManagedUser[] {
+  const now = new Date().toISOString();
+  return existing.map((item) => {
+    if (item.id !== userId || item.role === 'admin') {
+      return item;
+    }
+
+    if (item.role === 'staff') {
+      setUserDelegatedStaff(item.id, false);
+      const restoredRole =
+        item.previousRole && item.previousRole !== 'staff'
+          ? item.previousRole
+          : 'user';
+      return {
+        ...item,
+        role: restoredRole,
+        previousRole: undefined,
+        updatedAt: now,
+      };
+    }
+
+    setUserDelegatedStaff(item.id, true);
+    return {
+      ...item,
+      role: 'staff',
+      previousRole: item.role,
+      updatedAt: now,
+    };
+  });
 }
 
 export async function updateManagedUserPasswordApi(
@@ -59,4 +101,5 @@ export async function deleteManagedUserApi(userId: string): Promise<void> {
   await apiRequest<void>(`/users/${encodeURIComponent(userId)}`, {
     method: 'DELETE',
   });
+  setUserDelegatedStaff(userId, false);
 }

@@ -1,7 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { UserRole } from '../../types/auth';
 import type { NewUserInput } from '../../types/managedUser';
+import CustomSelect, { type CustomSelectOption } from '../CustomSelect';
 import './UserFormModal.css';
+
+const ROLE_OPTIONS: CustomSelectOption<UserRole>[] = [
+  { value: 'user', label: 'พนักงาน' },
+  { value: 'staff', label: 'พนักงานรับมอบหมาย' },
+  { value: 'admin', label: 'แอดมิน' },
+];
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -45,25 +52,6 @@ function EyeOffIcon() {
       <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
       <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
       <path d="m2 2 20 20" />
-    </svg>
-  );
-}
-
-function SelectChevron() {
-  return (
-    <svg
-      className="user-modal__chevron"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
     </svg>
   );
 }
@@ -235,18 +223,16 @@ export default function AddUserModal({
 
           <div className="user-modal__field">
             <label htmlFor="new-user-role">สิทธิ์</label>
-            <div className="user-modal__select-wrap">
-              <select
-                id="new-user-role"
-                className="user-modal__select"
-                value={role}
-                onChange={(e) => setRole(e.target.value as UserRole)}
-              >
-                <option value="user">พนักงาน</option>
-                <option value="admin">แอดมิน</option>
-              </select>
-              <SelectChevron />
-            </div>
+            <CustomSelect
+              id="new-user-role"
+              value={role}
+              options={ROLE_OPTIONS}
+              onChange={(next) => setRole(next)}
+              ariaLabel="สิทธิ์"
+              variant="soft"
+              disabled={isSubmitting}
+              preferredPlacement="top"
+            />
           </div>
 
           {error && (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import ClearStockLogsModal from '../../components/admin/ClearStockLogsModal';
 import DateRangeCalendarModal, {
   formatThaiBERangeLabel,
@@ -19,7 +20,7 @@ import {
   fetchAllStockHistory,
   formatThaiDateHeader,
 } from '../../services/historyService';
-import { fetchProducts } from '../../services/productService';
+import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   copyTextToClipboard,
@@ -159,7 +160,7 @@ export default function AdminReportsPage() {
   const purchaseItems = useMemo<PurchaseListItem[]>(() => {
     const list: PurchaseListItem[] = [];
 
-    for (const prod of products) {
+    for (const prod of filterVisibleProducts(products)) {
       const st = getProductStatus(prod);
       if (st === 'out' || st === 'low') {
         const needed =
@@ -204,6 +205,14 @@ export default function AdminReportsPage() {
     return [...managedUsers].sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }, [managedUsers]);
 
+  const staffSelectOptions = useMemo<CustomSelectOption<string>[]>(
+    () => [
+      { value: 'all', label: 'พนักงานทั้งหมด' },
+      ...staffOptions.map((staff) => ({ value: staff.id, label: staff.name })),
+    ],
+    [staffOptions],
+  );
+
   const selectedStaffName = useMemo(() => {
     if (selectedStaffId === 'all') return null;
     return staffOptions.find((u) => u.id === selectedStaffId)?.name ?? null;
@@ -226,7 +235,9 @@ export default function AdminReportsPage() {
           categoryChip === 'manage' &&
           entry.actionType !== 'add_product' &&
           entry.actionType !== 'edit_product' &&
-          entry.actionType !== 'delete_product'
+          entry.actionType !== 'delete_product' &&
+          entry.actionType !== 'hide_product' &&
+          entry.actionType !== 'unhide_product'
         ) {
           return false;
         }
@@ -604,24 +615,14 @@ export default function AdminReportsPage() {
                 <label htmlFor="report-staff-filter" className="changes-filter-label">
                   พนักงาน
                 </label>
-                <div className="changes-select-wrap">
-                  <select
-                    id="report-staff-filter"
-                    className="changes-select"
-                    value={selectedStaffId}
-                    onChange={(e) => setSelectedStaffId(e.target.value)}
-                  >
-                    <option value="all">พนักงานทั้งหมด</option>
-                    {staffOptions.map((staff) => (
-                      <option key={staff.id} value={staff.id}>
-                        {staff.name}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="changes-select-wrap__chevron">
-                    <ChevronDownIcon />
-                  </span>
-                </div>
+                <CustomSelect
+                  id="report-staff-filter"
+                  value={selectedStaffId}
+                  options={staffSelectOptions}
+                  onChange={setSelectedStaffId}
+                  ariaLabel="กรองตามพนักงาน"
+                  variant="card"
+                />
               </div>
             </div>
 
@@ -728,7 +729,9 @@ export default function AdminReportsPage() {
 
                             {(item.actionType === 'add_product' ||
                               item.actionType === 'edit_product' ||
-                              item.actionType === 'delete_product') &&
+                              item.actionType === 'delete_product' ||
+                              item.actionType === 'hide_product' ||
+                              item.actionType === 'unhide_product') &&
                               item.detailNote && (
                                 <p className="change-entry__multiline">
                                   {item.detailNote}

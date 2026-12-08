@@ -4,6 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import UserHeader from '../../components/UserHeader';
 import {
   fetchProducts,
+  filterVisibleProducts,
   updateProductQuantityApi,
   updateProductStatusApi,
 } from '../../services/productService';
@@ -89,12 +90,15 @@ export default function UserUpdateStatusPage({
   });
 
   const product = useMemo(
-    () => products.find((item) => item.id === productId),
-    [products, productId],
+    () =>
+      products.find(
+        (item) => item.id === productId && (mode === 'admin' || !item.isHidden),
+      ),
+    [products, productId, mode],
   );
 
   const urgentStats = useMemo(() => {
-    const urgentItems = products.filter((item) => {
+    const urgentItems = filterVisibleProducts(products).filter((item) => {
       const st = getProductStatus(item);
       return st === 'out' || st === 'low';
     });
@@ -262,33 +266,12 @@ export default function UserUpdateStatusPage({
               </div>
 
               {product.trackingType === 'quantity' && (
-                <div
-                  style={{
-                    marginTop: '14px',
-                    padding: '14px 16px',
-                    borderRadius: '14px',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    flexWrap: 'wrap',
-                  }}
-                >
+                <div className="status-qty-box">
                   <div>
-                    <label
-                      htmlFor="status-page-qty"
-                      style={{
-                        display: 'block',
-                        fontWeight: 600,
-                        color: '#1b2c4e',
-                        fontSize: '0.92rem',
-                      }}
-                    >
+                    <label htmlFor="status-page-qty" className="status-qty-box__label">
                       จำนวนคงเหลือที่จะบันทึก ({product.unit})
                     </label>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    <span className="status-qty-box__hint">
                       ขั้นต่ำ {product.minStock} {product.unit} (ระบบคำนวณสถานะจากจำนวนอัตโนมัติ)
                     </span>
                   </div>
@@ -300,18 +283,7 @@ export default function UserUpdateStatusPage({
                     value={draftQuantity}
                     onChange={(e) => handleQuantityChange(e.target.value)}
                     disabled={isSaving}
-                    style={{
-                      width: '110px',
-                      height: '40px',
-                      borderRadius: '10px',
-                      border: '1px solid #cbd5e1',
-                      padding: '0 12px',
-                      fontSize: '1rem',
-                      fontWeight: 700,
-                      textAlign: 'center',
-                      color: '#0f172a',
-                      background: '#ffffff',
-                    }}
+                    className="status-qty-box__input"
                   />
                 </div>
               )}

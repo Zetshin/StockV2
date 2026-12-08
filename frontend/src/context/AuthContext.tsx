@@ -13,7 +13,10 @@ import {
   setAccessToken,
 } from '../services/apiClient';
 import {
+  DELEGATED_STAFF_STORAGE_KEY,
+  DELEGATION_CHANGE_EVENT,
   fetchCurrentUser,
+  isUserDelegatedStaff,
   logoutUser,
   updateMyProfile,
 } from '../services/authService';
@@ -119,6 +122,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
     });
   }, [user, clearSession]);
+
+  // Keep delegated stock-check role synced across tabs or local toggles
+  useEffect(() => {
+    if (!user || user.role === 'admin') return;
+    const syncDelegatedRole = () => {
+      const nextRole = isUserDelegatedStaff(user.id) ? 'staff' : 'user';
+      setUser((prev) => {
+        if (!prev || prev.role === 'admin' || prev.role === nextRole) return prev;
+        const updated = { ...prev, role: nextRole } as AuthUser;
+        saveStoredUser(updated);
+        return updated;
+      });
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === DELEGATED_STAFF_STORAGE_KEY) {
+        syncDelegatedRole();
+      }
+    };
+    window.addEventListener(DELEGATION_CHANGE_EVENT, syncDelegatedRole);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener(DELEGATION_CHANGE_EVENT, syncDelegatedRole);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [user]);
 
   const setSession = useCallback((nextUser: AuthUser, accessToken?: string) => {
     if (accessToken) {

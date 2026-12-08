@@ -14,9 +14,11 @@ interface ProductCardProps {
   onChangeStatus: (productId: string, nextStatus: StockStatus) => Promise<void> | void;
   onEdit: (product: Product) => void;
   onOpenStatusPage: (product: Product) => void;
+  readOnly?: boolean;
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelect?: (productId: string) => void;
+  onRestore?: (productId: string) => void;
 }
 
 const STATUS_OPTIONS: StockStatus[] = ['in_stock', 'low', 'out'];
@@ -39,40 +41,57 @@ function CheckmarkIcon() {
   );
 }
 
+function formatDelta(value: number): string {
+  if (value > 0) return `+${value}`;
+  return String(value);
+}
+
 export default function ProductCard({
   product,
   onSaveQuantity,
   onChangeStatus,
   onEdit,
   onOpenStatusPage,
+  readOnly = false,
   selectionMode = false,
   selected = false,
   onToggleSelect,
+  onRestore,
 }: ProductCardProps) {
-  const [draftQuantity, setDraftQuantity] = useState<string>(String(product.quantity));
+  const [draftDelta, setDraftDelta] = useState<string>('0');
 
   useEffect(() => {
-    setDraftQuantity(String(product.quantity));
+    setDraftDelta('0');
   }, [product.quantity, product.id]);
 
   const status = getProductStatus(product);
   const categoryLabel = getDisplayCategoryLabel(product);
-  const parsedDraft = Math.max(0, Number.parseInt(draftQuantity || '0', 10) || 0);
-  const hasUnsavedQty =
-    product.trackingType === 'quantity' && parsedDraft !== product.quantity;
+
+  const minDelta = -product.quantity;
+  const rawDelta =
+    draftDelta === '' || draftDelta === '-' || draftDelta === '+'
+      ? 0
+      : Number.parseInt(draftDelta, 10) || 0;
+  const clampedDelta = Math.max(minDelta, rawDelta);
+  const nextQuantity = Math.max(0, product.quantity + clampedDelta);
+  const hasUnsavedQty = product.trackingType === 'quantity' && clampedDelta !== 0;
 
   const handleStep = (delta: number) => {
-    const next = Math.max(0, parsedDraft + delta);
-    setDraftQuantity(String(next));
+    const next = Math.max(minDelta, clampedDelta + delta);
+    setDraftDelta(formatDelta(next));
   };
 
   const handleSaveClick = () => {
-    onSaveQuantity(product.id, parsedDraft);
+    if (clampedDelta === 0) return;
+    onSaveQuantity(product.id, nextQuantity);
+    setDraftDelta('0');
   };
+
+  const isHidden = Boolean(product.isHidden);
 
   return (
     <article
-      className={`product-card product-card--${status} ${
+      className={`product-card product-card--${isHidden ? 'hidden' : status} ${
         selectionMode && selected ? 'product-card--selected' : ''
       }`}
     >
@@ -94,42 +113,96 @@ export default function ProductCard({
 
         <div className="product-card__info">
           <h2 className="product-card__name">{product.name}</h2>
-          <p className="product-card__meta">
-            {product.trackingType === 'quantity'
-              ? `ในระบบ ${product.quantity} ${product.unit} · ขั้นต่ำ ${product.minStock} · ${categoryLabel}`
-              : `สถานะในระบบ: ${STATUS_LABELS[status]} · ${categoryLabel}`}
-          </p>
+          <div className="product-card__stock-row">
+            <div
+              className={`product-card__stock-pill product-card__stock-pill--${
+                isHidden ? 'hidden' : status
+              }`}
+            >
+              {product.trackingType === 'quantity' ? (
+                <>
+                  <span className="product-card__stock-main">
+                    <span className="product-card__stock-label">คงเหลือ</span>
+                    <strong className="product-card__stock-value">
+                      {product.quantity}
+                    </strong>
+                    {hasUnsavedQty && (
+                      <span
+                        className={`product-card__stock-preview ${
+                          clampedDelta > 0
+                            ? 'product-card__stock-preview--pos'
+                            : 'product-card__stock-preview--neg'
+                        }`}
+                      >
+                        → {nextQuantity}
+                      </span>
+                    )}
+                    <span className="product-card__stock-unit">{product.unit}</span>
+                  </span>
+                  <span className="product-card__stock-sep" aria-hidden="true" />
+                  <span className="product-card__meta-sub">
+                    ขั้นต่ำ {product.minStock} · {categoryLabel}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="product-card__stock-main">
+                    <span className="product-card__stock-label">สถานะ</span>
+                    <strong className="product-card__stock-status">
+                      {STATUS_LABELS[status]}
+                    </strong>
+                  </span>
+                  <span className="product-card__stock-sep" aria-hidden="true" />
+                  <span className="product-card__meta-sub">{categoryLabel}</span>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="product-card__side">
-          <button
-            type="button"
-            className={`status-badge status-badge--interactive status-badge--${status}`}
-            onClick={() => onOpenStatusPage(product)}
-            title="แตะเพื่ออัปเดตสถานะสินค้า"
-          >
-            {STATUS_LABELS[status]}
-          </button>
-
-          <div className="product-card__links">
-            <button
-              type="button"
-              className="product-card__link-btn product-card__link-btn--muted"
-              onClick={() => onOpenStatusPage(product)}
-            >
-              สถานะ
-            </button>
-            <span className="product-card__link-sep" aria-hidden="true">
-              ·
+          {isHidden ? (
+            <span className="status-badge status-badge--hidden">ซ่อนอยู่</span>
+          ) : readOnly ? (
+            <span className={`status-badge status-badge--${status}`}>
+              {STATUS_LABELS[status]}
             </span>
+          ) : (
             <button
               type="button"
-              className="product-card__link-btn"
-              onClick={() => onEdit(product)}
+              className={`status-badge status-badge--interactive status-badge--${status}`}
+              onClick={() => onOpenStatusPage(product)}
+              title="แตะเพื่ออัปเดตสถานะสินค้า"
             >
-              แก้ไข
+              {STATUS_LABELS[status]}
             </button>
-          </div>
+          )}
+
+          {!readOnly && (
+            <div className="product-card__links">
+              {!isHidden && (
+                <>
+                  <button
+                    type="button"
+                    className="product-card__link-btn product-card__link-btn--muted"
+                    onClick={() => onOpenStatusPage(product)}
+                  >
+                    สถานะ
+                  </button>
+                  <span className="product-card__link-sep" aria-hidden="true">
+                    ·
+                  </span>
+                </>
+              )}
+              <button
+                type="button"
+                className="product-card__link-btn"
+                onClick={() => onEdit(product)}
+              >
+                แก้ไข
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -138,38 +211,84 @@ export default function ProductCard({
           selectionMode ? 'product-card__controls-wrap--indented' : ''
         }`}
       >
-        {product.trackingType === 'quantity' ? (
+        {readOnly ? (
+          <div className="product-card__readonly-row">
+            <span className="product-card__readonly-text">
+              {product.trackingType === 'quantity' ? (
+                <>
+                  คงเหลือ{' '}
+                  <strong>
+                    {product.quantity} {product.unit}
+                  </strong>
+                </>
+              ) : (
+                <>
+                  สถานะคลัง <strong>{STATUS_LABELS[status]}</strong>
+                </>
+              )}
+            </span>
+          </div>
+        ) : isHidden && onRestore ? (
+          <button
+            type="button"
+            className="product-card__restore-btn"
+            onClick={() => onRestore(product.id)}
+          >
+            นำกลับมาแสดงในรายการ
+          </button>
+        ) : product.trackingType === 'quantity' ? (
           <div className="product-card__quantity-row">
             <div className="qty-stepper" aria-label={`ปรับจำนวน ${product.name}`}>
               <button
                 type="button"
                 className="qty-stepper__btn"
                 onClick={() => handleStep(-1)}
-                aria-label="ลดจำนวน"
-                disabled={parsedDraft <= 0}
+                aria-label="ลดจำนวนจากเดิม"
+                disabled={clampedDelta <= minDelta}
               >
                 −
               </button>
               <input
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={0}
-                className="qty-stepper__input"
-                value={draftQuantity}
-                aria-label={`จำนวน ${product.name}`}
+                className={`qty-stepper__input ${
+                  clampedDelta > 0
+                    ? 'qty-stepper__input--pos'
+                    : clampedDelta < 0
+                      ? 'qty-stepper__input--neg'
+                      : ''
+                }`}
+                value={draftDelta}
+                aria-label={`จำนวนที่เพิ่มหรือลด ${product.name}`}
+                onFocus={(e) => {
+                  e.currentTarget.select();
+                }}
                 onChange={(e) => {
-                  const digits = e.target.value.replace(/[^0-9]/g, '');
-                  setDraftQuantity(digits);
+                  const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
+                  const signMatch = cleaned.match(/^[+-]/);
+                  const sign = signMatch ? signMatch[0] : '';
+                  const digits = cleaned.replace(/[+-]/g, '').replace(/^0+(?=\d)/, '');
+                  if (!digits) {
+                    setDraftDelta(sign);
+                    return;
+                  }
+                  const num = Number.parseInt(`${sign}${digits}`, 10);
+                  if (Number.isNaN(num)) {
+                    setDraftDelta('0');
+                    return;
+                  }
+                  const bounded = Math.max(minDelta, num);
+                  setDraftDelta(bounded > 0 && sign === '+' ? `+${bounded}` : String(bounded));
                 }}
                 onBlur={() => {
-                  setDraftQuantity(String(parsedDraft));
+                  setDraftDelta(formatDelta(clampedDelta));
                 }}
               />
               <button
                 type="button"
                 className="qty-stepper__btn"
                 onClick={() => handleStep(1)}
-                aria-label="เพิ่มจำนวน"
+                aria-label="เพิ่มจำนวนจากเดิม"
               >
                 +
               </button>
@@ -178,6 +297,7 @@ export default function ProductCard({
             <button
               type="button"
               className={`qty-save-btn ${hasUnsavedQty ? 'qty-save-btn--changed' : ''}`}
+              disabled={!hasUnsavedQty}
               onClick={handleSaveClick}
             >
               บันทึกยอด

@@ -24,6 +24,65 @@ export interface BackendProductDto {
   updated_at: string;
 }
 
+const HIDDEN_PRODUCTS_STORAGE_KEY = 'siamit_hidden_product_ids_v1';
+export const HIDDEN_PRODUCTS_CHANGE_EVENT = 'siamit:hidden-products-changed';
+
+export function loadHiddenProductIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(HIDDEN_PRODUCTS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      return new Set(parsed.filter((id): id is string => typeof id === 'string' && id.length > 0));
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return new Set();
+}
+
+function saveHiddenProductIds(ids: Set<string>): void {
+  try {
+    localStorage.setItem(HIDDEN_PRODUCTS_STORAGE_KEY, JSON.stringify(Array.from(ids)));
+  } catch {
+    // Ignore storage write errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(HIDDEN_PRODUCTS_CHANGE_EVENT));
+  }
+}
+
+export function setProductsHidden(
+  existing: Product[],
+  productIds: string[],
+  hidden: boolean,
+): Product[] {
+  const targetSet = new Set(productIds.filter(Boolean));
+  if (targetSet.size === 0) return existing;
+
+  const hiddenIds = loadHiddenProductIds();
+  for (const id of targetSet) {
+    if (hidden) hiddenIds.add(id);
+    else hiddenIds.delete(id);
+  }
+  saveHiddenProductIds(hiddenIds);
+
+  const now = new Date().toISOString();
+  return existing.map((item) =>
+    targetSet.has(item.id)
+      ? {
+          ...item,
+          isHidden: hidden,
+          updatedAt: now,
+        }
+      : item,
+  );
+}
+
+export function filterVisibleProducts(products: Product[]): Product[] {
+  return products.filter((item) => !item.isHidden);
+}
+
 export function mapApiStatusToFrontend(status: BackendStockStatus | null | undefined): StockStatus {
   if (status === 'OUT_OF_STOCK') return 'out';
   if (status === 'LOW') return 'low';
@@ -83,6 +142,7 @@ export function mapBackendProduct(dto: BackendProductDto): Product {
   const { category, categoryLabel } = mapApiCategoryToFrontend(dto.category);
   const trackingType = dto.count_method === 'STATUS' ? 'status' : 'quantity';
   const status = mapApiStatusToFrontend(dto.current_status);
+  const hiddenIds = loadHiddenProductIds();
 
   return {
     id: dto.id,
@@ -95,6 +155,7 @@ export function mapBackendProduct(dto: BackendProductDto): Product {
     unit: dto.unit?.trim() || 'ชิ้น',
     manualStatus: trackingType === 'status' ? status : undefined,
     statusOverride: undefined,
+    isHidden: hiddenIds.has(dto.id),
     updatedAt: dto.updated_at || dto.created_at,
   };
 }
@@ -192,13 +253,26 @@ export async function deleteProductApi(productId: string): Promise<void> {
   await apiRequest<void>(`/products/${encodeURIComponent(productId)}`, {
     method: 'DELETE',
   });
+  const hiddenIds = loadHiddenProductIds();
+  if (hiddenIds.delete(productId)) {
+    saveHiddenProductIds(hiddenIds);
+  }
 }
 
 export async function deleteProductsApi(productIds: string[]): Promise<{ deleted: number }> {
   const ids = Array.from(new Set(productIds.filter(Boolean)));
   if (ids.length === 0) return { deleted: 0 };
-  return apiRequest<{ deleted: number }>('/products/bulk-delete', {
+  const result = await apiRequest<{ deleted: number }>('/products/bulk-delete', {
     method: 'POST',
     body: { ids },
   });
+  const hiddenIds = loadHiddenProductIds();
+  let changed = false;
+  for (const id of ids) {
+    if (hiddenIds.delete(id)) changed = true;
+  }
+  if (changed) {
+    saveHiddenProductIds(hiddenIds);
+  }
+  return result;
 }
