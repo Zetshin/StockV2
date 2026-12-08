@@ -71,7 +71,7 @@ export default function StockDonutChart({
               cy={size / 2}
               r={radius}
               fill="none"
-              stroke="#eef2f7"
+              className="donut-track"
               strokeWidth={strokeWidth}
             />
 

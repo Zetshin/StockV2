@@ -383,7 +383,11 @@ export default function AdminProductsPage() {
         newQuantity: nextQuantity,
         unit: target.unit,
       });
-      showToast(`บันทึกยอด "${target.name}" เป็น ${nextQuantity} ${target.unit} แล้ว`);
+      const delta = nextQuantity - target.quantity;
+      const deltaLabel = delta > 0 ? `+${delta}` : `${delta}`;
+      showToast(
+        `อัปเดต "${target.name}" ${deltaLabel} ${target.unit} (คงเหลือ ${nextQuantity} ${target.unit})`,
+      );
     }
   };
 

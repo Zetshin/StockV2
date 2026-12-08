@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
+import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import RequestCard from '../../components/RequestCard';
 import StaffReceivingTab from '../../components/StaffReceivingTab';
 import UnitCombobox from '../../components/UnitCombobox';
@@ -39,6 +40,14 @@ const STATUS_FILTER_OPTIONS: RequestStatusFilter[] = [
   'pending',
   'approved',
   'rejected',
+];
+
+const REQUEST_CATEGORY_OPTIONS: CustomSelectOption<ProductCategory>[] = [
+  { value: 'uncategorized', label: 'เลือกประเภทสินค้า' },
+  ...PRODUCT_CATEGORY_OPTIONS.map((cat) => ({
+    value: cat,
+    label: CATEGORY_LABELS[cat],
+  })),
 ];
 
 function SendPlaneIcon() {
@@ -449,31 +458,20 @@ export default function UserRequestsPage() {
                     <label htmlFor="req-category">
                       ประเภทสินค้า <span className="req-required">*</span>
                     </label>
-                    <div className="req-select-wrap">
-                      <select
-                        id="req-category"
-                        value={category}
-                        onChange={(e) => {
-                          setCategory(e.target.value as ProductCategory);
-                          if (formErrors.category) {
-                            setFormErrors((prev) => ({ ...prev, category: undefined }));
-                          }
-                        }}
-                        className={`req-select ${formErrors.category ? 'has-error' : ''} ${
-                          category === 'uncategorized' ? 'req-select--placeholder' : ''
-                        }`}
-                      >
-                        <option value="uncategorized">เลือกประเภทสินค้า</option>
-                        {PRODUCT_CATEGORY_OPTIONS.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {CATEGORY_LABELS[cat]}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="req-select-wrap__chevron" aria-hidden="true">
-                        <ChevronDownIcon rotated={false} />
-                      </span>
-                    </div>
+                    <CustomSelect
+                      id="req-category"
+                      value={category}
+                      options={REQUEST_CATEGORY_OPTIONS}
+                      onChange={(nextCat) => {
+                        setCategory(nextCat);
+                        if (formErrors.category) {
+                          setFormErrors((prev) => ({ ...prev, category: undefined }));
+                        }
+                      }}
+                      ariaLabel="ประเภทสินค้า"
+                      variant="outlined"
+                      hasError={Boolean(formErrors.category)}
+                    />
                     {formErrors.category && (
                       <span className="req-field-error" role="alert">
                         {formErrors.category}
