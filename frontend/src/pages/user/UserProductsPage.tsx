@@ -60,6 +60,7 @@ export default function UserProductsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isReadOnly = user?.role === 'user';
   const actorName = user?.name || user?.username || 'Donut';
   const [products, setProducts] = useState<Product[]>(() => loadProducts());
   const [searchQuery, setSearchQuery] = useState('');
@@ -292,6 +293,10 @@ export default function UserProductsPage() {
   };
 
   const handleSelectNotification = (product: Product) => {
+    if (isReadOnly) {
+      setSearchQuery(product.name);
+      return;
+    }
     navigate(`/user/products/${product.id}/status`);
   };
 
@@ -321,13 +326,15 @@ export default function UserProductsPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              className="add-product-btn"
-              onClick={handleOpenAddModal}
-            >
-              + เพิ่มสินค้าใหม่
-            </button>
+            {!isReadOnly && (
+              <button
+                type="button"
+                className="add-product-btn"
+                onClick={handleOpenAddModal}
+              >
+                + เพิ่มสินค้าใหม่
+              </button>
+            )}
           </div>
 
           {/* Search & Category Filter Toolbar */}
@@ -415,7 +422,9 @@ export default function UserProductsPage() {
               <div className="empty-state">
                 <p className="empty-state__title">ไม่พบรายการสินค้า</p>
                 <p className="empty-state__desc">
-                  ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"
+                  {isReadOnly
+                    ? 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือตัวกรองสถานะ'
+                    : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"'}
                 </p>
               </div>
             ) : (
@@ -423,6 +432,7 @@ export default function UserProductsPage() {
                 <ProductCard
                   key={product.id}
                   product={product}
+                  readOnly={isReadOnly}
                   onSaveQuantity={handleSaveQuantity}
                   onChangeStatus={handleChangeStatus}
                   onEdit={handleOpenEditModal}
@@ -442,17 +452,19 @@ export default function UserProductsPage() {
 
       <BottomNav />
 
-      <ProductFormModal
-        isOpen={modalOpen}
-        editingProduct={editingProduct}
-        defaultCategory={defaultModalCategory}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingProduct(null);
-        }}
-        onSubmit={handleSubmitModal}
-        onDelete={handleDeleteProduct}
-      />
+      {!isReadOnly && (
+        <ProductFormModal
+          isOpen={modalOpen}
+          editingProduct={editingProduct}
+          defaultCategory={defaultModalCategory}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingProduct(null);
+          }}
+          onSubmit={handleSubmitModal}
+          onDelete={handleDeleteProduct}
+        />
+      )}
     </div>
   );
 }

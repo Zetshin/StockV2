@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import RequestCard from '../../components/RequestCard';
+import StaffReceivingTab from '../../components/StaffReceivingTab';
 import UnitCombobox from '../../components/UnitCombobox';
 import UserHeader from '../../components/UserHeader';
 import { useAuth } from '../../context/AuthContext';
@@ -20,6 +21,7 @@ import {
   CATEGORY_LABELS,
   getProductStatus,
   PRODUCT_CATEGORY_OPTIONS,
+  type Product,
   type ProductCategory,
 } from '../../types/product';
 import {
@@ -30,7 +32,7 @@ import {
 import './UserProductsPage.css';
 import './UserRequestsPage.css';
 
-type ActiveTab = 'new' | 'mine';
+type ActiveTab = 'receiving' | 'new' | 'mine';
 
 const STATUS_FILTER_OPTIONS: RequestStatusFilter[] = [
   'all',
@@ -126,8 +128,12 @@ interface FormErrors {
 export default function UserRequestsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isStaff = user?.role === 'staff';
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('mine');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
+    user?.role === 'staff' ? 'receiving' : 'mine',
+  );
+  const [products, setProducts] = useState<Product[]>(() => loadProducts());
   const [requests, setRequests] = useState<ProductRequest[]>(() => loadRequests());
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<RequestStatusFilter>('all');
@@ -152,8 +158,8 @@ export default function UserRequestsPage() {
 
   // Header notification stats synced with products
   const headerNotif = useMemo(() => {
-    const products = filterVisibleProducts(loadProducts());
-    const urgentItems = products.filter((item) => {
+    const visible = filterVisibleProducts(products);
+    const urgentItems = visible.filter((item) => {
       const st = getProductStatus(item);
       return st === 'out' || st === 'low';
     });
@@ -161,7 +167,7 @@ export default function UserRequestsPage() {
       (item) => getProductStatus(item) === 'out',
     ).length;
     return { urgentItems, outCount };
-  }, []);
+  }, [products]);
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -313,14 +319,38 @@ export default function UserRequestsPage() {
       <UserHeader
         urgentItems={headerNotif.urgentItems}
         badgeCount={headerNotif.outCount}
-        onSelectNotification={(item) => navigate(`/user/products/${item.id}/status`)}
+        onSelectNotification={(item) =>
+          navigate(
+            user?.role === 'user'
+              ? '/user/products'
+              : `/user/products/${item.id}/status`,
+          )
+        }
       />
 
       <div className="user-shell__container">
         <main className="requests-content">
           {/* Segmented Tab Switcher */}
           <div className="requests-tabs-wrap">
-            <div className="requests-tabs" role="tablist" aria-label="เมนูคำขอสินค้า">
+            <div
+              className={`requests-tabs ${isStaff ? 'requests-tabs--staff' : ''}`}
+              role="tablist"
+              aria-label="เมนูคำขอสินค้า"
+            >
+              {isStaff && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'receiving'}
+                  className={`requests-tab ${
+                    activeTab === 'receiving' ? 'requests-tab--active' : ''
+                  }`}
+                  onClick={() => setActiveTab('receiving')}
+                >
+                  <span>ตรวจรับเข้าคลัง</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 role="tab"
@@ -343,12 +373,22 @@ export default function UserRequestsPage() {
                 }`}
                 onClick={() => setActiveTab('mine')}
               >
-                <span>คำขอของฉัน</span>
+                <span>{isStaff ? 'รายการคำขอ' : 'คำขอของฉัน'}</span>
               </button>
             </div>
           </div>
 
-          {activeTab === 'new' ? (
+          {activeTab === 'receiving' && isStaff ? (
+            <StaffReceivingTab
+              products={products}
+              requests={requests}
+              actorName={user?.name || user?.username || 'Staff'}
+              onStockSynced={(nextProducts, message) => {
+                setProducts(nextProducts);
+                showToast(message);
+              }}
+            />
+          ) : activeTab === 'new' ? (
             /* Tab 1: ขอสินค้าใหม่ */
             <form
               className="new-request-section"

@@ -14,6 +14,7 @@ interface ProductCardProps {
   onChangeStatus: (productId: string, nextStatus: StockStatus) => void;
   onEdit: (product: Product) => void;
   onOpenStatusPage: (product: Product) => void;
+  readOnly?: boolean;
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelect?: (productId: string) => void;
@@ -46,6 +47,7 @@ export default function ProductCard({
   onChangeStatus,
   onEdit,
   onOpenStatusPage,
+  readOnly = false,
   selectionMode = false,
   selected = false,
   onToggleSelect,
@@ -108,6 +110,10 @@ export default function ProductCard({
         <div className="product-card__side">
           {isHidden ? (
             <span className="status-badge status-badge--hidden">ซ่อนอยู่</span>
+          ) : readOnly ? (
+            <span className={`status-badge status-badge--${status}`}>
+              {STATUS_LABELS[status]}
+            </span>
           ) : (
             <button
               type="button"
@@ -119,29 +125,31 @@ export default function ProductCard({
             </button>
           )}
 
-          <div className="product-card__links">
-            {!isHidden && (
-              <>
-                <button
-                  type="button"
-                  className="product-card__link-btn product-card__link-btn--muted"
-                  onClick={() => onOpenStatusPage(product)}
-                >
-                  สถานะ
-                </button>
-                <span className="product-card__link-sep" aria-hidden="true">
-                  ·
-                </span>
-              </>
-            )}
-            <button
-              type="button"
-              className="product-card__link-btn"
-              onClick={() => onEdit(product)}
-            >
-              แก้ไข
-            </button>
-          </div>
+          {!readOnly && (
+            <div className="product-card__links">
+              {!isHidden && (
+                <>
+                  <button
+                    type="button"
+                    className="product-card__link-btn product-card__link-btn--muted"
+                    onClick={() => onOpenStatusPage(product)}
+                  >
+                    สถานะ
+                  </button>
+                  <span className="product-card__link-sep" aria-hidden="true">
+                    ·
+                  </span>
+                </>
+              )}
+              <button
+                type="button"
+                className="product-card__link-btn"
+                onClick={() => onEdit(product)}
+              >
+                แก้ไข
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -150,7 +158,24 @@ export default function ProductCard({
           selectionMode ? 'product-card__controls-wrap--indented' : ''
         }`}
       >
-        {isHidden && onRestore ? (
+        {readOnly ? (
+          <div className="product-card__readonly-row">
+            <span className="product-card__readonly-text">
+              {product.trackingType === 'quantity' ? (
+                <>
+                  คงเหลือ{' '}
+                  <strong>
+                    {product.quantity} {product.unit}
+                  </strong>
+                </>
+              ) : (
+                <>
+                  สถานะคลัง <strong>{STATUS_LABELS[status]}</strong>
+                </>
+              )}
+            </span>
+          </div>
+        ) : isHidden && onRestore ? (
           <button
             type="button"
             className="product-card__restore-btn"

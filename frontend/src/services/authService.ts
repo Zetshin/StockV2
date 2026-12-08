@@ -1,4 +1,5 @@
 import type { AuthUser, LoginCredentials, LoginResponse, UserRole } from '../types/auth';
+import { loadManagedUsers } from './userService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
@@ -9,32 +10,61 @@ export interface AuthenticatedSession {
 }
 
 function normalizeRole(role?: string, username?: string): UserRole {
-  if (role?.toLowerCase() === 'admin') {
+  const lowerRole = role?.toLowerCase();
+  const lowerUsername = username?.trim().toLowerCase();
+
+  if (lowerRole === 'admin' || lowerUsername === 'admin') {
     return 'admin';
   }
-  if (role?.toLowerCase() === 'user' || role?.toLowerCase() === 'staff') {
-    return 'user';
-  }
-  if (username?.trim().toLowerCase() === 'admin') {
-    return 'admin';
+  if (lowerRole === 'staff' || lowerRole === 'assigned' || lowerUsername === 'staff') {
+    return 'staff';
   }
   return 'user';
 }
 
 function createDevSession(credentials: LoginCredentials): AuthenticatedSession {
   const cleanUsername = credentials.username.trim();
-  const role = normalizeRole(undefined, cleanUsername);
-  const displayName =
-    role === 'admin'
-      ? 'Admin'
-      : cleanUsername.toLowerCase() === 'user'
-        ? 'Donut'
-        : cleanUsername;
+  const lowerUsername = cleanUsername.toLowerCase();
+
+  let role: UserRole;
+  let displayName: string;
+  let userId: string;
+
+  if (lowerUsername === 'admin') {
+    role = 'admin';
+    displayName = 'Admin';
+    userId = 'admin-1';
+  } else {
+    const managedUsers = loadManagedUsers();
+    const matchedList = managedUsers.filter(
+      (item) => item.name.trim().toLowerCase() === lowerUsername,
+    );
+
+    // Prioritize assigned 'staff' if a user with this name was delegated stock update duty
+    const matchedStaff = matchedList.find((item) => item.role === 'staff');
+    const matchedUser = matchedList.find((item) => item.role === 'user');
+    const resolved = matchedStaff ?? matchedUser ?? matchedList[0];
+
+    if (resolved) {
+      role = resolved.role;
+      displayName = resolved.name;
+      userId = resolved.id;
+    } else {
+      role = normalizeRole(undefined, cleanUsername);
+      displayName =
+        role === 'staff'
+          ? 'Staff'
+          : lowerUsername === 'user'
+            ? 'Donut'
+            : cleanUsername;
+      userId = role === 'staff' ? 'staff-1' : 'user-1';
+    }
+  }
 
   return {
     accessToken: `demo-token-${role}-${Date.now()}`,
     user: {
-      id: role === 'admin' ? 'admin-1' : 'user-1',
+      id: userId,
       username: cleanUsername,
       name: displayName,
       role,

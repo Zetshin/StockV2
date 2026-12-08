@@ -206,6 +206,7 @@ export default function AddUserModal({
                 onChange={(e) => setRole(e.target.value as UserRole)}
               >
                 <option value="user">พนักงาน</option>
+                <option value="staff">พนักงานรับมอบหมาย</option>
                 <option value="admin">แอดมิน</option>
               </select>
               <SelectChevron />

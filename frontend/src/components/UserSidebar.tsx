@@ -104,7 +104,12 @@ export default function UserSidebar({
   }, [isOpen, onClose]);
 
   const displayName = user?.name || user?.username || 'Donut';
-  const roleLabel = user?.role === 'admin' ? 'ผู้ดูแลระบบ' : 'พนักงาน';
+  const roleLabel =
+    user?.role === 'admin'
+      ? 'ผู้ดูแลระบบ'
+      : user?.role === 'staff'
+        ? 'พนักงานรับมอบหมาย'
+        : 'พนักงาน';
 
   return (
     <div

@@ -373,3 +373,26 @@
 .status-option-btn--active-out:hover {
   background-color: #b91c1c;
 }
+
+.product-card__readonly-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background-color: #f8fafd;
+  border: 1px solid #e2e8f0;
+}
+
+.product-card__readonly-text {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.product-card__readonly-text strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+
