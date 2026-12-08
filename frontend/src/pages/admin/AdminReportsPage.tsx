@@ -25,14 +25,11 @@ import {
   fetchAllStockHistory,
   formatThaiDateHeader,
 } from '../../services/historyService';
+import { fetchProducts } from '../../services/productService';
 import {
-  createProductApi,
-  fetchProducts,
-  filterVisibleProducts,
-  setProductsHidden,
-  updateProductQuantityApi,
-  updateProductStatusApi,
-} from '../../services/productService';
+  buildPurchaseList,
+  receivePurchaseItemAndSync,
+} from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   copyTextToClipboard,
@@ -40,15 +37,11 @@ import {
   exportReportToPdf,
   exportReportToTxt,
 } from '../../services/reportExportService';
-import {
-  fetchAllRequests,
-  markProductRequestPurchasedApi,
-} from '../../services/requestService';
-import { incrementUnitUsage, loadUnits } from '../../services/unitService';
+import { fetchAllRequests } from '../../services/requestService';
 import { fetchManagedUsers } from '../../services/userService';
 import type { StockHistoryEntry } from '../../types/history';
 import type { ManagedUser } from '../../types/managedUser';
-import { getProductStatus, STATUS_LABELS, type Product } from '../../types/product';
+import { STATUS_LABELS, type Product } from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import './AdminReportsPage.css';
 
@@ -181,64 +174,11 @@ export default function AdminReportsPage() {
     };
   }, []);
 
-  // Tab 1: Purchase list items (Restock products + Approved employee requests)
-  const purchaseItems = useMemo<PurchaseListItem[]>(() => {
-    const list: PurchaseListItem[] = [];
-
-    for (const prod of filterVisibleProducts(products)) {
-      const st = getProductStatus(prod);
-      if (st === 'out' || st === 'low') {
-        const needed =
-          prod.trackingType === 'quantity'
-            ? Math.max(1, prod.minStock - prod.quantity)
-            : 1;
-        list.push({
-          id: `restock-${prod.id}`,
-          sourceType: 'restock',
-          productName: prod.name,
-          sourceLabel: 'เติมสต๊อก',
-          quantityText:
-            prod.trackingType === 'quantity'
-              ? `${needed} ${prod.unit}`
-              : STATUS_LABELS[st],
-          suggestedQuantity: needed,
-          unit: prod.unit,
-          subDetail:
-            prod.trackingType === 'quantity'
-              ? `คงเหลือ ${prod.quantity} / ขั้นต่ำ ${prod.minStock} ${prod.unit} · ${STATUS_LABELS[st]}`
-              : `สถานะปัจจุบัน: ${STATUS_LABELS[st]}`,
-          product: prod,
-        });
-      }
-    }
-
-    for (const req of requests) {
-      if (
-        req.status === 'approved' &&
-        !req.isPurchased &&
-        req.approvedStatusText !== 'จัดซื้อแล้ว'
-      ) {
-        const normalizedReqName = req.productName.trim().toLowerCase();
-        const matchedProduct = products.find(
-          (prod) => prod.name.trim().toLowerCase() === normalizedReqName,
-        );
-        list.push({
-          id: `req-${req.id}`,
-          sourceType: 'request',
-          productName: req.productName,
-          sourceLabel: 'คำขอพนักงาน',
-          quantityText: `${req.quantity} ${req.unit}`,
-          suggestedQuantity: Math.max(1, req.quantity || 1),
-          unit: req.unit,
-          subDetail: `ขอโดย ${req.requesterName}${req.reason ? ` · ${req.reason}` : ''}`,
-          request: req,
-          matchedProduct,
-        });
-      }
-    }
-
-    return list;
-  }, [products, requests]);
+  // Tab 1: Purchase list items (Restock products merged with Approved employee requests — zero duplicates)
+  const purchaseItems = useMemo<PurchaseListItem[]>(
+    () => buildPurchaseList(products, requests),
+    [products, requests],
+  );
 
   const handleOpenReceiveModal = (item: PurchaseListItem) => {
     setReceiveError(null);
@@ -251,85 +191,12 @@ export default function AdminReportsPage() {
     setReceiveError(null);
 
     try {
-      if (receivingItem.sourceType === 'restock' && receivingItem.product) {
-        const prod = receivingItem.product;
-        const logNote = payload.note || 'รับเข้าคลังจากรายการซื้อ';
-
-        if (prod.trackingType === 'quantity') {
-          const nextQty = Number(
-            (prod.quantity + payload.receivedQuantity).toFixed(2),
-          );
-          await updateProductQuantityApi(prod.id, nextQty, logNote);
-          showToast(
-            `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit})`,
-          );
-        } else {
-          await updateProductStatusApi(prod.id, payload.targetStatus, logNote);
-          showToast(
-            `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
-          );
-        }
-      } else if (receivingItem.sourceType === 'request' && receivingItem.request) {
-        const req = receivingItem.request;
-        const logNote =
-          payload.note || `รับเข้าคลังจากคำขอพนักงาน (${req.requesterName})`;
-        let stockSummary = '';
-
-        if (payload.syncToInventory) {
-          const matched = receivingItem.matchedProduct;
-          if (matched) {
-            if (matched.isHidden) {
-              setProductsHidden(products, [matched.id], false);
-            }
-            if (matched.trackingType === 'quantity') {
-              const nextQty = Number(
-                (matched.quantity + payload.receivedQuantity).toFixed(2),
-              );
-              await updateProductQuantityApi(matched.id, nextQty, logNote);
-              stockSummary = `บวกคลังเดิม +${payload.receivedQuantity} ${matched.unit} (คงเหลือ ${nextQty})`;
-            } else {
-              await updateProductStatusApi(
-                matched.id,
-                payload.targetStatus,
-                logNote,
-              );
-              stockSummary = `อัปเดตสถานะเป็น ${STATUS_LABELS[payload.targetStatus]}`;
-            }
-          } else {
-            await createProductApi(
-              {
-                name: payload.productName,
-                category: payload.category,
-                trackingType: payload.trackingType,
-                quantity: payload.receivedQuantity,
-                minStock: payload.minStock,
-                unit: payload.unit,
-                manualStatus: payload.targetStatus,
-              },
-              logNote,
-            );
-            if (payload.trackingType === 'quantity' && payload.unit.trim()) {
-              incrementUnitUsage(loadUnits(), payload.unit.trim());
-            }
-            stockSummary =
-              payload.trackingType === 'quantity'
-                ? `เพิ่มสินค้าใหม่ ${payload.receivedQuantity} ${payload.unit}`
-                : `เพิ่มสินค้าใหม่ (${STATUS_LABELS[payload.targetStatus]})`;
-          }
-        }
-
-        await markProductRequestPurchasedApi(
-          req.id,
-          payload.note || 'จัดซื้อและรับสินค้าเข้าคลังเรียบร้อยแล้ว',
-        );
-
-        showToast(
-          stockSummary
-            ? `รับ "${req.productName}" เข้าคลัง (${stockSummary}) และปิดคำขอแล้ว`
-            : `ปิดคำขอ "${req.productName}" เป็นจัดซื้อแล้ว`,
-        );
-      }
-
+      const { toastMessage: summaryToast } = await receivePurchaseItemAndSync(
+        receivingItem,
+        payload,
+        products,
+      );
+      showToast(summaryToast);
       setReceivingItem(null);
       await Promise.all([refreshBaseData(), refreshHistoryData()]);
     } catch (err) {
@@ -347,7 +214,7 @@ export default function AdminReportsPage() {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return purchaseItems;
     return purchaseItems.filter((item) =>
-      `${item.productName} ${item.sourceLabel} ${item.quantityText}`
+      `${item.productName} ${item.sourceLabel} ${item.subDetail} ${item.quantityText}`
         .toLowerCase()
         .includes(query),
     );
@@ -445,8 +312,12 @@ export default function AdminReportsPage() {
         lines.push('ไม่พบรายการที่ต้องจัดซื้อ');
       } else {
         filteredPurchaseItems.forEach((item, index) => {
+          const sourceDisplay =
+            item.linkedRequests && item.linkedRequests.length > 0
+              ? `${item.sourceLabel} / คำขอพนักงาน`
+              : item.sourceLabel;
           lines.push(
-            `${index + 1}. ${item.productName} — ${item.quantityText} (${item.sourceLabel})`,
+            `${index + 1}. ${item.productName} — ${item.quantityText} (${sourceDisplay})`,
           );
         });
       }
@@ -735,6 +606,11 @@ export default function AdminReportsPage() {
                         >
                           {item.sourceLabel}
                         </span>
+                        {item.linkedRequests && item.linkedRequests.length > 0 && (
+                          <span className="purchase-source-pill purchase-source-pill--request">
+                            คำขอพนักงาน
+                          </span>
+                        )}
                       </div>
                       <span className="purchase-table-row__sub">{item.subDetail}</span>
                     </div>

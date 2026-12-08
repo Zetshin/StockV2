@@ -11,12 +11,20 @@ export class ProductRequestsPolicy {
     return !!user;
   }
 
+  readApproved(user: PublicUser | null): boolean {
+    return user?.role === 'ADMIN' || user?.role === 'STAFF';
+  }
+
   create(user: PublicUser | null): boolean {
     return !!user;
   }
 
   review(user: PublicUser | null): boolean {
     return user?.role === 'ADMIN';
+  }
+
+  markPurchased(user: PublicUser | null): boolean {
+    return user?.role === 'ADMIN' || user?.role === 'STAFF';
   }
 
   cancel(user: PublicUser | null): boolean {

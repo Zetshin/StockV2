@@ -304,16 +304,36 @@ export default function UserProductsPage() {
         <main className="products-content">
           {/* Top Overview + Primary Action */}
           <div className="products-top-row">
-            <div className="restock-card restock-card--static">
-              <span className="restock-card__count">{stats.restockCount}</span>
-              <div className="restock-card__text">
-                <span className="restock-card__title">รายการที่ต้องเติม</span>
-                <span className="restock-card__sub">
-                  หมด {stats.outCount} · ใกล้หมด {stats.lowCount} · ทั้งหมด{' '}
-                  {stats.totalCount} รายการ
-                </span>
+            {isReadOnly ? (
+              <div className="restock-card restock-card--static">
+                <span className="restock-card__count">{stats.restockCount}</span>
+                <div className="restock-card__text">
+                  <span className="restock-card__title">รายการที่ต้องเติม</span>
+                  <span className="restock-card__sub">
+                    หมด {stats.outCount} · ใกล้หมด {stats.lowCount} · ทั้งหมด{' '}
+                    {stats.totalCount} รายการ
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <button
+                type="button"
+                className="restock-card"
+                onClick={() => navigate('/user/receive')}
+                aria-label="ไปที่หน้ารับเข้าคลังสำหรับรายการที่ต้องเติม"
+              >
+                <span className="restock-card__count">{stats.restockCount}</span>
+                <div className="restock-card__text">
+                  <span className="restock-card__title">
+                    รายการที่ต้องเติม · กดเพื่อรับเข้าคลัง →
+                  </span>
+                  <span className="restock-card__sub">
+                    หมด {stats.outCount} · ใกล้หมด {stats.lowCount} · ทั้งหมด{' '}
+                    {stats.totalCount} รายการ
+                  </span>
+                </div>
+              </button>
+            )}
 
             {!isReadOnly && (
               <button

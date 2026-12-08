@@ -159,6 +159,13 @@ export async function fetchMyRequests(signal?: AbortSignal): Promise<ProductRequ
   return mapList(rows);
 }
 
+export async function fetchApprovedRequests(signal?: AbortSignal): Promise<ProductRequest[]> {
+  const rows = await apiRequest<BackendProductRequestDto[]>('/product-requests/approved', {
+    signal,
+  });
+  return mapList(rows);
+}
+
 export async function createProductRequestApi(
   values: NewProductRequestValues,
 ): Promise<ProductRequest> {
@@ -249,11 +256,10 @@ export async function markProductRequestPurchasedApi(
   comment?: string,
 ): Promise<ProductRequest> {
   const updated = await apiRequest<BackendProductRequestDto>(
-    `/product-requests/${encodeURIComponent(requestId)}/review`,
+    `/product-requests/${encodeURIComponent(requestId)}/purchase`,
     {
       method: 'PATCH',
       body: {
-        status: 'PURCHASED',
         admin_note: comment?.trim() || 'จัดซื้อสินค้าเรียบร้อยแล้ว',
       },
     },

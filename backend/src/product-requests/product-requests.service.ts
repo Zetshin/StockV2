@@ -20,6 +20,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import type {
   CreateProductRequestDto,
   ListProductRequestsQuery,
+  MarkPurchasedRequestDto,
   ReviewProductRequestDto,
 } from './product-requests.schemas.js';
 
@@ -67,6 +68,15 @@ export class ProductRequestsService {
       .select()
       .from(productRequests)
       .where(eq(productRequests.requesterId, userId))
+      .orderBy(desc(productRequests.createdAt));
+    return this.hydrateRequests(rows);
+  }
+
+  async listApproved() {
+    const rows = await this.db
+      .select()
+      .from(productRequests)
+      .where(eq(productRequests.status, 'APPROVED'))
       .orderBy(desc(productRequests.createdAt));
     return this.hydrateRequests(rows);
   }
@@ -177,6 +187,65 @@ export class ProductRequestsService {
       await this.notifications.notifyUser(updated.requesterId, {
         type: approved ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED',
         title,
+        message: updated.adminNote
+          ? `${summary} · หมายเหตุ: ${updated.adminNote}`
+          : summary,
+        referenceId: updated.id,
+      });
+    }
+
+    this.events.emit('requests');
+    return toProductRequestDto(updated, items);
+  }
+
+  async markPurchased(
+    id: string,
+    dto: MarkPurchasedRequestDto,
+    actor: PublicUser,
+  ) {
+    const now = new Date();
+    const [existing] = await this.db
+      .select()
+      .from(productRequests)
+      .where(eq(productRequests.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException('ไม่พบคำขอสินค้า');
+    }
+    if (existing.status !== 'APPROVED') {
+      throw new BadRequestException(
+        'สามารถปิดเป็นจัดซื้อแล้วได้เฉพาะคำขอที่อนุมัติแล้วเท่านั้น',
+      );
+    }
+
+    const nextNote =
+      dto.admin_note?.trim() ||
+      existing.adminNote ||
+      `รับสินค้าเข้าคลังโดย ${actor.full_name}`;
+
+    const [updated] = await this.db
+      .update(productRequests)
+      .set({
+        status: 'PURCHASED',
+        adminNote: nextNote,
+        updatedAt: now,
+      })
+      .where(eq(productRequests.id, id))
+      .returning();
+
+    const items = await this.db
+      .select()
+      .from(productRequestItems)
+      .where(eq(productRequestItems.requestId, id));
+
+    if (updated.requesterId) {
+      const summary = items
+        .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
+        .join(', ');
+      await this.notifications.notifyUser(updated.requesterId, {
+        type: 'REQUEST_APPROVED',
+        title: 'คำขอสินค้าจัดซื้อเรียบร้อยแล้ว',
         message: updated.adminNote
           ? `${summary} · หมายเหตุ: ${updated.adminNote}`
           : summary,

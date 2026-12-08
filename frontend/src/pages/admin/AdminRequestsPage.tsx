@@ -2,13 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import AdminRequestCard from '../../components/admin/AdminRequestCard';
-import AdminReviewModal from '../../components/admin/AdminReviewModal';
+import AdminReviewModal, {
+  type ApproveProductConfig,
+} from '../../components/admin/AdminReviewModal';
+import {
+  createProductApi,
+  fetchProducts,
+  setProductsHidden,
+} from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   approveProductRequestApi,
   fetchAllRequests,
   rejectProductRequestApi,
 } from '../../services/requestService';
+import { incrementUnitUsage, loadUnits } from '../../services/unitService';
+import type { Product } from '../../types/product';
 import type { AdminHistoryFilter, ProductRequest } from '../../types/request';
 import './AdminRequestsPage.css';
 
@@ -36,6 +45,7 @@ function SearchIcon() {
 export default function AdminRequestsPage() {
   const navigate = useNavigate();
   const [requests, setRequests] = useState<ProductRequest[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminRequestTab>('pending');
@@ -71,8 +81,12 @@ export default function AdminRequestsPage() {
   const refreshRequests = useCallback(async (showSpinner = false) => {
     if (showSpinner) setIsLoading(true);
     try {
-      const list = await fetchAllRequests();
+      const [list, prodList] = await Promise.all([
+        fetchAllRequests(),
+        fetchProducts(),
+      ]);
       setRequests(list);
+      setProducts(prodList);
       setLoadError(null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'ไม่สามารถโหลดคำขอสินค้าได้');
@@ -85,7 +99,7 @@ export default function AdminRequestsPage() {
     void refreshRequests(true);
   }, [refreshRequests]);
 
-  useRealtimeSync(['requests'], () => {
+  useRealtimeSync(['requests', 'products'], () => {
     void refreshRequests(false);
   });
 
@@ -146,14 +160,84 @@ export default function AdminRequestsPage() {
     });
   }, [historyRequests, historyFilter, searchQuery]);
 
-  const handleConfirmReview = async (note: string) => {
+  const reviewMatchedProduct = useMemo(() => {
+    const req = reviewState.request;
+    if (!req) return null;
+    const normalizedName = req.productName.trim().toLowerCase();
+    return (
+      products.find(
+        (prod) => prod.name.trim().toLowerCase() === normalizedName,
+      ) ?? null
+    );
+  }, [products, reviewState.request]);
+
+  const handleConfirmReview = async (
+    note: string,
+    approveConfig?: ApproveProductConfig,
+  ) => {
     if (!reviewState.mode || !reviewState.request) return;
     const target = reviewState.request;
 
     if (reviewState.mode === 'approve') {
-      const updated = await approveProductRequestApi(target.id, note);
-      setRequests((prev) => prev.map((item) => (item.id === target.id ? updated : item)));
-      showToast(`อนุมัติคำขอ "${target.productName}" เรียบร้อยแล้ว`);
+      if (!reviewMatchedProduct) {
+        const trackingType = approveConfig?.trackingType ?? 'quantity';
+        const minStock =
+          trackingType === 'quantity'
+            ? Math.max(0, approveConfig?.minStock ?? 0)
+            : 0;
+        const category =
+          approveConfig?.category ?? target.category ?? 'uncategorized';
+
+        const createdProduct = await createProductApi(
+          {
+            name: target.productName,
+            category,
+            trackingType,
+            quantity: 0,
+            minStock,
+            unit: target.unit || 'ชิ้น',
+            manualStatus: 'out',
+          },
+          `เพิ่มสินค้าใหม่จากการอนุมัติคำขอพนักงาน (${target.requesterName})`,
+        );
+
+        if (trackingType === 'quantity' && target.unit.trim()) {
+          incrementUnitUsage(loadUnits(), target.unit.trim());
+        }
+
+        setProducts((prev) => [createdProduct, ...prev]);
+
+        const updated = await approveProductRequestApi(
+          target.id,
+          'อนุมัติแล้ว · เพิ่มเข้าหน้าสินค้ารอเติมสต๊อก',
+        );
+        setRequests((prev) =>
+          prev.map((item) => (item.id === target.id ? updated : item)),
+        );
+        showToast(
+          `อนุมัติและเพิ่ม "${target.productName}" เข้าหน้าสินค้าแล้ว (รอเติมสต๊อกในรายงาน)`,
+        );
+      } else {
+        if (reviewMatchedProduct.isHidden) {
+          const unhidden = setProductsHidden(
+            products,
+            [reviewMatchedProduct.id],
+            false,
+          );
+          setProducts(unhidden);
+        }
+
+        const updated = await approveProductRequestApi(
+          target.id,
+          'อนุมัติแล้ว · รอจัดซื้อเพิ่มเข้าคลัง',
+        );
+        setRequests((prev) =>
+          prev.map((item) => (item.id === target.id ? updated : item)),
+        );
+        showToast(
+          `อนุมัติคำขอ "${target.productName}" แล้ว (แสดงในรายงาน › รายการซื้อ)`,
+        );
+      }
     } else {
       const updated = await rejectProductRequestApi(target.id, note);
       setRequests((prev) => prev.map((item) => (item.id === target.id ? updated : item)));
@@ -314,6 +398,7 @@ export default function AdminRequestsPage() {
       <AdminReviewModal
         mode={reviewState.mode}
         request={reviewState.request}
+        matchedProduct={reviewMatchedProduct}
         onClose={() => setReviewState({ mode: null, request: null })}
         onConfirm={handleConfirmReview}
       />

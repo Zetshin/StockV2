@@ -8,6 +8,7 @@ import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminReportsPage from './pages/admin/AdminReportsPage';
 import AdminRequestsPage from './pages/admin/AdminRequestsPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
+import StaffReceivePage from './pages/user/StaffReceivePage';
 import UserHistoryPage from './pages/user/UserHistoryPage';
 import UserProductsPage from './pages/user/UserProductsPage';
 import UserRequestsPage from './pages/user/UserRequestsPage';
@@ -99,6 +100,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['staff', 'admin']}>
                   <UserUpdateStatusPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/user/receive"
+              element={
+                <ProtectedRoute allowedRoles={['staff', 'admin']}>
+                  <StaffReceivePage />
                 </ProtectedRoute>
               }
             />

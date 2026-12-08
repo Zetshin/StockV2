@@ -27,6 +27,8 @@ export interface PurchaseListItem {
   product?: Product;
   request?: ProductRequest;
   matchedProduct?: Product;
+  /** Approved employee requests linked to an existing out/low product */
+  linkedRequests?: ProductRequest[];
 }
 
 export interface ReceivePurchasePayload {
@@ -115,11 +117,16 @@ export default function ReceivePurchaseModal({
       existingProduct?.category ?? item.request?.category ?? 'uncategorized',
     );
     setTargetStatus('in_stock');
-    setNote(
-      item.sourceType === 'request' && item.request
-        ? `รับเข้าคลังจากคำขอพนักงาน (${item.request.requesterName})`
-        : 'รับเข้าคลังจากรายการซื้อ',
-    );
+    if (item.sourceType === 'request' && item.request) {
+      setNote(`รับเข้าคลังจากคำขอพนักงาน (${item.request.requesterName})`);
+    } else if (item.linkedRequests && item.linkedRequests.length > 0) {
+      const names = Array.from(
+        new Set(item.linkedRequests.map((r) => r.requesterName)),
+      ).join(', ');
+      setNote(`รับเข้าคลังจากรายการซื้อ (คำขอของ ${names})`);
+    } else {
+      setNote('รับเข้าคลังจากรายการซื้อ');
+    }
     setLocalError(null);
   }, [item]);
 
@@ -263,7 +270,13 @@ export default function ReceivePurchaseModal({
           )}
 
           {/* Contextual Info Banner */}
-          {!isRestock && !syncToInventory ? (
+          {isRestock && item.linkedRequests && item.linkedRequests.length > 0 ? (
+            <div className="receive-modal__banner receive-modal__banner--existing">
+              ผูกกับคำขอพนักงาน <strong>{item.linkedRequests.length} รายการ</strong> ·
+              เมื่อยืนยันรับเข้าคลัง ระบบจะอัปเดตยอดสินค้าและปิดคำขอเป็น{' '}
+              <strong>จัดซื้อแล้ว</strong> อัตโนมัติ
+            </div>
+          ) : !isRestock && !syncToInventory ? (
             <div className="receive-modal__banner receive-modal__banner--muted">
               จะเปลี่ยนเฉพาะสถานะคำขอเป็น <strong>จัดซื้อแล้ว</strong> โดยไม่เพิ่มหรือแก้ไขรายการในหน้าสินค้า
             </div>

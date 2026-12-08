@@ -28,6 +28,14 @@ export type ReviewProductRequestDto = z.infer<
   typeof reviewProductRequestSchema
 >;
 
+export const markPurchasedRequestSchema = z.object({
+  admin_note: z.string().trim().max(1000).nullable().optional(),
+});
+
+export type MarkPurchasedRequestDto = z.infer<
+  typeof markPurchasedRequestSchema
+>;
+
 export const listProductRequestsQuerySchema = z.object({
   status: z
     .enum(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'PURCHASED'])

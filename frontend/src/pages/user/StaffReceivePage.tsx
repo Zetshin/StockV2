@@ -1,0 +1,391 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import BottomNav from '../../components/BottomNav';
+import ReceivePurchaseModal, {
+  type PurchaseListItem,
+  type ReceivePurchasePayload,
+} from '../../components/admin/ReceivePurchaseModal';
+import UserHeader from '../../components/UserHeader';
+import { fetchProducts, filterVisibleProducts } from '../../services/productService';
+import {
+  buildPurchaseList,
+  receivePurchaseItemAndSync,
+} from '../../services/purchaseListService';
+import { useRealtimeSync } from '../../services/realtimeService';
+import { fetchApprovedRequests } from '../../services/requestService';
+import { getProductStatus, type Product } from '../../types/product';
+import type { ProductRequest } from '../../types/request';
+import './UserProductsPage.css';
+import './StaffReceivePage.css';
+
+type SourceFilter = 'all' | 'restock' | 'request';
+
+function SearchIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <line x1="20" y1="20" x2="16.65" y2="16.65" />
+    </svg>
+  );
+}
+
+function PackageCheckIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16.5 9.4 7.55 4.24" />
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <line x1="12" y1="22" x2="12" y2="12" />
+    </svg>
+  );
+}
+
+export default function StaffReceivePage() {
+  const navigate = useNavigate();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [approvedRequests, setApprovedRequests] = useState<ProductRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
+
+  const [receivingItem, setReceivingItem] = useState<PurchaseListItem | null>(null);
+  const [isReceiving, setIsReceiving] = useState(false);
+  const [receiveError, setReceiveError] = useState<string | null>(null);
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2800);
+  }, []);
+
+  const refreshData = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setIsLoading(true);
+    try {
+      const [prods, reqs] = await Promise.all([
+        fetchProducts(),
+        fetchApprovedRequests(),
+      ]);
+      setProducts(prods);
+      setApprovedRequests(reqs);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถโหลดรายการรับเข้าคลังได้',
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshData(true);
+  }, [refreshData]);
+
+  useRealtimeSync(['products', 'requests'], () => {
+    void refreshData(false);
+  });
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const headerNotif = useMemo(() => {
+    const visible = filterVisibleProducts(products);
+    const urgentItems = visible.filter((item) => {
+      const st = getProductStatus(item);
+      return st === 'out' || st === 'low';
+    });
+    const outCount = urgentItems.filter(
+      (item) => getProductStatus(item) === 'out',
+    ).length;
+    return { urgentItems, outCount };
+  }, [products]);
+
+  const purchaseItems = useMemo<PurchaseListItem[]>(
+    () => buildPurchaseList(products, approvedRequests),
+    [products, approvedRequests],
+  );
+
+  const counts = useMemo(() => {
+    let restock = 0;
+    let request = 0;
+    for (const item of purchaseItems) {
+      if (item.sourceType === 'restock') restock += 1;
+      if (
+        item.sourceType === 'request' ||
+        (item.linkedRequests && item.linkedRequests.length > 0)
+      ) {
+        request += 1;
+      }
+    }
+    return { all: purchaseItems.length, restock, request };
+  }, [purchaseItems]);
+
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return purchaseItems.filter((item) => {
+      if (sourceFilter === 'restock' && item.sourceType !== 'restock') {
+        return false;
+      }
+      if (
+        sourceFilter === 'request' &&
+        item.sourceType !== 'request' &&
+        !(item.linkedRequests && item.linkedRequests.length > 0)
+      ) {
+        return false;
+      }
+      if (query) {
+        const text =
+          `${item.productName} ${item.sourceLabel} ${item.subDetail} ${item.quantityText}`.toLowerCase();
+        return text.includes(query);
+      }
+      return true;
+    });
+  }, [purchaseItems, sourceFilter, searchQuery]);
+
+  const handleOpenReceive = (item: PurchaseListItem) => {
+    setReceiveError(null);
+    setReceivingItem(item);
+  };
+
+  const handleConfirmReceive = async (payload: ReceivePurchasePayload) => {
+    if (!receivingItem || isReceiving) return;
+    setIsReceiving(true);
+    setReceiveError(null);
+
+    try {
+      const { toastMessage: summaryToast } = await receivePurchaseItemAndSync(
+        receivingItem,
+        payload,
+        products,
+      );
+      showToast(summaryToast);
+      setReceivingItem(null);
+      await refreshData(false);
+    } catch (err) {
+      setReceiveError(
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถบันทึกรับสินค้าเข้าคลังได้',
+      );
+    } finally {
+      setIsReceiving(false);
+    }
+  };
+
+  return (
+    <div className="user-shell">
+      <UserHeader
+        urgentItems={headerNotif.urgentItems}
+        badgeCount={headerNotif.outCount}
+        onSelectNotification={(item) =>
+          navigate(`/user/products/${item.id}/status`)
+        }
+      />
+
+      <div className="user-shell__container">
+        <main className="staff-receive-page">
+          <header className="staff-receive-page__heading">
+            <h1>รับเข้าคลัง</h1>
+            <p>รายการสินค้าที่ต้องเติมและคำขอที่แอดมินอนุมัติแล้ว</p>
+          </header>
+
+          {/* Summary Card */}
+          <section
+            className="staff-receive-summary"
+            aria-label="สรุปรายการรอรับเข้าคลัง"
+          >
+            <div className="staff-receive-summary__main">
+              <span className="staff-receive-summary__icon" aria-hidden="true">
+                <PackageCheckIcon />
+              </span>
+              <div className="staff-receive-summary__text">
+                <div className="staff-receive-summary__count-row">
+                  <span className="staff-receive-summary__count">
+                    {purchaseItems.length}
+                  </span>
+                  <span className="staff-receive-summary__label">
+                    รายการรอเติม / รับเข้าคลัง
+                  </span>
+                </div>
+                <span className="staff-receive-summary__sub">
+                  กด “รับเข้าคลัง” เมื่อของมาส่งเพื่ออัปเดตสต๊อกและปิดคำขอจัดซื้อ
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Search & Source Filter */}
+          <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง">
+            <div className="staff-receive-search">
+              <span className="staff-receive-search__icon" aria-hidden="true">
+                <SearchIcon />
+              </span>
+              <input
+                type="search"
+                className="staff-receive-search__input"
+                placeholder="ค้นหาชื่อสินค้า หรือชื่อผู้ขอ..."
+                aria-label="ค้นหาชื่อสินค้า หรือชื่อผู้ขอ"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="staff-receive-search__clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="ล้างคำค้นหา"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div className="staff-receive-chips" role="group" aria-label="กรองที่มา">
+              <button
+                type="button"
+                className={`staff-receive-chip ${
+                  sourceFilter === 'all' ? 'staff-receive-chip--active' : ''
+                }`}
+                onClick={() => setSourceFilter('all')}
+              >
+                ทั้งหมด ({counts.all})
+              </button>
+              <button
+                type="button"
+                className={`staff-receive-chip ${
+                  sourceFilter === 'restock' ? 'staff-receive-chip--active' : ''
+                }`}
+                onClick={() => setSourceFilter('restock')}
+              >
+                เติมสต๊อก ({counts.restock})
+              </button>
+              <button
+                type="button"
+                className={`staff-receive-chip ${
+                  sourceFilter === 'request' ? 'staff-receive-chip--active' : ''
+                }`}
+                onClick={() => setSourceFilter('request')}
+              >
+                คำขอพนักงาน ({counts.request})
+              </button>
+            </div>
+          </section>
+
+          {/* Purchase / Receive List Card */}
+          <section className="staff-receive-card" aria-label="รายการรอรับเข้าคลัง">
+            <div className="staff-receive-card__head">
+              <span>สินค้า</span>
+              <span>จำนวน / รับเข้าคลัง</span>
+            </div>
+
+            {isLoading ? (
+              <div className="staff-receive-empty">กำลังโหลดรายการ...</div>
+            ) : loadError ? (
+              <div className="staff-receive-empty">{loadError}</div>
+            ) : filteredItems.length === 0 ? (
+              <div className="staff-receive-empty">
+                {searchQuery.trim() || sourceFilter !== 'all'
+                  ? 'ไม่พบรายการที่ตรงกับตัวกรอง'
+                  : 'ยังไม่มีรายการที่ต้องเติมหรือรอรับเข้าคลังในขณะนี้'}
+              </div>
+            ) : (
+              <ul className="staff-receive-list">
+                {filteredItems.map((item) => (
+                  <li key={item.id} className="staff-receive-row">
+                    <div className="staff-receive-row__info">
+                      <div className="staff-receive-row__title">
+                        <strong>{item.productName}</strong>
+                        <span
+                          className={`staff-source-pill staff-source-pill--${item.sourceType}`}
+                        >
+                          {item.sourceLabel}
+                        </span>
+                        {item.linkedRequests && item.linkedRequests.length > 0 && (
+                          <span className="staff-source-pill staff-source-pill--request">
+                            คำขอพนักงาน
+                          </span>
+                        )}
+                      </div>
+                      <span className="staff-receive-row__sub">
+                        {item.subDetail}
+                      </span>
+                    </div>
+
+                    <div className="staff-receive-row__actions">
+                      <span className="staff-receive-row__qty">
+                        {item.quantityText}
+                      </span>
+                      <button
+                        type="button"
+                        className="staff-receive-btn"
+                        onClick={() => handleOpenReceive(item)}
+                      >
+                        รับเข้าคลัง
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </main>
+      </div>
+
+      <ReceivePurchaseModal
+        item={receivingItem}
+        isSubmitting={isReceiving}
+        errorMessage={receiveError}
+        onClose={() => {
+          if (!isReceiving) {
+            setReceivingItem(null);
+            setReceiveError(null);
+          }
+        }}
+        onConfirm={handleConfirmReceive}
+      />
+
+      {toastMessage && (
+        <div className="toast-banner" role="status" aria-live="polite">
+          {toastMessage}
+        </div>
+      )}
+
+      <BottomNav />
+    </div>
+  );
+}

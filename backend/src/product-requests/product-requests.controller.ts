@@ -14,9 +14,11 @@ import { ProductRequestsPolicy } from './product-requests.policy.js';
 import {
   createProductRequestSchema,
   listProductRequestsQuerySchema,
+  markPurchasedRequestSchema,
   reviewProductRequestSchema,
   type CreateProductRequestDto,
   type ListProductRequestsQuery,
+  type MarkPurchasedRequestDto,
   type ReviewProductRequestDto,
 } from './product-requests.schemas.js';
 import { ProductRequestsService } from './product-requests.service.js';
@@ -40,6 +42,12 @@ export class ProductRequestsController {
     return this.requests.listMine(userId);
   }
 
+  @Get('approved')
+  @Can(ProductRequestsPolicy, 'readApproved')
+  listApproved() {
+    return this.requests.listApproved();
+  }
+
   @Post()
   @Can(ProductRequestsPolicy, 'create')
   create(
@@ -57,6 +65,17 @@ export class ProductRequestsController {
     @CurrentUser() admin: PublicUser,
   ) {
     return this.requests.review(id, body, admin);
+  }
+
+  @Patch(':id/purchase')
+  @Can(ProductRequestsPolicy, 'markPurchased')
+  markPurchased(
+    @Param('id') id: string,
+    @Body({ schema: markPurchasedRequestSchema })
+    body: MarkPurchasedRequestDto,
+    @CurrentUser() actor: PublicUser,
+  ) {
+    return this.requests.markPurchased(id, body, actor);
   }
 
   @Patch(':id/cancel')

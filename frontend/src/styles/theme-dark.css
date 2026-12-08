@@ -1061,6 +1061,7 @@
 :root[data-theme='dark'] .profile-modal__input,
 :root[data-theme='dark'] .user-modal__input,
 :root[data-theme='dark'] .user-modal__select,
+:root[data-theme='dark'] .review-modal__field input,
 :root[data-theme='dark'] .review-modal__field textarea,
 :root[data-theme='dark'] .text-export-modal__textarea {
   background-color: #0f172a;
@@ -1081,11 +1082,24 @@
 :root[data-theme='dark'] .profile-modal__input:focus,
 :root[data-theme='dark'] .user-modal__input:focus,
 :root[data-theme='dark'] .user-modal__select:focus,
+:root[data-theme='dark'] .review-modal__field input:focus,
 :root[data-theme='dark'] .review-modal__field textarea:focus,
 :root[data-theme='dark'] .text-export-modal__textarea:focus {
   background-color: #131f34;
   border-color: #60a5fa;
   box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+:root[data-theme='dark'] .review-modal__info-box--new {
+  background-color: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.32);
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .review-modal__info-box--existing {
+  background-color: rgba(37, 99, 235, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #93c5fd;
 }
 
 :root[data-theme='dark'] .modal-select option,
@@ -2178,6 +2192,103 @@
 :root[data-theme='dark'] .receive-modal__btn--cancel:hover:not(:disabled) {
   background-color: #273549;
   color: #f1f5f9;
+}
+
+/* Staff Receive-to-Stock Page */
+:root[data-theme='dark'] .staff-receive-page__heading h1,
+:root[data-theme='dark'] .staff-receive-summary__label,
+:root[data-theme='dark'] .staff-receive-row__info strong,
+:root[data-theme='dark'] .staff-receive-row__qty {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .staff-receive-page__heading p,
+:root[data-theme='dark'] .staff-receive-summary__sub,
+:root[data-theme='dark'] .staff-receive-search__icon,
+:root[data-theme='dark'] .staff-receive-row__sub,
+:root[data-theme='dark'] .staff-receive-empty {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .staff-receive-summary,
+:root[data-theme='dark'] .staff-receive-card {
+  background-color: #162033;
+  border-color: #243247;
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='dark'] .staff-receive-summary__icon {
+  background-color: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.32);
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .staff-receive-summary__count {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .staff-receive-search__input {
+  background-color: #162033;
+  border-color: #2b3b54;
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .staff-receive-search__input::placeholder {
+  color: #64748b;
+}
+
+:root[data-theme='dark'] .staff-receive-search__input:focus {
+  border-color: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.16);
+}
+
+:root[data-theme='dark'] .staff-receive-search__clear {
+  background-color: #1e293b;
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .staff-receive-search__clear:hover {
+  background-color: #273549;
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .staff-receive-chip {
+  background-color: #162033;
+  border-color: #2b3b54;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .staff-receive-chip:hover:not(.staff-receive-chip--active) {
+  background-color: #1e293b;
+  border-color: #475569;
+}
+
+:root[data-theme='dark'] .staff-receive-chip--active {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .staff-receive-card__head {
+  background-color: #111b2e;
+  border-bottom-color: #243247;
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .staff-receive-row {
+  border-top-color: #223045;
+}
+
+:root[data-theme='dark'] .staff-source-pill--restock {
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .staff-source-pill--request {
+  background-color: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
 }
 
 /* Clear Stock Logs Modal & Reports Clear Button */

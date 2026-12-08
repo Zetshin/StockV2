@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import './BottomNav.css';
 
 function BoxIcon() {
@@ -62,10 +63,37 @@ function HistoryIcon() {
   );
 }
 
+function ReceiveIcon() {
+  return (
+    <svg
+      className="bottom-nav__icon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3v12" />
+      <path d="m8 11 4 4 4-4" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </svg>
+  );
+}
+
 export default function BottomNav() {
+  const { user } = useAuth();
+  const canReceive = user?.role === 'staff' || user?.role === 'admin';
+
   return (
     <div className="bottom-nav-wrap">
-      <nav className="bottom-nav" aria-label="เมนูหลักพนักงาน">
+      <nav
+        className={`bottom-nav ${canReceive ? 'bottom-nav--four' : ''}`}
+        aria-label="เมนูหลักพนักงาน"
+      >
         <NavLink
           to="/user/products"
           className={({ isActive }) =>
@@ -75,6 +103,18 @@ export default function BottomNav() {
           <BoxIcon />
           <span>สินค้า</span>
         </NavLink>
+
+        {canReceive && (
+          <NavLink
+            to="/user/receive"
+            className={({ isActive }) =>
+              `bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`
+            }
+          >
+            <ReceiveIcon />
+            <span>รับเข้าคลัง</span>
+          </NavLink>
+        )}
 
         <NavLink
           to="/user/requests"
