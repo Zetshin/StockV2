@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import DateRangeCalendarModal, {
   formatThaiBERangeLabel,
 } from '../../components/admin/DateRangeCalendarModal';
@@ -285,6 +286,14 @@ export default function AdminReportsPage() {
     }
     return Array.from(names).sort((a, b) => a.localeCompare(b));
   }, [historyEntries, managedUsers]);
+
+  const staffSelectOptions = useMemo<CustomSelectOption<string>[]>(
+    () => [
+      { value: 'all', label: 'พนักงานทั้งหมด' },
+      ...staffOptions.map((staff) => ({ value: staff, label: staff })),
+    ],
+    [staffOptions],
+  );
 
   // Tab 2: Filtered history entries
   const filteredHistory = useMemo(() => {
@@ -648,24 +657,14 @@ export default function AdminReportsPage() {
                 <label htmlFor="report-staff-filter" className="changes-filter-label">
                   พนักงาน
                 </label>
-                <div className="changes-select-wrap">
-                  <select
-                    id="report-staff-filter"
-                    className="changes-select"
-                    value={selectedStaff}
-                    onChange={(e) => setSelectedStaff(e.target.value)}
-                  >
-                    <option value="all">พนักงานทั้งหมด</option>
-                    {staffOptions.map((staff) => (
-                      <option key={staff} value={staff}>
-                        {staff}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="changes-select-wrap__chevron">
-                    <ChevronDownIcon />
-                  </span>
-                </div>
+                <CustomSelect
+                  id="report-staff-filter"
+                  value={selectedStaff}
+                  options={staffSelectOptions}
+                  onChange={setSelectedStaff}
+                  ariaLabel="กรองตามพนักงาน"
+                  variant="card"
+                />
               </div>
             </div>
 
