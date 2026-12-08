@@ -60,11 +60,11 @@ export default function App() {
           <Routes>
           <Route path="/login" element={<LoginPage />} />
 
-          {/* User Routes */}
+          {/* User & Assigned Staff Routes */}
           <Route
             path="/user/products"
             element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
+              <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
                 <UserProductsPage />
               </ProtectedRoute>
             }
@@ -72,7 +72,7 @@ export default function App() {
           <Route
             path="/user/products/:productId/status"
             element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
+              <ProtectedRoute allowedRoles={['staff', 'admin']}>
                 <UserUpdateStatusPage />
               </ProtectedRoute>
             }
@@ -80,7 +80,7 @@ export default function App() {
           <Route
             path="/user/requests"
             element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
+              <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
                 <UserRequestsPage />
               </ProtectedRoute>
             }
@@ -88,7 +88,7 @@ export default function App() {
           <Route
             path="/user/history"
             element={
-              <ProtectedRoute allowedRoles={['user', 'admin']}>
+              <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
                 <UserHistoryPage />
               </ProtectedRoute>
             }

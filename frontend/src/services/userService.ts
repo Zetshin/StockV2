@@ -1,4 +1,5 @@
 import { INITIAL_MOCK_USERS } from '../data/mockUsers';
+import type { UserRole } from '../types/auth';
 import type { ManagedUser, NewUserInput } from '../types/managedUser';
 
 const STORAGE_KEY = 'siamit_stock_users_v1';
@@ -37,6 +38,7 @@ export function createManagedUser(
     id: `usr-${Date.now()}`,
     name: input.name.trim(),
     role: input.role,
+    previousRole: input.role === 'staff' ? 'user' : undefined,
     createdAt: now,
     updatedAt: now,
   };
@@ -53,6 +55,36 @@ export function updateManagedUserPassword(
   const next = existing.map((item) =>
     item.id === userId ? { ...item, updatedAt: now } : item,
   );
+  saveManagedUsers(next);
+  return next;
+}
+
+export function toggleManagedUserStockAssignment(
+  existing: ManagedUser[],
+  userId: string,
+): ManagedUser[] {
+  const now = new Date().toISOString();
+  const next = existing.map((item) => {
+    if (item.id !== userId) return item;
+    if (item.role === 'staff') {
+      const restoredRole: UserRole =
+        item.previousRole && item.previousRole !== 'staff'
+          ? item.previousRole
+          : 'user';
+      return {
+        ...item,
+        role: restoredRole,
+        previousRole: undefined,
+        updatedAt: now,
+      };
+    }
+    return {
+      ...item,
+      role: 'staff' as const,
+      previousRole: item.role,
+      updatedAt: now,
+    };
+  });
   saveManagedUsers(next);
   return next;
 }

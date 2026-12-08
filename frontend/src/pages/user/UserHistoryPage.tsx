@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
 import UserHeader from '../../components/UserHeader';
+import { useAuth } from '../../context/AuthContext';
 import {
   formatShortThaiDate,
   formatThaiDateHeader,
@@ -72,6 +73,7 @@ function daysAgoKey(daysAgo: number): string {
 }
 
 export default function UserHistoryPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [entries] = useState<StockHistoryEntry[]>(() => loadStockHistory());
   const [searchQuery, setSearchQuery] = useState('');
@@ -200,7 +202,13 @@ export default function UserHistoryPage() {
       <UserHeader
         urgentItems={headerNotif.urgentItems}
         badgeCount={headerNotif.outCount}
-        onSelectNotification={(item) => navigate(`/user/products/${item.id}/status`)}
+        onSelectNotification={(item) =>
+          navigate(
+            user?.role === 'user'
+              ? '/user/products'
+              : `/user/products/${item.id}/status`,
+          )
+        }
       />
 
       <div className="user-shell__container">

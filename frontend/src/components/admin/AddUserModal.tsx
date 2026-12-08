@@ -185,6 +185,19 @@ export default function AddUserModal({
 
           <div className="user-modal__field">
             <label htmlFor="new-user-role">สิทธิ์</label>
+            <div className="user-modal__select-wrap">
+              <select
+                id="new-user-role"
+                className="user-modal__select"
+                value={role}
+                onChange={(e) => setRole(e.target.value as UserRole)}
+              >
+                <option value="user">พนักงาน</option>
+                <option value="staff">พนักงานรับมอบหมาย</option>
+                <option value="admin">แอดมิน</option>
+              </select>
+              <SelectChevron />
+            </div>
             <CustomSelect
               id="new-user-role"
               value={role}
