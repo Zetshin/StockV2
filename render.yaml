@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: stocksiamit
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --include=dev && npm --prefix backend run build
+    startCommand: npm --prefix backend run start:prod
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: '1'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: DATABASE_URL
+        sync: false
+      - key: SEED_ADMIN_USERNAME
+        value: admin
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_ADMIN_NAME
+        value: แอดมิน
+      - key: SEED_STAFF_USERNAME
+        value: staff
+      - key: SEED_STAFF_PASSWORD
+        sync: false
+      - key: SEED_STAFF_NAME
+        value: พนักงาน

@@ -22,6 +22,14 @@ const envSchema = z
       .min(1000)
       .max(3_600_000)
       .default(60_000),
+    TRUST_PROXY: z
+      .preprocess((val) => {
+        if (val === undefined || val === null || val === '') return 0;
+        if (val === true || val === 'true') return 1;
+        if (val === false || val === 'false') return 0;
+        return val;
+      }, z.coerce.number().int().min(0).max(10))
+      .default(0),
     CORS_ORIGIN: z.string().trim().optional(),
     SEED_ADMIN_USERNAME: z.string().trim().min(1).default('admin'),
     SEED_ADMIN_PASSWORD: z.string().min(6).default('admin1234'),

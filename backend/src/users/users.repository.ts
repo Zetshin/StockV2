@@ -56,9 +56,7 @@ export class UsersRepository {
     return rows.map((r) => r.id);
   }
 
-  async findCredentials(
-    username: string,
-  ): Promise<{
+  async findCredentials(username: string): Promise<{
     user: PublicUser;
     passwordHash: string;
     tokenVersion: number;

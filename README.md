@@ -93,3 +93,14 @@ npm run build      # NestJS production build
 cd frontend
 npm run build      # TypeScript check + Vite production build
 ```
+
+## การ Deploy ฟรี 24 ชม. (Neon PostgreSQL + Render Node — ไม่ใช้ Docker)
+
+1. สร้างฐานข้อมูลฟรีที่ **Neon** (https://neon.tech) แล้วคัดลอก Connection String (`DATABASE_URL`)
+2. ที่ **Render** (https://render.com) สร้าง **Web Service** (หรือ Blueprint จาก `render.yaml`) เชื่อม GitHub repo นี้
+3. ใช้คำสั่ง:
+   * **Build Command:** `npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --include=dev && npm --prefix backend run build`
+   * **Start Command:** `npm --prefix backend run start:prod`
+   * **Health Check Path:** `/health`
+4. ตั้ง Environment Variables: `NODE_ENV=production`, `TRUST_PROXY=1`, `DATABASE_URL`, `JWT_SECRET` (≥ 32 ตัวอักษร), `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`
+

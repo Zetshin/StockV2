@@ -12,6 +12,7 @@ export interface LiveChangeEvent {
 @Injectable()
 export class EventsService implements BeforeApplicationShutdown {
   private readonly changes$ = new Subject<LiveChangeEvent>();
+  private readonly shutdown$ = new Subject<void>();
 
   emit(topic: LiveTopic) {
     if (!this.changes$.closed) {
@@ -23,7 +24,15 @@ export class EventsService implements BeforeApplicationShutdown {
     return this.changes$.asObservable();
   }
 
+  closing() {
+    return this.shutdown$.asObservable();
+  }
+
   beforeApplicationShutdown() {
+    if (!this.shutdown$.closed) {
+      this.shutdown$.next();
+      this.shutdown$.complete();
+    }
     this.changes$.complete();
   }
 }

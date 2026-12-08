@@ -69,6 +69,20 @@ describe('validateEnv (PostgreSQL)', () => {
     expect(custom.LOGIN_RATE_LIMIT_MAX).toBe(5);
     expect(custom.LOGIN_RATE_LIMIT_WINDOW_MS).toBe(30_000);
   });
+
+  it('parses TRUST_PROXY booleans and hop counts safely', () => {
+    expect(validateEnv({ NODE_ENV: 'development' }).TRUST_PROXY).toBe(0);
+    expect(
+      validateEnv({ NODE_ENV: 'development', TRUST_PROXY: 'true' }).TRUST_PROXY,
+    ).toBe(1);
+    expect(
+      validateEnv({ NODE_ENV: 'development', TRUST_PROXY: 'false' })
+        .TRUST_PROXY,
+    ).toBe(0);
+    expect(
+      validateEnv({ NODE_ENV: 'development', TRUST_PROXY: '2' }).TRUST_PROXY,
+    ).toBe(2);
+  });
 });
 
 describe('isUniqueViolation', () => {

@@ -28,6 +28,14 @@ async function bootstrap() {
   const host = process.env.HOST ?? '0.0.0.0';
   await app.listen(port, host);
 
+  // Keep HTTP keep-alive timeouts above cloud load balancer idle limits (60s)
+  const server = app.getHttpServer() as {
+    keepAliveTimeout?: number;
+    headersTimeout?: number;
+  };
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+
   const logger = new Logger('Bootstrap');
   logger.log(`Local:  http://localhost:${port}`);
   for (const url of getLanUrls(port)) {
