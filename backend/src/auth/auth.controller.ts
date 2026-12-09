@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Patch,
   Post,
@@ -47,6 +48,8 @@ export class AuthController {
 
   @Get('me')
   @Can.Anyone()
+  @Header('Cache-Control', 'no-store')
+  @Header('Vary', 'Authorization')
   me(@CurrentUser() user: PublicUser) {
     return user;
   }
