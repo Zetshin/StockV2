@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import BottomNav from '../../components/BottomNav';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
 import StatusFilterDropdown, {
   type ProductStatusFilter,
 } from '../../components/StatusFilterDropdown';
-import UserHeader from '../../components/UserHeader';
+import UserLayout from '../../components/UserLayout';
 import { useAuth } from '../../context/AuthContext';
 import {
   createProductApi,
@@ -293,13 +292,11 @@ export default function UserProductsPage() {
     selectedCategory === 'all' ? 'uncategorized' : selectedCategory;
 
   return (
-    <div className="user-shell">
-      <UserHeader
-        urgentItems={stats.urgentItems}
-        badgeCount={stats.outCount}
-        onSelectNotification={handleSelectNotification}
-      />
-
+    <UserLayout
+      urgentItems={stats.urgentItems}
+      badgeCount={stats.outCount}
+      onSelectNotification={handleSelectNotification}
+    >
       <div className="user-shell__container">
         <main className="products-content">
           {/* Top Overview + Primary Action */}
@@ -468,8 +465,6 @@ export default function UserProductsPage() {
         </div>
       )}
 
-      <BottomNav />
-
       {!isReadOnly && (
         <ProductFormModal
           isOpen={modalOpen}
@@ -484,6 +479,6 @@ export default function UserProductsPage() {
           onDelete={isAdmin ? handleDeleteProduct : undefined}
         />
       )}
-    </div>
+    </UserLayout>
   );
 }

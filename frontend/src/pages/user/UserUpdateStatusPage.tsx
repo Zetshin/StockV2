@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
-import UserHeader from '../../components/UserHeader';
+import UserLayout from '../../components/UserLayout';
 import {
   fetchProducts,
   filterVisibleProducts,
@@ -339,13 +339,14 @@ export default function UserUpdateStatusPage({
   }
 
   return (
-    <div className="status-page">
-      <UserHeader
-        urgentItems={urgentStats.urgentItems}
-        badgeCount={urgentStats.outCount}
-        onSelectNotification={(item) => navigate(`/user/products/${item.id}/status`)}
-      />
+    <UserLayout
+      shellClassName="status-page"
+      hideMobileBottomNav
+      urgentItems={urgentStats.urgentItems}
+      badgeCount={urgentStats.outCount}
+      onSelectNotification={(item) => navigate(`/user/products/${item.id}/status`)}
+    >
       {innerContent}
-    </div>
+    </UserLayout>
   );
 }

@@ -195,6 +195,11 @@
   box-shadow: 0 0 40px -12px rgba(0, 0, 0, 0.65);
 }
 
+:root[data-theme='dark'] .user-shell--sidebar-collapsed .pc-sidebar,
+:root[data-theme='dark'] .admin-layout--sidebar-collapsed .admin-sidebar {
+  border-right-color: transparent;
+}
+
 :root[data-theme='dark'] .pc-sidebar__header,
 :root[data-theme='dark'] .pc-sidebar__footer,
 :root[data-theme='dark'] .admin-sidebar__brand,

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BottomNav from '../../components/BottomNav';
 import ReceivePurchaseModal, {
   type PurchaseListItem,
   type ReceivePurchasePayload,
 } from '../../components/admin/ReceivePurchaseModal';
-import UserHeader from '../../components/UserHeader';
+import UserLayout from '../../components/UserLayout';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import {
   buildPurchaseList,
@@ -208,15 +207,13 @@ export default function StaffReceivePage() {
   };
 
   return (
-    <div className="user-shell">
-      <UserHeader
-        urgentItems={headerNotif.urgentItems}
-        badgeCount={headerNotif.outCount}
-        onSelectNotification={(item) =>
-          navigate(`/user/products/${item.id}/status`)
-        }
-      />
-
+    <UserLayout
+      urgentItems={headerNotif.urgentItems}
+      badgeCount={headerNotif.outCount}
+      onSelectNotification={(item) =>
+        navigate(`/user/products/${item.id}/status`)
+      }
+    >
       <div className="user-shell__container">
         <main className="staff-receive-page">
           <header className="staff-receive-page__heading">
@@ -384,8 +381,6 @@ export default function StaffReceivePage() {
           {toastMessage}
         </div>
       )}
-
-      <BottomNav />
-    </div>
+    </UserLayout>
   );
 }
