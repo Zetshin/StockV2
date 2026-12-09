@@ -459,11 +459,13 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
       .expect(200);
     expect(saved.body.avatar_url).toBe(sampleAvatar);
 
-    // Persisted in GET /api/auth/me
+    // Persisted in GET /api/auth/me with no-store cache headers
     const meAfterSave = await request(app.getHttpServer())
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${staffToken}`)
       .expect(200);
+    expect(meAfterSave.headers['cache-control']).toBe('no-store');
+    expect(meAfterSave.headers.vary).toMatch(/authorization/i);
     expect(meAfterSave.body.avatar_url).toBe(sampleAvatar);
 
     // Clear back to null
