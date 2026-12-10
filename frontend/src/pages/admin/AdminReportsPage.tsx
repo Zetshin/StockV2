@@ -17,6 +17,8 @@ import {
 import TextReportModal, {
   type TextReportPayload,
 } from '../../components/admin/TextReportModal';
+import BulkReceiveModal from '../../components/admin/BulkReceiveModal';
+import CancelPurchaseModal from '../../components/admin/CancelPurchaseModal';
 import ReceivePurchaseModal, {
   type PurchaseListItem,
   type ReceivePurchasePayload,
@@ -29,7 +31,13 @@ import {
 import { fetchProducts } from '../../services/productService';
 import {
   buildPurchaseList,
+  cancelPurchaseItemAndSync,
+  getSkippedRestockProducts,
   receivePurchaseItemAndSync,
+  receivePurchaseItemsBulk,
+  restoreAllSkippedRestockProducts,
+  restoreSkippedRestockProduct,
+  SKIPPED_RESTOCK_CHANGE_EVENT,
 } from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
@@ -92,6 +100,21 @@ export default function AdminReportsPage() {
   const [receivingItem, setReceivingItem] = useState<PurchaseListItem | null>(null);
   const [isReceiving, setIsReceiving] = useState(false);
   const [receiveError, setReceiveError] = useState<string | null>(null);
+
+  // Cancel unpurchased item modal state
+  const [cancellingItem, setCancellingItem] = useState<PurchaseListItem | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  // Bulk receive all modal state
+  const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
+  const [isBulkReceiving, setIsBulkReceiving] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(
+    null,
+  );
+  const [bulkError, setBulkError] = useState<string | null>(null);
+
+  const [skippedRev, setSkippedRev] = useState(0);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -161,6 +184,13 @@ export default function AdminReportsPage() {
   });
 
   useEffect(() => {
+    const onSkippedChange = () => setSkippedRev((rev) => rev + 1);
+    window.addEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, onSkippedChange);
+    return () =>
+      window.removeEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, onSkippedChange);
+  }, []);
+
+  useEffect(() => {
     const state = location.state as { highlightQuery?: string } | null;
     if (state?.highlightQuery) {
       setActiveTab('purchase');
@@ -205,12 +235,22 @@ export default function AdminReportsPage() {
   // Tab 1: Purchase list items (Restock products merged with Approved employee requests — zero duplicates)
   const purchaseItems = useMemo<PurchaseListItem[]>(
     () => buildPurchaseList(products, requests),
-    [products, requests],
+    [products, requests, skippedRev],
+  );
+
+  const skippedRestockProducts = useMemo(
+    () => getSkippedRestockProducts(products, requests),
+    [products, requests, skippedRev],
   );
 
   const handleOpenReceiveModal = (item: PurchaseListItem) => {
     setReceiveError(null);
     setReceivingItem(item);
+  };
+
+  const handleOpenCancelModal = (item: PurchaseListItem) => {
+    setCancelError(null);
+    setCancellingItem(item);
   };
 
   const handleConfirmReceive = async (payload: ReceivePurchasePayload) => {
@@ -235,6 +275,68 @@ export default function AdminReportsPage() {
       );
     } finally {
       setIsReceiving(false);
+    }
+  };
+
+  const handleConfirmCancelPurchase = async (options: {
+    removeProductFromStock: boolean;
+  }) => {
+    if (!cancellingItem || isCancelling) return;
+    setIsCancelling(true);
+    setCancelError(null);
+
+    try {
+      const { toastMessage: summaryToast } = await cancelPurchaseItemAndSync(
+        cancellingItem,
+        options,
+      );
+      showToast(summaryToast);
+      setCancellingItem(null);
+      setSkippedRev((rev) => rev + 1);
+      await Promise.all([refreshBaseData(), refreshHistoryData()]);
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : 'ไม่สามารถยกเลิกรายการได้',
+      );
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  const handleConfirmBulkReceive = async (sharedNote: string) => {
+    if (isBulkReceiving || filteredPurchaseItems.length === 0) return;
+    setIsBulkReceiving(true);
+    setBulkError(null);
+    setBulkProgress({ done: 0, total: filteredPurchaseItems.length });
+
+    try {
+      const result = await receivePurchaseItemsBulk(
+        filteredPurchaseItems,
+        sharedNote,
+        products,
+        (done, total) => setBulkProgress({ done, total }),
+      );
+      await Promise.all([refreshBaseData(), refreshHistoryData()]);
+
+      if (result.failed.length === 0) {
+        showToast(
+          `รับสินค้าเข้าคลังทั้งหมด ${result.succeeded} รายการเรียบร้อยแล้ว`,
+        );
+        setBulkReceiveOpen(false);
+      } else {
+        setBulkError(
+          `รับเข้าคลังสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
+        );
+      }
+    } catch (err) {
+      setBulkError(
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถรับสินค้าเข้าคลังทั้งหมดได้',
+      );
+    } finally {
+      setIsBulkReceiving(false);
+      setBulkProgress(null);
     }
   };
 
@@ -691,52 +793,117 @@ export default function AdminReportsPage() {
 
         {activeTab === 'purchase' ? (
           /* Tab 1: รายการซื้อ */
-          <section className="purchase-table-card" aria-label="ตารางรายการซื้อ">
-            <div className="purchase-table-head">
-              <span>สินค้า</span>
-              <span>จำนวน / รับเข้าคลัง</span>
-            </div>
-
-            {filteredPurchaseItems.length === 0 ? (
-              <div className="reports-empty-inline">
-                ไม่พบรายการที่ต้องจัดซื้อในขณะนี้
+          <>
+            <section className="purchase-table-card" aria-label="ตารางรายการซื้อ">
+              <div className="purchase-table-head">
+                <span>สินค้า</span>
+                {filteredPurchaseItems.length > 0 ? (
+                  <button
+                    type="button"
+                    className="purchase-receive-all-btn"
+                    onClick={() => {
+                      setBulkError(null);
+                      setBulkReceiveOpen(true);
+                    }}
+                  >
+                    ✓ รับเข้าคลังทั้งหมด ({filteredPurchaseItems.length})
+                  </button>
+                ) : (
+                  <span>จำนวน / รับเข้าคลัง</span>
+                )}
               </div>
-            ) : (
-              <ul className="purchase-table-list">
-                {filteredPurchaseItems.map((item) => (
-                  <li key={item.id} className="purchase-table-row">
-                    <div className="purchase-table-row__info">
-                      <div className="purchase-table-row__title">
-                        <strong>{item.productName}</strong>
-                        <span
-                          className={`purchase-source-pill purchase-source-pill--${item.sourceType}`}
-                        >
-                          {item.sourceLabel}
-                        </span>
-                        {item.linkedRequests && item.linkedRequests.length > 0 && (
-                          <span className="purchase-source-pill purchase-source-pill--request">
-                            คำขอพนักงาน
-                          </span>
-                        )}
-                      </div>
-                      <span className="purchase-table-row__sub">{item.subDetail}</span>
-                    </div>
 
-                    <div className="purchase-table-row__actions">
-                      <span className="purchase-table-row__qty">{item.quantityText}</span>
-                      <button
-                        type="button"
-                        className="purchase-receive-btn"
-                        onClick={() => handleOpenReceiveModal(item)}
-                      >
-                        รับเข้าคลัง
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              {filteredPurchaseItems.length === 0 ? (
+                <div className="reports-empty-inline">
+                  ไม่พบรายการที่ต้องจัดซื้อในขณะนี้
+                </div>
+              ) : (
+                <ul className="purchase-table-list">
+                  {filteredPurchaseItems.map((item) => (
+                    <li key={item.id} className="purchase-table-row">
+                      <div className="purchase-table-row__info">
+                        <div className="purchase-table-row__title">
+                          <strong>{item.productName}</strong>
+                          <span
+                            className={`purchase-source-pill purchase-source-pill--${item.sourceType}`}
+                          >
+                            {item.sourceLabel}
+                          </span>
+                          {item.linkedRequests && item.linkedRequests.length > 0 && (
+                            <span className="purchase-source-pill purchase-source-pill--request">
+                              คำขอพนักงาน
+                            </span>
+                          )}
+                        </div>
+                        <span className="purchase-table-row__sub">{item.subDetail}</span>
+                      </div>
+
+                      <div className="purchase-table-row__actions">
+                        <span className="purchase-table-row__qty">{item.quantityText}</span>
+                        <div className="purchase-table-row__btns">
+                          <button
+                            type="button"
+                            className="purchase-cancel-btn"
+                            onClick={() => handleOpenCancelModal(item)}
+                          >
+                            ยกเลิก
+                          </button>
+                          <button
+                            type="button"
+                            className="purchase-receive-btn"
+                            onClick={() => handleOpenReceiveModal(item)}
+                          >
+                            รับเข้าคลัง
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {skippedRestockProducts.length > 0 && (
+              <section
+                className="skipped-restock-bar"
+                aria-label="รายการที่ยกเลิกรอบนี้"
+              >
+                <div className="skipped-restock-bar__head">
+                  <span>
+                    ยกเลิก/ข้ามรอบนี้ไว้ ({skippedRestockProducts.length} รายการ)
+                  </span>
+                  <button
+                    type="button"
+                    className="skipped-restock-bar__restore-all"
+                    onClick={() => {
+                      restoreAllSkippedRestockProducts();
+                      setSkippedRev((rev) => rev + 1);
+                      showToast('นำรายการที่ข้ามไว้กลับมาแสดงทั้งหมดแล้ว');
+                    }}
+                  >
+                    คืนกลับทั้งหมด
+                  </button>
+                </div>
+                <div className="skipped-restock-bar__chips">
+                  {skippedRestockProducts.map((prod) => (
+                    <button
+                      key={prod.id}
+                      type="button"
+                      className="skipped-restock-chip"
+                      onClick={() => {
+                        restoreSkippedRestockProduct(prod.id);
+                        setSkippedRev((rev) => rev + 1);
+                        showToast(`คืน "${prod.name}" กลับสู่รายการซื้อแล้ว`);
+                      }}
+                    >
+                      <span>{prod.name}</span>
+                      <span className="skipped-restock-chip__action">คืนกลับ</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
-          </section>
+          </>
         ) : (
           /* Tab 2: ประวัติการเปลี่ยนแปลง */
           <section className="changes-section" aria-label="ประวัติการเปลี่ยนแปลงสต๊อก">
@@ -968,6 +1135,34 @@ export default function AdminReportsPage() {
           }
         }}
         onConfirm={handleConfirmReceive}
+      />
+
+      <CancelPurchaseModal
+        item={cancellingItem}
+        isSubmitting={isCancelling}
+        errorMessage={cancelError}
+        onClose={() => {
+          if (!isCancelling) {
+            setCancellingItem(null);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={handleConfirmCancelPurchase}
+      />
+
+      <BulkReceiveModal
+        isOpen={bulkReceiveOpen}
+        items={filteredPurchaseItems}
+        isSubmitting={isBulkReceiving}
+        progress={bulkProgress}
+        errorMessage={bulkError}
+        onClose={() => {
+          if (!isBulkReceiving) {
+            setBulkReceiveOpen(false);
+            setBulkError(null);
+          }
+        }}
+        onConfirm={handleConfirmBulkReceive}
       />
 
       {toastMessage && (

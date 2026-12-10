@@ -29,6 +29,7 @@ import {
   type ProductFormValues,
   type StockStatus,
 } from '../../types/product';
+import '../../components/admin/ReceivePurchaseModal.css';
 import './UserProductsPage.css';
 
 function ChevronDownIcon({ rotated }: { rotated: boolean }) {
@@ -60,8 +61,8 @@ export default function UserProductsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const isAdmin = user?.role === 'admin';
   const isReadOnly = user?.role === 'user';
+  const canManageStock = !isReadOnly;
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -71,6 +72,8 @@ export default function UserProductsPage() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -256,7 +259,9 @@ export default function UserProductsPage() {
 
   const handleSubmitModal = async (values: ProductFormValues) => {
     if (editingProduct) {
-      const updated = await updateProductApi(editingProduct.id, values, { isAdmin });
+      const updated = await updateProductApi(editingProduct.id, values, {
+        isAdmin: canManageStock,
+      });
       setProducts((prev) =>
         prev.map((item) => (item.id === editingProduct.id ? updated : item)),
       );
@@ -270,14 +275,27 @@ export default function UserProductsPage() {
     setEditingProduct(null);
   };
 
-  const handleDeleteProduct = async (productId: string) => {
-    const target = products.find((p) => p.id === productId);
-    await deleteProductApi(productId);
-    setProducts((prev) => prev.filter((item) => item.id !== productId));
+  const handleRequestDeleteProduct = (productId: string) => {
+    const target = products.find((p) => p.id === productId) ?? null;
     setModalOpen(false);
     setEditingProduct(null);
-    if (target) {
-      showToast(`ลบสินค้า "${target.name}" แล้ว`);
+    setDeleteTarget(target);
+  };
+
+  const handleConfirmDeleteProduct = async () => {
+    if (!deleteTarget || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await deleteProductApi(deleteTarget.id);
+      setProducts((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      showToast(`ยกเลิกสินค้า "${deleteTarget.name}" ออกจากคลังแล้ว`);
+      setDeleteTarget(null);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'ไม่สามารถยกเลิกสินค้าได้',
+      );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -475,14 +493,77 @@ export default function UserProductsPage() {
           isOpen={modalOpen}
           editingProduct={editingProduct}
           defaultCategory={defaultModalCategory}
-          canEditAdminFields={isAdmin}
+          canEditAdminFields={canManageStock}
           onClose={() => {
             setModalOpen(false);
             setEditingProduct(null);
           }}
           onSubmit={handleSubmitModal}
-          onDelete={isAdmin ? handleDeleteProduct : undefined}
+          onDelete={canManageStock ? handleRequestDeleteProduct : undefined}
+          deleteLabel="ยกเลิกสินค้า"
         />
+      )}
+
+      {deleteTarget && (
+        <div
+          className="receive-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-stock-product-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isDeleting) {
+              setDeleteTarget(null);
+            }
+          }}
+        >
+          <div className="receive-modal">
+            <header className="receive-modal__header">
+              <h2 id="cancel-stock-product-title">ยืนยันยกเลิกสินค้า</h2>
+              <button
+                type="button"
+                className="receive-modal__close"
+                onClick={() => setDeleteTarget(null)}
+                disabled={isDeleting}
+                aria-label="ปิดหน้าต่าง"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="receive-modal__summary">
+              <div className="receive-modal__summary-top">
+                <strong>{deleteTarget.name}</strong>
+                <span className="receive-modal__summary-qty">
+                  {deleteTarget.trackingType === 'quantity'
+                    ? `คงเหลือ ${deleteTarget.quantity} ${deleteTarget.unit}`
+                    : STATUS_LABELS[getProductStatus(deleteTarget)]}
+                </span>
+              </div>
+              <p className="receive-modal__summary-sub">
+                ต้องการยกเลิกและนำรายการสินค้านี้ออกจากคลังใช่หรือไม่? ระบบจะบันทึกประวัติการยกเลิกไว้ในระบบ
+              </p>
+            </div>
+
+            <div className="receive-modal__actions">
+              <button
+                type="button"
+                className="receive-modal__btn receive-modal__btn--cancel"
+                onClick={() => setDeleteTarget(null)}
+                disabled={isDeleting}
+              >
+                ไม่ยกเลิก
+              </button>
+              <button
+                type="button"
+                className="receive-modal__btn receive-modal__btn--danger"
+                onClick={() => void handleConfirmDeleteProduct()}
+                disabled={isDeleting}
+              >
+                {isDeleting ? 'กำลังยกเลิก...' : 'ยืนยันยกเลิกสินค้า'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

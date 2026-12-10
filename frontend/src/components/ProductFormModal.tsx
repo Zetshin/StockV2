@@ -26,6 +26,7 @@ interface ProductFormModalProps {
   onClose: () => void;
   onSubmit: (values: ProductFormValues) => Promise<void> | void;
   onDelete?: (productId: string) => Promise<void> | void;
+  deleteLabel?: string;
   onToggleHide?: (productId: string, nextHidden: boolean) => void;
 }
 
@@ -48,6 +49,7 @@ export default function ProductFormModal({
   onClose,
   onSubmit,
   onDelete,
+  deleteLabel = 'ลบสินค้า',
   onToggleHide,
 }: ProductFormModalProps) {
   const [name, setName] = useState('');
@@ -205,7 +207,7 @@ export default function ProductFormModal({
                 onClick={() => void handleDeleteClick()}
                 disabled={isSubmitting}
               >
-                ลบสินค้า
+                {deleteLabel}
               </button>
             )
           )}

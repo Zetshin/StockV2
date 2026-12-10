@@ -154,7 +154,7 @@ export class ProductsService {
 
   async update(id: string, dto: UpdateProductDto, actor: PublicUser) {
     const now = new Date();
-    const isAdmin = actor.role === 'ADMIN';
+    const canEditConfig = actor.role === 'ADMIN' || actor.role === 'STAFF';
 
     const { before, after } = await this.db.transaction(async (tx) => {
       const [prev] = await tx
@@ -167,7 +167,7 @@ export class ProductsService {
       }
 
       const nextCountMethod: CountMethod =
-        isAdmin && dto.count_method !== undefined
+        canEditConfig && dto.count_method !== undefined
           ? dto.count_method
           : prev.countMethod;
 
@@ -190,7 +190,7 @@ export class ProductsService {
         } else if (prev.countMethod !== 'QUANTITY') {
           nextQty = 0;
         }
-        if (isAdmin && dto.min_qty !== undefined) {
+        if (canEditConfig && dto.min_qty !== undefined) {
           nextMinQty =
             dto.min_qty === null ? 0 : Number(dto.min_qty.toFixed(2));
         } else if (prev.countMethod !== 'QUANTITY') {

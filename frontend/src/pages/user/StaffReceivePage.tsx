@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomNav from '../../components/BottomNav';
+import BulkReceiveModal from '../../components/admin/BulkReceiveModal';
+import CancelPurchaseModal from '../../components/admin/CancelPurchaseModal';
 import ReceivePurchaseModal, {
   type PurchaseListItem,
   type ReceivePurchasePayload,
@@ -9,7 +11,13 @@ import UserHeader from '../../components/UserHeader';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import {
   buildPurchaseList,
+  cancelPurchaseItemAndSync,
+  getSkippedRestockProducts,
   receivePurchaseItemAndSync,
+  receivePurchaseItemsBulk,
+  restoreAllSkippedRestockProducts,
+  restoreSkippedRestockProduct,
+  SKIPPED_RESTOCK_CHANGE_EVENT,
 } from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import { fetchApprovedRequests } from '../../services/requestService';
@@ -73,6 +81,19 @@ export default function StaffReceivePage() {
   const [isReceiving, setIsReceiving] = useState(false);
   const [receiveError, setReceiveError] = useState<string | null>(null);
 
+  const [cancellingItem, setCancellingItem] = useState<PurchaseListItem | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
+  const [isBulkReceiving, setIsBulkReceiving] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(
+    null,
+  );
+  const [bulkError, setBulkError] = useState<string | null>(null);
+
+  const [skippedRev, setSkippedRev] = useState(0);
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -116,6 +137,13 @@ export default function StaffReceivePage() {
   });
 
   useEffect(() => {
+    const onSkippedChange = () => setSkippedRev((rev) => rev + 1);
+    window.addEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, onSkippedChange);
+    return () =>
+      window.removeEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, onSkippedChange);
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
@@ -137,7 +165,12 @@ export default function StaffReceivePage() {
 
   const purchaseItems = useMemo<PurchaseListItem[]>(
     () => buildPurchaseList(products, approvedRequests),
-    [products, approvedRequests],
+    [products, approvedRequests, skippedRev],
+  );
+
+  const skippedRestockProducts = useMemo(
+    () => getSkippedRestockProducts(products, approvedRequests),
+    [products, approvedRequests, skippedRev],
   );
 
   const counts = useMemo(() => {
@@ -182,6 +215,11 @@ export default function StaffReceivePage() {
     setReceivingItem(item);
   };
 
+  const handleOpenCancel = (item: PurchaseListItem) => {
+    setCancelError(null);
+    setCancellingItem(item);
+  };
+
   const handleConfirmReceive = async (payload: ReceivePurchasePayload) => {
     if (!receivingItem || isReceiving) return;
     setIsReceiving(true);
@@ -204,6 +242,66 @@ export default function StaffReceivePage() {
       );
     } finally {
       setIsReceiving(false);
+    }
+  };
+
+  const handleConfirmCancel = async (options: {
+    removeProductFromStock: boolean;
+  }) => {
+    if (!cancellingItem || isCancelling) return;
+    setIsCancelling(true);
+    setCancelError(null);
+
+    try {
+      const { toastMessage: summaryToast } = await cancelPurchaseItemAndSync(
+        cancellingItem,
+        options,
+      );
+      showToast(summaryToast);
+      setCancellingItem(null);
+      setSkippedRev((rev) => rev + 1);
+      await refreshData(false);
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : 'ไม่สามารถยกเลิกรายการได้',
+      );
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  const handleConfirmBulkReceive = async (sharedNote: string) => {
+    if (isBulkReceiving || filteredItems.length === 0) return;
+    setIsBulkReceiving(true);
+    setBulkError(null);
+    setBulkProgress({ done: 0, total: filteredItems.length });
+
+    try {
+      const result = await receivePurchaseItemsBulk(
+        filteredItems,
+        sharedNote,
+        products,
+        (done, total) => setBulkProgress({ done, total }),
+      );
+      await refreshData(false);
+
+      if (result.failed.length === 0) {
+        showToast(`รับสินค้าเข้าคลังทั้งหมด ${result.succeeded} รายการเรียบร้อยแล้ว`);
+        setBulkReceiveOpen(false);
+      } else {
+        setBulkError(
+          `รับเข้าคลังสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
+        );
+      }
+    } catch (err) {
+      setBulkError(
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถรับสินค้าเข้าคลังทั้งหมดได้',
+      );
+    } finally {
+      setIsBulkReceiving(false);
+      setBulkProgress(null);
     }
   };
 
@@ -243,10 +341,23 @@ export default function StaffReceivePage() {
                   </span>
                 </div>
                 <span className="staff-receive-summary__sub">
-                  กด “รับเข้าคลัง” เมื่อของมาส่งเพื่ออัปเดตสต๊อกและปิดคำขอจัดซื้อ
+                  กด “รับเข้าคลัง” เมื่อของมาส่ง หรือ “ยกเลิก” หากไม่ได้ซื้อสินค้ามา
                 </span>
               </div>
             </div>
+
+            {filteredItems.length > 0 && (
+              <button
+                type="button"
+                className="staff-receive-all-btn"
+                onClick={() => {
+                  setBulkError(null);
+                  setBulkReceiveOpen(true);
+                }}
+              >
+                ✓ รับเข้าคลังทั้งหมด ({filteredItems.length})
+              </button>
+            )}
           </section>
 
           {/* Search & Source Filter */}
@@ -350,19 +461,69 @@ export default function StaffReceivePage() {
                       <span className="staff-receive-row__qty">
                         {item.quantityText}
                       </span>
-                      <button
-                        type="button"
-                        className="staff-receive-btn"
-                        onClick={() => handleOpenReceive(item)}
-                      >
-                        รับเข้าคลัง
-                      </button>
+                      <div className="staff-receive-row__btns">
+                        <button
+                          type="button"
+                          className="staff-cancel-btn"
+                          onClick={() => handleOpenCancel(item)}
+                        >
+                          ยกเลิก
+                        </button>
+                        <button
+                          type="button"
+                          className="staff-receive-btn"
+                          onClick={() => handleOpenReceive(item)}
+                        >
+                          รับเข้าคลัง
+                        </button>
+                      </div>
                     </div>
                   </li>
                 ))}
               </ul>
             )}
           </section>
+
+          {skippedRestockProducts.length > 0 && (
+            <section
+              className="skipped-restock-bar"
+              aria-label="รายการที่ยกเลิกรอบนี้"
+            >
+              <div className="skipped-restock-bar__head">
+                <span>
+                  ยกเลิก/ข้ามรอบนี้ไว้ ({skippedRestockProducts.length} รายการ)
+                </span>
+                <button
+                  type="button"
+                  className="skipped-restock-bar__restore-all"
+                  onClick={() => {
+                    restoreAllSkippedRestockProducts();
+                    setSkippedRev((rev) => rev + 1);
+                    showToast('นำรายการที่ข้ามไว้กลับมาแสดงทั้งหมดแล้ว');
+                  }}
+                >
+                  คืนกลับทั้งหมด
+                </button>
+              </div>
+              <div className="skipped-restock-bar__chips">
+                {skippedRestockProducts.map((prod) => (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    className="skipped-restock-chip"
+                    onClick={() => {
+                      restoreSkippedRestockProduct(prod.id);
+                      setSkippedRev((rev) => rev + 1);
+                      showToast(`คืน "${prod.name}" กลับสู่รายการรับเข้าคลังแล้ว`);
+                    }}
+                  >
+                    <span>{prod.name}</span>
+                    <span className="skipped-restock-chip__action">คืนกลับ</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </main>
       </div>
 
@@ -377,6 +538,34 @@ export default function StaffReceivePage() {
           }
         }}
         onConfirm={handleConfirmReceive}
+      />
+
+      <CancelPurchaseModal
+        item={cancellingItem}
+        isSubmitting={isCancelling}
+        errorMessage={cancelError}
+        onClose={() => {
+          if (!isCancelling) {
+            setCancellingItem(null);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={handleConfirmCancel}
+      />
+
+      <BulkReceiveModal
+        isOpen={bulkReceiveOpen}
+        items={filteredItems}
+        isSubmitting={isBulkReceiving}
+        progress={bulkProgress}
+        errorMessage={bulkError}
+        onClose={() => {
+          if (!isBulkReceiving) {
+            setBulkReceiveOpen(false);
+            setBulkError(null);
+          }
+        }}
+        onConfirm={handleConfirmBulkReceive}
       />
 
       {toastMessage && (

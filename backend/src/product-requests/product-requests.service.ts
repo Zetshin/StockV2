@@ -269,10 +269,13 @@ export class ProductRequestsService {
     }
 
     const isAdmin = actor.role === 'ADMIN';
-    if (!isAdmin && existing.requesterId !== actor.id) {
+    const isStaffCancellingApproved =
+      actor.role === 'STAFF' && existing.status === 'APPROVED';
+
+    if (!isAdmin && !isStaffCancellingApproved && existing.requesterId !== actor.id) {
       throw new ForbiddenException('ไม่มีสิทธิ์ยกเลิกคำขอนี้');
     }
-    if (!isAdmin && existing.status !== 'PENDING') {
+    if (!isAdmin && !isStaffCancellingApproved && existing.status !== 'PENDING') {
       throw new BadRequestException('สามารถยกเลิกได้เฉพาะคำขอที่รอตรวจสอบเท่านั้น');
     }
     if (existing.status === 'CANCELLED' || existing.status === 'PURCHASED') {
@@ -280,10 +283,14 @@ export class ProductRequestsService {
     }
 
     const now = new Date();
+    const wasApproved = existing.status === 'APPROVED';
     const [updated] = await this.db
       .update(productRequests)
       .set({
         status: 'CANCELLED',
+        adminNote: wasApproved
+          ? `ยกเลิกการสั่งซื้อโดย ${actor.full_name} (ไม่ได้จัดซื้อในรอบนี้)`
+          : existing.adminNote,
         updatedAt: now,
       })
       .where(eq(productRequests.id, id))
@@ -293,6 +300,18 @@ export class ProductRequestsService {
       .select()
       .from(productRequestItems)
       .where(eq(productRequestItems.requestId, id));
+
+    if (wasApproved && updated.requesterId && updated.requesterId !== actor.id) {
+      const summary = items
+        .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
+        .join(', ');
+      await this.notifications.notifyUser(updated.requesterId, {
+        type: 'REQUEST_REJECTED',
+        title: 'ยกเลิกรายการสั่งซื้อสินค้า',
+        message: `${summary} · ไม่ได้จัดซื้อในรอบนี้`,
+        referenceId: updated.id,
+      });
+    }
 
     this.events.emit('requests');
     return toProductRequestDto(updated, items);

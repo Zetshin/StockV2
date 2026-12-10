@@ -2356,6 +2356,74 @@
   color: #ef4444;
 }
 
+/* Cancel Purchase & Bulk Receive Dark Theme */
+:root[data-theme='dark'] .staff-cancel-btn,
+:root[data-theme='dark'] .purchase-cancel-btn {
+  background-color: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .staff-cancel-btn:hover,
+:root[data-theme='dark'] .purchase-cancel-btn:hover {
+  background-color: rgba(239, 68, 68, 0.24);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+:root[data-theme='dark'] .receive-modal__banner--danger {
+  background-color: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .receive-modal__count-badge {
+  background-color: rgba(34, 197, 94, 0.18);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .bulk-receive-item {
+  background-color: #10192b;
+  border-color: #223045;
+}
+
+:root[data-theme='dark'] .bulk-receive-item__top strong {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .bulk-receive-item__delta {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .bulk-receive-item__meta {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .skipped-restock-bar {
+  background-color: #111b2e;
+  border-color: #2b3b54;
+}
+
+:root[data-theme='dark'] .skipped-restock-bar__head {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .skipped-restock-bar__restore-all,
+:root[data-theme='dark'] .skipped-restock-chip__action {
+  color: #60a5fa;
+}
+
+:root[data-theme='dark'] .skipped-restock-chip {
+  background-color: #162033;
+  border-color: #2b3b54;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .skipped-restock-chip:hover {
+  background-color: #1e2d45;
+  border-color: #3b82f6;
+}
+
 /* Clear Stock Logs Modal & Reports Clear Button */
 :root[data-theme='dark'] .changes-clear-logs-btn {
   background-color: rgba(239, 68, 68, 0.14);

@@ -328,3 +328,158 @@
 .receive-modal__btn--confirm:hover:not(:disabled) {
   background-color: #15803d;
 }
+
+.receive-modal__btn--danger {
+  background-color: #dc2626;
+  border: none;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.45);
+}
+
+.receive-modal__btn--danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.receive-modal__banner--danger {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.receive-modal__toggle--danger input[type='checkbox'] {
+  accent-color: #dc2626;
+}
+
+/* Bulk Receive Modal List */
+.receive-modal--bulk {
+  max-width: 500px;
+}
+
+.receive-modal__count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.bulk-receive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 250px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bulk-receive-item {
+  background-color: #f8fafd;
+  border: 1px solid #e6edf7;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bulk-receive-item__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.bulk-receive-item__top strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.bulk-receive-item__delta {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #15803d;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk-receive-item__meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* Skipped / Cancelled Items Restore Bar */
+.skipped-restock-bar {
+  background-color: #f8fafd;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skipped-restock-bar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.skipped-restock-bar__restore-all {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.skipped-restock-bar__restore-all:hover {
+  text-decoration: underline;
+}
+
+.skipped-restock-bar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skipped-restock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #dbe4f0;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.skipped-restock-chip:hover {
+  border-color: #93c5fd;
+  background-color: #eff6ff;
+}
+
+.skipped-restock-chip__action {
+  color: #2563eb;
+  font-weight: 700;
+}

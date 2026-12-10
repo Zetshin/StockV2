@@ -309,12 +309,36 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 18px;
+  gap: 10px;
+  padding: 12px 18px;
   background-color: #f8fafd;
   border-bottom: 1px solid #edf2f7;
   font-size: 0.84rem;
   font-weight: 700;
   color: #475569;
+}
+
+.purchase-receive-all-btn {
+  height: 34px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 10px;
+  background-color: #15803d;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(21, 128, 61, 0.5);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.purchase-receive-all-btn:hover {
+  background-color: #166534;
+}
+
+.purchase-receive-all-btn:active {
+  transform: scale(0.98);
 }
 
 .purchase-table-list {
@@ -391,9 +415,16 @@
 .purchase-table-row__actions {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   flex-shrink: 0;
   margin-left: auto;
+}
+
+.purchase-table-row__btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .purchase-table-row__qty {
@@ -402,6 +433,25 @@
   color: #0f172a;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.purchase-cancel-btn {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background-color: #fff5f5;
+  color: #dc2626;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.purchase-cancel-btn:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
 }
 
 .purchase-receive-btn {
