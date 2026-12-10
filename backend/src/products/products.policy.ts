@@ -18,4 +18,8 @@ export class ProductsPolicy {
   remove(user: PublicUser | null): boolean {
     return user?.role === 'ADMIN' || user?.role === 'STAFF';
   }
+
+  bulkRemove(user: PublicUser | null): boolean {
+    return user?.role === 'ADMIN';
+  }
 }

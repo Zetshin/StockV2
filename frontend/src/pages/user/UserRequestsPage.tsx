@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BottomNav from '../../components/BottomNav';
 import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import RequestCard from '../../components/RequestCard';
 import UnitCombobox from '../../components/UnitCombobox';
-import UserHeader from '../../components/UserHeader';
+import UserLayout from '../../components/UserLayout';
 import { useAuth } from '../../context/AuthContext';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
@@ -364,19 +363,17 @@ export default function UserRequestsPage() {
   };
 
   return (
-    <div className="user-shell">
-      <UserHeader
-        urgentItems={headerNotif.urgentItems}
-        badgeCount={headerNotif.outCount}
-        onSelectNotification={(item) =>
-          navigate(
-            user?.role === 'user'
-              ? '/user/products'
-              : `/user/products/${item.id}/status`,
-          )
-        }
-      />
-
+    <UserLayout
+      urgentItems={headerNotif.urgentItems}
+      badgeCount={headerNotif.outCount}
+      onSelectNotification={(item) =>
+        navigate(
+          user?.role === 'user'
+            ? '/user/products'
+            : `/user/products/${item.id}/status`,
+        )
+      }
+    >
       <div className="user-shell__container">
         <main className="requests-content">
           {/* Segmented Tab Switcher */}
@@ -747,8 +744,6 @@ export default function UserRequestsPage() {
           {toastMessage}
         </div>
       )}
-
-      <BottomNav />
-    </div>
+    </UserLayout>
   );
 }

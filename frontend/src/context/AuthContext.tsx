@@ -49,10 +49,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 function saveStoredUser(user: AuthUser | null): void {
   try {
     if (user) {
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+      sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
     } else {
-      localStorage.removeItem(USER_STORAGE_KEY);
+      sessionStorage.removeItem(USER_STORAGE_KEY);
     }
+    // Remove any legacy shared user record so tabs stay isolated per account
+    localStorage.removeItem(USER_STORAGE_KEY);
   } catch {
     // Ignore storage errors
   }
@@ -79,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token) {
       setUser(null);
       saveStoredUser(null);
+      setAccessToken(null);
       setIsLoading(false);
       return;
     }

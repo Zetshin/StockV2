@@ -42,7 +42,7 @@ export class ProductsController {
   }
 
   @Post('bulk-delete')
-  @Can(ProductsPolicy, 'remove')
+  @Can(ProductsPolicy, 'bulkRemove')
   @HttpCode(200)
   bulkRemove(
     @Body({ schema: bulkDeleteProductsSchema }) body: BulkDeleteProductsDto,

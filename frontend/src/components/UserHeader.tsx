@@ -14,13 +14,14 @@ import LogoutConfirmModal from './LogoutConfirmModal';
 import NotificationPopover from './NotificationPopover';
 import ProfileMenu from './ProfileMenu';
 import ThemeToggleButton from './ThemeToggleButton';
-import UserSidebar from './UserSidebar';
 import './UserHeader.css';
 
 interface UserHeaderProps {
   urgentItems?: Product[];
   badgeCount?: number;
   onSelectNotification?: (product: Product) => void;
+  sidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
 }
 
 function HamburgerIcon() {
@@ -66,11 +67,12 @@ export default function UserHeader({
   urgentItems = [],
   badgeCount = 0,
   onSelectNotification,
+  sidebarOpen = true,
+  onToggleSidebar,
 }: UserHeaderProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -156,13 +158,13 @@ export default function UserHeader({
     <>
       <header className="webapp-header" ref={headerRef}>
         <div className="webapp-header__inner">
-          {/* Desktop Hamburger + Brand */}
+          {/* Desktop Hamburger + Brand (Brand hides while left sidebar is open) */}
           <div className="webapp-header__left">
             <button
               type="button"
               className="webapp-header__hamburger"
-              onClick={() => setSidebarOpen((prev) => !prev)}
-              aria-label="เปิดเมนูด้านข้าง"
+              onClick={() => onToggleSidebar?.()}
+              aria-label={sidebarOpen ? 'ซ่อนเมนูด้านข้าง' : 'แสดงเมนูด้านข้าง'}
               aria-expanded={sidebarOpen}
             >
               <HamburgerIcon />
@@ -220,12 +222,6 @@ export default function UserHeader({
           />
         </div>
       </header>
-
-      <UserSidebar
-        isOpen={sidebarOpen}
-        user={user}
-        onClose={() => setSidebarOpen(false)}
-      />
 
       <LogoutConfirmModal
         isOpen={logoutConfirmOpen}

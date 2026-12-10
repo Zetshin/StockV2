@@ -1,13 +1,10 @@
-import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import siamItLogo from '../assets/siamit-logo.png';
 import type { AuthUser } from '../types/auth';
 import './UserSidebar.css';
 
 interface UserSidebarProps {
-  isOpen: boolean;
   user: AuthUser | null;
-  onClose: () => void;
 }
 
 function BoxIcon() {
@@ -88,41 +85,7 @@ function ReceiveIcon() {
   );
 }
 
-function CloseIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
-}
-
-export default function UserSidebar({
-  isOpen,
-  user,
-  onClose,
-}: UserSidebarProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
+export default function UserSidebar({ user }: UserSidebarProps) {
   const displayName = user?.name || user?.username || 'Donut';
   const roleLabel =
     user?.role === 'admin'
@@ -132,95 +95,75 @@ export default function UserSidebar({
         : 'พนักงาน';
 
   return (
-    <div
-      className={`pc-sidebar-layer ${isOpen ? 'pc-sidebar-layer--open' : ''}`}
-      aria-hidden={!isOpen}
-    >
-      <div className="pc-sidebar-backdrop" onClick={onClose} />
-
-      <aside className="pc-sidebar" aria-label="แถบเมนูด้านข้าง">
-        <div className="pc-sidebar__header">
-          <div className="pc-sidebar__brand">
-            <img
-              src={siamItLogo}
-              alt="SiamIT"
-              className="pc-sidebar__logo"
-              width={52}
-              height={26}
-            />
-            <div className="pc-sidebar__brand-text">
-              <span className="pc-sidebar__brand-name">SiamIT Stock</span>
-              <span className="pc-sidebar__brand-sub">ระบบจัดการคลังสินค้า</span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="pc-sidebar__close-btn"
-            onClick={onClose}
-            aria-label="ปิดเมนูด้านข้าง"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-
-        <div className="pc-sidebar__section-label">เมนูหลัก</div>
-
-        <nav className="pc-sidebar__nav">
-          <NavLink
-            to="/user/products"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
-            }
-          >
-            <BoxIcon />
-            <span>สินค้า</span>
-          </NavLink>
-
-          {(user?.role === 'staff' || user?.role === 'admin') && (
-            <NavLink
-              to="/user/receive"
-              onClick={onClose}
-              className={({ isActive }) =>
-                `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
-              }
-            >
-              <ReceiveIcon />
-              <span>รับเข้าคลัง</span>
-            </NavLink>
-          )}
-
-          <NavLink
-            to="/user/requests"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
-            }
-          >
-            <RequestIcon />
-            <span>คำขอสินค้า</span>
-          </NavLink>
-
-          <NavLink
-            to="/user/history"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
-            }
-          >
-            <HistoryIcon />
-            <span>ประวัติ</span>
-          </NavLink>
-        </nav>
-
-        <div className="pc-sidebar__footer">
-          <div className="pc-sidebar__user">
-            <span className="pc-sidebar__user-name">{displayName}</span>
-            <span className="pc-sidebar__user-role">{roleLabel}</span>
+    <aside className="pc-sidebar" aria-label="แถบเมนูด้านข้าง">
+      <div className="pc-sidebar__header">
+        <div className="pc-sidebar__brand">
+          <img
+            src={siamItLogo}
+            alt="SiamIT"
+            className="pc-sidebar__logo"
+            width={52}
+            height={26}
+          />
+          <div className="pc-sidebar__brand-text">
+            <span className="pc-sidebar__brand-name">SiamIT Stock</span>
+            <span className="pc-sidebar__brand-sub">ระบบจัดการคลังสินค้า</span>
           </div>
         </div>
-      </aside>
-    </div>
+      </div>
+
+      <div className="pc-sidebar__section-label">เมนูหลัก</div>
+
+      <nav className="pc-sidebar__nav">
+        <NavLink
+          to="/user/products"
+          className={({ isActive }) =>
+            `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+          }
+        >
+          <BoxIcon />
+          <span>สินค้า</span>
+        </NavLink>
+
+        {(user?.role === 'staff' || user?.role === 'admin') && (
+          <NavLink
+            to="/user/receive"
+            className={({ isActive }) =>
+              `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+            }
+          >
+            <ReceiveIcon />
+            <span>รับเข้าคลัง</span>
+          </NavLink>
+        )}
+
+        <NavLink
+          to="/user/requests"
+          className={({ isActive }) =>
+            `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+          }
+        >
+          <RequestIcon />
+          <span>คำขอสินค้า</span>
+        </NavLink>
+
+        <NavLink
+          to="/user/history"
+          className={({ isActive }) =>
+            `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+          }
+        >
+          <HistoryIcon />
+          <span>ประวัติ</span>
+        </NavLink>
+      </nav>
+
+      <div className="pc-sidebar__footer">
+        <div className="pc-sidebar__user">
+          <span className="pc-sidebar__user-name">{displayName}</span>
+          <span className="pc-sidebar__user-role">{roleLabel}</span>
+        </div>
+      </div>
+    </aside>
   );
 }

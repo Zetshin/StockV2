@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BottomNav from '../../components/BottomNav';
-import UserHeader from '../../components/UserHeader';
+import UserLayout from '../../components/UserLayout';
 import { useAuth } from '../../context/AuthContext';
 import {
   fetchMyStockHistory,
@@ -226,19 +225,17 @@ export default function UserHistoryPage() {
   };
 
   return (
-    <div className="user-shell">
-      <UserHeader
-        urgentItems={headerNotif.urgentItems}
-        badgeCount={headerNotif.outCount}
-        onSelectNotification={(item) =>
-          navigate(
-            user?.role === 'user'
-              ? '/user/products'
-              : `/user/products/${item.id}/status`,
-          )
-        }
-      />
-
+    <UserLayout
+      urgentItems={headerNotif.urgentItems}
+      badgeCount={headerNotif.outCount}
+      onSelectNotification={(item) =>
+        navigate(
+          user?.role === 'user'
+            ? '/user/products'
+            : `/user/products/${item.id}/status`,
+        )
+      }
+    >
       <div className="user-shell__container">
         <main className="history-page">
           <header className="history-page__heading">
@@ -474,8 +471,6 @@ export default function UserHistoryPage() {
           </section>
         </main>
       </div>
-
-      <BottomNav />
-    </div>
+    </UserLayout>
   );
 }

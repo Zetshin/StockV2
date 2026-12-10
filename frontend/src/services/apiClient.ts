@@ -20,7 +20,7 @@ export function registerUnauthorizedHandler(listener: UnauthorizedListener | nul
 
 export function getAccessToken(): string {
   try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY) ?? '';
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY) ?? '';
   } catch {
     return '';
   }
@@ -29,10 +29,12 @@ export function getAccessToken(): string {
 export function setAccessToken(token: string | null | undefined): void {
   try {
     if (token) {
-      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
     } else {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     }
+    // Remove any legacy shared token so tabs never collide across accounts
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
   } catch {
     // Ignore storage quota or private mode errors
   }
@@ -98,6 +100,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
       signal,
     });
   } catch (err) {

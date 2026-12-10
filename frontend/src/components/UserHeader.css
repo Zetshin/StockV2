@@ -195,6 +195,10 @@
     display: inline-flex;
   }
 
+  .user-shell--sidebar-open .webapp-header__brand {
+    display: none;
+  }
+
   .webapp-header__right {
     width: auto;
     justify-content: flex-end;
