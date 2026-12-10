@@ -108,47 +108,192 @@
   cursor: pointer;
 }
 
-.reports-export-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+/* Export Dropdown */
+.reports-export-dropdown {
+  position: relative;
   flex-shrink: 0;
 }
 
-.export-icon-btn {
-  width: 44px;
+.export-trigger-btn {
   height: 44px;
-  border: none;
-  border-radius: 12px;
+  padding: 0 14px;
+  border: 1.5px solid #1d5fe0;
+  border-radius: 13px;
+  background-color: #1d5fe0;
   color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 6px 14px -6px rgba(29, 95, 224, 0.5);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.export-icon-btn:hover {
-  filter: brightness(0.94);
+.export-trigger-btn:hover {
+  background-color: #174dc0;
+  border-color: #174dc0;
 }
 
-.export-icon-btn:active {
-  transform: scale(0.95);
+.export-trigger-btn--open {
+  background-color: #174dc0;
+  border-color: #174dc0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
 }
 
-.export-icon-btn--txt {
+.export-trigger-btn__chevron {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.18s ease;
+}
+
+.export-trigger-btn__chevron--open {
+  transform: rotate(180deg);
+}
+
+.export-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 45;
+  width: min(312px, calc(100vw - 32px));
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow:
+    0 20px 44px -12px rgba(15, 23, 42, 0.2),
+    0 6px 16px -6px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.export-dropdown-menu__header {
+  padding: 4px 10px 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748b;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.export-menu-item {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.export-menu-item:active {
+  transform: scale(0.99);
+}
+
+.export-menu-item--txt:hover {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.export-menu-item--xls:hover {
+  background-color: #ecfdf5;
+  border-color: #bbf7d0;
+}
+
+.export-menu-item--pdf:hover {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.export-menu-item__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.export-menu-item__icon--txt {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+  color: #2563eb;
+}
+
+.export-menu-item__icon--xls {
+  background-color: #ecfdf5;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.export-menu-item__icon--pdf {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.export-menu-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.export-menu-item__title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.export-menu-item__title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.export-menu-item__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.export-menu-item__badge--txt {
   background-color: #2563eb;
-  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.5);
+  color: #ffffff;
 }
 
-.export-icon-btn--xls {
+.export-menu-item__badge--xls {
   background-color: #15803d;
-  box-shadow: 0 6px 14px -6px rgba(21, 128, 61, 0.5);
+  color: #ffffff;
 }
 
-.export-icon-btn--pdf {
+.export-menu-item__badge--pdf {
   background-color: #dc2626;
-  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.5);
+  color: #ffffff;
+}
+
+.export-menu-item__desc {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.35;
 }
 
 /* Tab 1: Purchase Table Card */

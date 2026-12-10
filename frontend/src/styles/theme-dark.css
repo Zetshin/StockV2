@@ -2291,6 +2291,71 @@
   color: #93c5fd;
 }
 
+/* Export Dropdown Menu (Admin Reports) */
+:root[data-theme='dark'] .export-trigger-btn {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .export-trigger-btn:hover,
+:root[data-theme='dark'] .export-trigger-btn--open {
+  background-color: #1d4ed8;
+  border-color: #3b82f6;
+}
+
+:root[data-theme='dark'] .export-dropdown-menu {
+  background-color: #162033;
+  border-color: #2a3c58;
+  box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme='dark'] .export-dropdown-menu__header {
+  color: #94a3b8;
+  border-bottom-color: #223045;
+}
+
+:root[data-theme='dark'] .export-menu-item__title {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .export-menu-item__desc {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .export-menu-item--txt:hover {
+  background-color: rgba(37, 99, 235, 0.16);
+  border-color: rgba(96, 165, 250, 0.38);
+}
+
+:root[data-theme='dark'] .export-menu-item--xls:hover {
+  background-color: rgba(22, 163, 74, 0.16);
+  border-color: rgba(74, 222, 128, 0.38);
+}
+
+:root[data-theme='dark'] .export-menu-item--pdf:hover {
+  background-color: rgba(220, 38, 38, 0.16);
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+:root[data-theme='dark'] .export-menu-item__icon--txt {
+  background-color: rgba(37, 99, 235, 0.2);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #3b82f6;
+}
+
+:root[data-theme='dark'] .export-menu-item__icon--xls {
+  background-color: rgba(22, 163, 74, 0.2);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #16a34a;
+}
+
+:root[data-theme='dark'] .export-menu-item__icon--pdf {
+  background-color: rgba(220, 38, 38, 0.2);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #ef4444;
+}
+
 /* Clear Stock Logs Modal & Reports Clear Button */
 :root[data-theme='dark'] .changes-clear-logs-btn {
   background-color: rgba(239, 68, 68, 0.14);

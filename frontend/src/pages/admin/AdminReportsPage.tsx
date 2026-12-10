@@ -9,6 +9,7 @@ import DateRangeCalendarModal, {
 import {
   CalendarIcon,
   ChevronDownIcon,
+  ExportIcon,
   PdfFileIcon,
   TxtFileIcon,
   XlsFileIcon,
@@ -93,8 +94,10 @@ export default function AdminReportsPage() {
   const [receiveError, setReceiveError] = useState<string | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [textModal, setTextModal] = useState<TextReportPayload | null>(null);
   const [copiedInModal, setCopiedInModal] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -165,6 +168,31 @@ export default function AdminReportsPage() {
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        exportMenuRef.current &&
+        !exportMenuRef.current.contains(event.target as Node)
+      ) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExportMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [exportMenuOpen]);
+
+  useEffect(() => {
+    setExportMenuOpen(false);
+  }, [activeTab]);
 
   useEffect(() => {
     return () => {
@@ -551,34 +579,113 @@ export default function AdminReportsPage() {
             )}
           </div>
 
-          <div className="reports-export-actions">
+          <div className="reports-export-dropdown" ref={exportMenuRef}>
             <button
               type="button"
-              className="export-icon-btn export-icon-btn--txt"
-              onClick={() => void handleOpenTextExport()}
-              aria-label="คัดลอกหรือส่งออกเป็นข้อความ (.txt)"
-              title="คัดลอก / ส่งออกข้อความ (.txt)"
+              className={`export-trigger-btn ${
+                exportMenuOpen ? 'export-trigger-btn--open' : ''
+              }`}
+              onClick={() => setExportMenuOpen((prev) => !prev)}
+              aria-haspopup="menu"
+              aria-expanded={exportMenuOpen}
             >
-              <TxtFileIcon />
+              <ExportIcon />
+              <span>ส่งออก</span>
+              <span
+                className={`export-trigger-btn__chevron ${
+                  exportMenuOpen ? 'export-trigger-btn__chevron--open' : ''
+                }`}
+              >
+                <ChevronDownIcon />
+              </span>
             </button>
-            <button
-              type="button"
-              className="export-icon-btn export-icon-btn--xls"
-              onClick={() => handleExport('xls')}
-              aria-label="ส่งออกเป็นไฟล์ Excel (.xls)"
-              title="ส่งออก Excel (.xls)"
-            >
-              <XlsFileIcon />
-            </button>
-            <button
-              type="button"
-              className="export-icon-btn export-icon-btn--pdf"
-              onClick={() => handleExport('pdf')}
-              aria-label="ส่งออกเป็นไฟล์ PDF"
-              title="พิมพ์ / ส่งออก PDF"
-            >
-              <PdfFileIcon />
-            </button>
+
+            {exportMenuOpen && (
+              <div
+                className="export-dropdown-menu"
+                role="menu"
+                aria-label="เลือกประเภทไฟล์ส่งออก"
+              >
+                <div className="export-dropdown-menu__header">
+                  ประเภทไฟล์ส่งออก
+                </div>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="export-menu-item export-menu-item--txt"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    void handleOpenTextExport();
+                  }}
+                >
+                  <span className="export-menu-item__icon export-menu-item__icon--txt">
+                    <TxtFileIcon />
+                  </span>
+                  <span className="export-menu-item__body">
+                    <span className="export-menu-item__title-row">
+                      <strong className="export-menu-item__title">Text</strong>
+                      <span className="export-menu-item__badge export-menu-item__badge--txt">
+                        .TXT
+                      </span>
+                    </span>
+                    <span className="export-menu-item__desc">
+                      คัดลอกข้อความหรือบันทึกไฟล์ข้อความ
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="export-menu-item export-menu-item--xls"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExport('xls');
+                  }}
+                >
+                  <span className="export-menu-item__icon export-menu-item__icon--xls">
+                    <XlsFileIcon />
+                  </span>
+                  <span className="export-menu-item__body">
+                    <span className="export-menu-item__title-row">
+                      <strong className="export-menu-item__title">Excel</strong>
+                      <span className="export-menu-item__badge export-menu-item__badge--xls">
+                        .XLS
+                      </span>
+                    </span>
+                    <span className="export-menu-item__desc">
+                      ไฟล์ตาราง Microsoft Excel สำหรับสรุปข้อมูล
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="export-menu-item export-menu-item--pdf"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExport('pdf');
+                  }}
+                >
+                  <span className="export-menu-item__icon export-menu-item__icon--pdf">
+                    <PdfFileIcon />
+                  </span>
+                  <span className="export-menu-item__body">
+                    <span className="export-menu-item__title-row">
+                      <strong className="export-menu-item__title">PDF</strong>
+                      <span className="export-menu-item__badge export-menu-item__badge--pdf">
+                        .PDF
+                      </span>
+                    </span>
+                    <span className="export-menu-item__desc">
+                      เหมาะสำหรับเอกสารและการพิมพ์
+                    </span>
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
