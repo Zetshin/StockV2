@@ -34,18 +34,25 @@
   box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.08);
 }
 
+.staff-receive-summary__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .staff-receive-all-btn {
-  height: 42px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 14px;
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   background-color: #15803d;
   color: #ffffff;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 8px 18px -6px rgba(21, 128, 61, 0.48);
+  box-shadow: 0 6px 14px -6px rgba(21, 128, 61, 0.48);
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
@@ -239,10 +246,23 @@
   gap: 10px 14px;
   padding: 14px 18px;
   border-top: 1px solid #f1f5f9;
+  transition: background-color 0.14s ease;
+}
+
+.staff-receive-row--selected {
+  background-color: #fff5f5;
 }
 
 .staff-receive-row:first-child {
   border-top: none;
+}
+
+.staff-receive-row__left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 200px;
 }
 
 .staff-receive-row__info {
@@ -250,7 +270,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  flex: 1 1 200px;
+  flex: 1;
 }
 
 .staff-receive-row__title {

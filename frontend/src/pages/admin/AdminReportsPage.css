@@ -309,7 +309,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   padding: 12px 18px;
   background-color: #f8fafd;
   border-bottom: 1px solid #edf2f7;
@@ -318,14 +319,26 @@
   color: #475569;
 }
 
+.purchase-table-head__actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.purchase-multi-cancel-wrap {
+  padding: 10px 14px;
+  border-bottom: 1px solid #edf2f7;
+}
+
 .purchase-receive-all-btn {
-  height: 34px;
+  height: 36px;
   padding: 0 13px;
   border: none;
   border-radius: 10px;
   background-color: #15803d;
   color: #ffffff;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -355,10 +368,23 @@
   gap: 10px 14px;
   padding: 14px 18px;
   border-top: 1px solid #f1f5f9;
+  transition: background-color 0.14s ease;
+}
+
+.purchase-table-row--selected {
+  background-color: #fff5f5;
 }
 
 .purchase-table-row:first-child {
   border-top: none;
+}
+
+.purchase-table-row__left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 200px;
 }
 
 .purchase-table-row__info {
@@ -366,7 +392,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  flex: 1 1 200px;
+  flex: 1;
 }
 
 .purchase-table-row__title {

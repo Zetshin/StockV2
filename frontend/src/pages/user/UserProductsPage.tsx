@@ -73,6 +73,18 @@ export default function UserProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Multi-select bulk cancel products state (assigned staff & admin)
+  const [selectCancelMode, setSelectCancelMode] = useState(false);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [bulkCancelOpen, setBulkCancelOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [bulkDeleteProgress, setBulkDeleteProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const [bulkDeleteError, setBulkDeleteError] = useState<string | null>(null);
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -298,6 +310,86 @@ export default function UserProductsPage() {
     }
   };
 
+  const selectedCancelProducts = useMemo(
+    () =>
+      filteredProducts.filter((prod) => selectedProductIds.includes(prod.id)),
+    [filteredProducts, selectedProductIds],
+  );
+
+  const allVisibleProductsSelected =
+    filteredProducts.length > 0 &&
+    filteredProducts.every((prod) => selectedProductIds.includes(prod.id));
+
+  const toggleSelectCancelMode = () => {
+    setSelectCancelMode((prev) => {
+      if (prev) setSelectedProductIds([]);
+      return !prev;
+    });
+  };
+
+  const handleToggleSelectProduct = (productId: string) => {
+    setSelectedProductIds((prev) =>
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId],
+    );
+  };
+
+  const handleToggleSelectAllProducts = () => {
+    const visibleIds = filteredProducts.map((prod) => prod.id);
+    if (allVisibleProductsSelected) {
+      setSelectedProductIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id)),
+      );
+    } else {
+      setSelectedProductIds((prev) =>
+        Array.from(new Set([...prev, ...visibleIds])),
+      );
+    }
+  };
+
+  const handleConfirmBulkDeleteProducts = async () => {
+    if (isBulkDeleting || selectedCancelProducts.length === 0) return;
+    setIsBulkDeleting(true);
+    setBulkDeleteError(null);
+    const targets = [...selectedCancelProducts];
+    setBulkDeleteProgress({ done: 0, total: targets.length });
+
+    const succeededIds: string[] = [];
+    const failedNames: string[] = [];
+
+    for (let i = 0; i < targets.length; i += 1) {
+      const target = targets[i];
+      try {
+        await deleteProductApi(target.id);
+        succeededIds.push(target.id);
+      } catch {
+        failedNames.push(target.name);
+      }
+      setBulkDeleteProgress({ done: i + 1, total: targets.length });
+    }
+
+    if (succeededIds.length > 0) {
+      const removedSet = new Set(succeededIds);
+      setProducts((prev) => prev.filter((item) => !removedSet.has(item.id)));
+      setSelectedProductIds((prev) => prev.filter((id) => !removedSet.has(id)));
+    }
+
+    if (failedNames.length === 0) {
+      showToast(`ยกเลิกสินค้า ${succeededIds.length} รายการออกจากคลังแล้ว`);
+      setBulkCancelOpen(false);
+      setSelectCancelMode(false);
+      setSelectedProductIds([]);
+    } else {
+      setBulkDeleteError(
+        `ยกเลิกสำเร็จ ${succeededIds.length} รายการ · ไม่สำเร็จ ${failedNames.length} รายการ (${failedNames.join(', ')})`,
+      );
+    }
+
+    setIsBulkDeleting(false);
+    setBulkDeleteProgress(null);
+  };
+
   const handleSelectNotification = (product: Product) => {
     if (isReadOnly) {
       setSearchQuery(product.name);
@@ -437,8 +529,69 @@ export default function UserProductsPage() {
                 activeStatus={statusFilter}
                 onChangeStatus={setStatusFilter}
               />
+
+              {canManageStock && filteredProducts.length > 0 && (
+                <button
+                  type="button"
+                  className={`multi-cancel-toggle-btn ${
+                    selectCancelMode ? 'multi-cancel-toggle-btn--active' : ''
+                  }`}
+                  style={{ marginLeft: 'auto' }}
+                  onClick={toggleSelectCancelMode}
+                >
+                  {selectCancelMode ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+                </button>
+              )}
             </div>
           </div>
+
+          {canManageStock && selectCancelMode && filteredProducts.length > 0 && (
+            <div className="multi-cancel-bar" role="region" aria-label="แถบยกเลิกสินค้าหลายรายการ">
+              <div className="multi-cancel-bar__left">
+                <button
+                  type="button"
+                  className="multi-cancel-bar__select-all"
+                  onClick={handleToggleSelectAllProducts}
+                >
+                  <span
+                    className={`multi-select-checkbox ${
+                      allVisibleProductsSelected
+                        ? 'multi-select-checkbox--checked'
+                        : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {allVisibleProductsSelected ? '✓' : ''}
+                  </span>
+                  <span>เลือกทั้งหมด ({filteredProducts.length})</span>
+                </button>
+                <span className="multi-cancel-bar__count">
+                  เลือกแล้ว {selectedCancelProducts.length} รายการ
+                </span>
+              </div>
+
+              <div className="multi-cancel-bar__actions">
+                <button
+                  type="button"
+                  className="multi-cancel-bar__exit"
+                  onClick={toggleSelectCancelMode}
+                >
+                  ปิด
+                </button>
+                <button
+                  type="button"
+                  className="multi-cancel-bar__confirm"
+                  disabled={selectedCancelProducts.length === 0}
+                  onClick={() => {
+                    setBulkDeleteError(null);
+                    setBulkCancelOpen(true);
+                  }}
+                >
+                  ยกเลิกที่เลือก ({selectedCancelProducts.length})
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Product Cards Responsive Grid */}
           <section className="product-list" aria-label="รายการสินค้า">
@@ -466,6 +619,9 @@ export default function UserProductsPage() {
                   key={product.id}
                   product={product}
                   readOnly={isReadOnly}
+                  selectionMode={canManageStock && selectCancelMode}
+                  selected={selectedProductIds.includes(product.id)}
+                  onToggleSelect={handleToggleSelectProduct}
                   onSaveQuantity={handleSaveQuantity}
                   onChangeStatus={handleChangeStatus}
                   onEdit={handleOpenEditModal}
@@ -554,6 +710,90 @@ export default function UserProductsPage() {
                 disabled={isDeleting}
               >
                 {isDeleting ? 'กำลังยกเลิก...' : 'ยืนยันยกเลิกสินค้า'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bulkCancelOpen && selectedCancelProducts.length > 0 && (
+        <div
+          className="receive-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-cancel-stock-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isBulkDeleting) {
+              setBulkCancelOpen(false);
+            }
+          }}
+        >
+          <div className="receive-modal receive-modal--bulk">
+            <header className="receive-modal__header">
+              <div className="receive-modal__title-wrap">
+                <h2 id="bulk-cancel-stock-title">ยืนยันยกเลิกสินค้าหลายรายการ</h2>
+                <span className="receive-modal__count-badge receive-modal__count-badge--danger">
+                  {selectedCancelProducts.length} รายการ
+                </span>
+              </div>
+              <button
+                type="button"
+                className="receive-modal__close"
+                onClick={() => setBulkCancelOpen(false)}
+                disabled={isBulkDeleting}
+                aria-label="ปิดหน้าต่าง"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="receive-modal__banner receive-modal__banner--danger">
+              ต้องการยกเลิกและนำสินค้าที่เลือกทั้งหมด{' '}
+              <strong>{selectedCancelProducts.length} รายการ</strong> ออกจากคลังใช่หรือไม่?
+              ระบบจะบันทึกประวัติการยกเลิกทุกรายการไว้ในระบบ
+            </div>
+
+            <ul className="bulk-receive-list" aria-label="รายการสินค้าที่จะยกเลิก">
+              {selectedCancelProducts.map((prod) => (
+                <li key={prod.id} className="bulk-receive-item">
+                  <div className="bulk-receive-item__top">
+                    <strong>{prod.name}</strong>
+                    <span className="bulk-receive-item__qty-danger">
+                      {prod.trackingType === 'quantity'
+                        ? `คงเหลือ ${prod.quantity} ${prod.unit}`
+                        : STATUS_LABELS[getProductStatus(prod)]}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {bulkDeleteError && (
+              <p className="receive-modal__error" role="alert">
+                {bulkDeleteError}
+              </p>
+            )}
+
+            <div className="receive-modal__actions">
+              <button
+                type="button"
+                className="receive-modal__btn receive-modal__btn--cancel"
+                onClick={() => setBulkCancelOpen(false)}
+                disabled={isBulkDeleting}
+              >
+                ไม่ยกเลิก
+              </button>
+              <button
+                type="button"
+                className="receive-modal__btn receive-modal__btn--danger"
+                onClick={() => void handleConfirmBulkDeleteProducts()}
+                disabled={isBulkDeleting}
+              >
+                {isBulkDeleting
+                  ? bulkDeleteProgress
+                    ? `กำลังยกเลิก ${bulkDeleteProgress.done}/${bulkDeleteProgress.total}...`
+                    : 'กำลังยกเลิก...'
+                  : `ยืนยันยกเลิก (${selectedCancelProducts.length} รายการ)`}
               </button>
             </div>
           </div>

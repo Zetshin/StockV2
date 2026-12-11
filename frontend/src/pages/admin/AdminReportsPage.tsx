@@ -17,6 +17,7 @@ import {
 import TextReportModal, {
   type TextReportPayload,
 } from '../../components/admin/TextReportModal';
+import BulkCancelPurchaseModal from '../../components/admin/BulkCancelPurchaseModal';
 import BulkReceiveModal from '../../components/admin/BulkReceiveModal';
 import CancelPurchaseModal from '../../components/admin/CancelPurchaseModal';
 import ReceivePurchaseModal, {
@@ -32,6 +33,7 @@ import { fetchProducts } from '../../services/productService';
 import {
   buildPurchaseList,
   cancelPurchaseItemAndSync,
+  cancelPurchaseItemsBulk,
   getSkippedRestockProducts,
   receivePurchaseItemAndSync,
   receivePurchaseItemsBulk,
@@ -113,6 +115,17 @@ export default function AdminReportsPage() {
     null,
   );
   const [bulkError, setBulkError] = useState<string | null>(null);
+
+  // Multi-select bulk cancel state
+  const [selectCancelMode, setSelectCancelMode] = useState(false);
+  const [selectedCancelIds, setSelectedCancelIds] = useState<string[]>([]);
+  const [bulkCancelOpen, setBulkCancelOpen] = useState(false);
+  const [isBulkCancelling, setIsBulkCancelling] = useState(false);
+  const [bulkCancelProgress, setBulkCancelProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const [bulkCancelError, setBulkCancelError] = useState<string | null>(null);
 
   const [skippedRev, setSkippedRev] = useState(0);
 
@@ -349,6 +362,86 @@ export default function AdminReportsPage() {
         .includes(query),
     );
   }, [purchaseItems, searchQuery]);
+
+  const selectedCancelItems = useMemo(
+    () =>
+      filteredPurchaseItems.filter((item) =>
+        selectedCancelIds.includes(item.id),
+      ),
+    [filteredPurchaseItems, selectedCancelIds],
+  );
+
+  const allVisibleSelected =
+    filteredPurchaseItems.length > 0 &&
+    filteredPurchaseItems.every((item) => selectedCancelIds.includes(item.id));
+
+  const toggleSelectCancelMode = () => {
+    setSelectCancelMode((prev) => {
+      if (prev) setSelectedCancelIds([]);
+      return !prev;
+    });
+  };
+
+  const handleToggleCancelId = (itemId: string) => {
+    setSelectedCancelIds((prev) =>
+      prev.includes(itemId)
+        ? prev.filter((id) => id !== itemId)
+        : [...prev, itemId],
+    );
+  };
+
+  const handleToggleSelectAllVisible = () => {
+    const visibleIds = filteredPurchaseItems.map((item) => item.id);
+    if (allVisibleSelected) {
+      setSelectedCancelIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id)),
+      );
+    } else {
+      setSelectedCancelIds((prev) =>
+        Array.from(new Set([...prev, ...visibleIds])),
+      );
+    }
+  };
+
+  const handleConfirmBulkCancel = async (options: {
+    removeAllRestockFromStock: boolean;
+    autoRemoveZeroStockFromRequests: boolean;
+  }) => {
+    if (isBulkCancelling || selectedCancelItems.length === 0) return;
+    setIsBulkCancelling(true);
+    setBulkCancelError(null);
+    setBulkCancelProgress({ done: 0, total: selectedCancelItems.length });
+
+    try {
+      const result = await cancelPurchaseItemsBulk(
+        selectedCancelItems,
+        options,
+        (done, total) => setBulkCancelProgress({ done, total }),
+      );
+      setSkippedRev((rev) => rev + 1);
+      await Promise.all([refreshBaseData(), refreshHistoryData()]);
+
+      if (result.failed.length === 0) {
+        showToast(
+          `ยกเลิกรายการที่ไม่ได้ซื้อ ${result.succeeded} รายการเรียบร้อยแล้ว`,
+        );
+        setBulkCancelOpen(false);
+        setSelectedCancelIds([]);
+        setSelectCancelMode(false);
+      } else {
+        setBulkCancelError(
+          `ยกเลิกสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
+        );
+      }
+    } catch (err) {
+      setBulkCancelError(
+        err instanceof Error ? err.message : 'ไม่สามารถยกเลิกรายการที่เลือกได้',
+      );
+    } finally {
+      setIsBulkCancelling(false);
+      setBulkCancelProgress(null);
+    }
+  };
 
   // Staff dropdown options backed by managed users (for server-side user_id filtering)
   const staffOptions = useMemo(() => {
@@ -798,20 +891,79 @@ export default function AdminReportsPage() {
               <div className="purchase-table-head">
                 <span>สินค้า</span>
                 {filteredPurchaseItems.length > 0 ? (
-                  <button
-                    type="button"
-                    className="purchase-receive-all-btn"
-                    onClick={() => {
-                      setBulkError(null);
-                      setBulkReceiveOpen(true);
-                    }}
-                  >
-                    ✓ รับเข้าคลังทั้งหมด ({filteredPurchaseItems.length})
-                  </button>
+                  <div className="purchase-table-head__actions">
+                    <button
+                      type="button"
+                      className={`multi-cancel-toggle-btn ${
+                        selectCancelMode ? 'multi-cancel-toggle-btn--active' : ''
+                      }`}
+                      onClick={toggleSelectCancelMode}
+                    >
+                      {selectCancelMode ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+                    </button>
+                    <button
+                      type="button"
+                      className="purchase-receive-all-btn"
+                      onClick={() => {
+                        setBulkError(null);
+                        setBulkReceiveOpen(true);
+                      }}
+                    >
+                      ✓ รับเข้าคลังทั้งหมด ({filteredPurchaseItems.length})
+                    </button>
+                  </div>
                 ) : (
                   <span>จำนวน / รับเข้าคลัง</span>
                 )}
               </div>
+
+              {selectCancelMode && filteredPurchaseItems.length > 0 && (
+                <div className="purchase-multi-cancel-wrap">
+                  <div className="multi-cancel-bar" role="region" aria-label="แถบยกเลิกหลายรายการ">
+                    <div className="multi-cancel-bar__left">
+                      <button
+                        type="button"
+                        className="multi-cancel-bar__select-all"
+                        onClick={handleToggleSelectAllVisible}
+                      >
+                        <span
+                          className={`multi-select-checkbox ${
+                            allVisibleSelected ? 'multi-select-checkbox--checked' : ''
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {allVisibleSelected ? '✓' : ''}
+                        </span>
+                        <span>เลือกทั้งหมด ({filteredPurchaseItems.length})</span>
+                      </button>
+                      <span className="multi-cancel-bar__count">
+                        เลือกแล้ว {selectedCancelItems.length} รายการ
+                      </span>
+                    </div>
+
+                    <div className="multi-cancel-bar__actions">
+                      <button
+                        type="button"
+                        className="multi-cancel-bar__exit"
+                        onClick={toggleSelectCancelMode}
+                      >
+                        ปิด
+                      </button>
+                      <button
+                        type="button"
+                        className="multi-cancel-bar__confirm"
+                        disabled={selectedCancelItems.length === 0}
+                        onClick={() => {
+                          setBulkCancelError(null);
+                          setBulkCancelOpen(true);
+                        }}
+                      >
+                        ยกเลิกที่เลือก ({selectedCancelItems.length})
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {filteredPurchaseItems.length === 0 ? (
                 <div className="reports-empty-inline">
@@ -819,46 +971,74 @@ export default function AdminReportsPage() {
                 </div>
               ) : (
                 <ul className="purchase-table-list">
-                  {filteredPurchaseItems.map((item) => (
-                    <li key={item.id} className="purchase-table-row">
-                      <div className="purchase-table-row__info">
-                        <div className="purchase-table-row__title">
-                          <strong>{item.productName}</strong>
-                          <span
-                            className={`purchase-source-pill purchase-source-pill--${item.sourceType}`}
-                          >
-                            {item.sourceLabel}
-                          </span>
-                          {item.linkedRequests && item.linkedRequests.length > 0 && (
-                            <span className="purchase-source-pill purchase-source-pill--request">
-                              คำขอพนักงาน
-                            </span>
+                  {filteredPurchaseItems.map((item) => {
+                    const isSelected = selectedCancelIds.includes(item.id);
+                    return (
+                      <li
+                        key={item.id}
+                        className={`purchase-table-row ${
+                          selectCancelMode && isSelected
+                            ? 'purchase-table-row--selected'
+                            : ''
+                        }`}
+                      >
+                        <div className="purchase-table-row__left">
+                          {selectCancelMode && (
+                            <button
+                              type="button"
+                              className={`multi-select-checkbox ${
+                                isSelected ? 'multi-select-checkbox--checked' : ''
+                              }`}
+                              onClick={() => handleToggleCancelId(item.id)}
+                              aria-pressed={isSelected}
+                              aria-label={`เลือกรายการ ${item.productName}`}
+                            >
+                              {isSelected ? '✓' : ''}
+                            </button>
+                          )}
+
+                          <div className="purchase-table-row__info">
+                            <div className="purchase-table-row__title">
+                              <strong>{item.productName}</strong>
+                              <span
+                                className={`purchase-source-pill purchase-source-pill--${item.sourceType}`}
+                              >
+                                {item.sourceLabel}
+                              </span>
+                              {item.linkedRequests && item.linkedRequests.length > 0 && (
+                                <span className="purchase-source-pill purchase-source-pill--request">
+                                  คำขอพนักงาน
+                                </span>
+                              )}
+                            </div>
+                            <span className="purchase-table-row__sub">{item.subDetail}</span>
+                          </div>
+                        </div>
+
+                        <div className="purchase-table-row__actions">
+                          <span className="purchase-table-row__qty">{item.quantityText}</span>
+                          {!selectCancelMode && (
+                            <div className="purchase-table-row__btns">
+                              <button
+                                type="button"
+                                className="purchase-cancel-btn"
+                                onClick={() => handleOpenCancelModal(item)}
+                              >
+                                ยกเลิก
+                              </button>
+                              <button
+                                type="button"
+                                className="purchase-receive-btn"
+                                onClick={() => handleOpenReceiveModal(item)}
+                              >
+                                รับเข้าคลัง
+                              </button>
+                            </div>
                           )}
                         </div>
-                        <span className="purchase-table-row__sub">{item.subDetail}</span>
-                      </div>
-
-                      <div className="purchase-table-row__actions">
-                        <span className="purchase-table-row__qty">{item.quantityText}</span>
-                        <div className="purchase-table-row__btns">
-                          <button
-                            type="button"
-                            className="purchase-cancel-btn"
-                            onClick={() => handleOpenCancelModal(item)}
-                          >
-                            ยกเลิก
-                          </button>
-                          <button
-                            type="button"
-                            className="purchase-receive-btn"
-                            onClick={() => handleOpenReceiveModal(item)}
-                          >
-                            รับเข้าคลัง
-                          </button>
-                        </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
@@ -1163,6 +1343,21 @@ export default function AdminReportsPage() {
           }
         }}
         onConfirm={handleConfirmBulkReceive}
+      />
+
+      <BulkCancelPurchaseModal
+        isOpen={bulkCancelOpen}
+        items={selectedCancelItems}
+        isSubmitting={isBulkCancelling}
+        progress={bulkCancelProgress}
+        errorMessage={bulkCancelError}
+        onClose={() => {
+          if (!isBulkCancelling) {
+            setBulkCancelOpen(false);
+            setBulkCancelError(null);
+          }
+        }}
+        onConfirm={handleConfirmBulkCancel}
       />
 
       {toastMessage && (

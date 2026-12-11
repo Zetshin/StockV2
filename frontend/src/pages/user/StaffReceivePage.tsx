@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import BulkCancelPurchaseModal from '../../components/admin/BulkCancelPurchaseModal';
 import BulkReceiveModal from '../../components/admin/BulkReceiveModal';
 import CancelPurchaseModal from '../../components/admin/CancelPurchaseModal';
 import ReceivePurchaseModal, {
@@ -11,6 +12,7 @@ import { fetchProducts, filterVisibleProducts } from '../../services/productServ
 import {
   buildPurchaseList,
   cancelPurchaseItemAndSync,
+  cancelPurchaseItemsBulk,
   getSkippedRestockProducts,
   receivePurchaseItemAndSync,
   receivePurchaseItemsBulk,
@@ -90,6 +92,17 @@ export default function StaffReceivePage() {
     null,
   );
   const [bulkError, setBulkError] = useState<string | null>(null);
+
+  // Multi-select bulk cancel state
+  const [selectCancelMode, setSelectCancelMode] = useState(false);
+  const [selectedCancelIds, setSelectedCancelIds] = useState<string[]>([]);
+  const [bulkCancelOpen, setBulkCancelOpen] = useState(false);
+  const [isBulkCancelling, setIsBulkCancelling] = useState(false);
+  const [bulkCancelProgress, setBulkCancelProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const [bulkCancelError, setBulkCancelError] = useState<string | null>(null);
 
   const [skippedRev, setSkippedRev] = useState(0);
 
@@ -208,6 +221,81 @@ export default function StaffReceivePage() {
       return true;
     });
   }, [purchaseItems, sourceFilter, searchQuery]);
+
+  const selectedCancelItems = useMemo(
+    () => filteredItems.filter((item) => selectedCancelIds.includes(item.id)),
+    [filteredItems, selectedCancelIds],
+  );
+
+  const allVisibleSelected =
+    filteredItems.length > 0 &&
+    filteredItems.every((item) => selectedCancelIds.includes(item.id));
+
+  const toggleSelectCancelMode = () => {
+    setSelectCancelMode((prev) => {
+      if (prev) setSelectedCancelIds([]);
+      return !prev;
+    });
+  };
+
+  const handleToggleCancelId = (itemId: string) => {
+    setSelectedCancelIds((prev) =>
+      prev.includes(itemId)
+        ? prev.filter((id) => id !== itemId)
+        : [...prev, itemId],
+    );
+  };
+
+  const handleToggleSelectAllVisible = () => {
+    const visibleIds = filteredItems.map((item) => item.id);
+    if (allVisibleSelected) {
+      setSelectedCancelIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id)),
+      );
+    } else {
+      setSelectedCancelIds((prev) =>
+        Array.from(new Set([...prev, ...visibleIds])),
+      );
+    }
+  };
+
+  const handleConfirmBulkCancel = async (options: {
+    removeAllRestockFromStock: boolean;
+    autoRemoveZeroStockFromRequests: boolean;
+  }) => {
+    if (isBulkCancelling || selectedCancelItems.length === 0) return;
+    setIsBulkCancelling(true);
+    setBulkCancelError(null);
+    setBulkCancelProgress({ done: 0, total: selectedCancelItems.length });
+
+    try {
+      const result = await cancelPurchaseItemsBulk(
+        selectedCancelItems,
+        options,
+        (done, total) => setBulkCancelProgress({ done, total }),
+      );
+      setSkippedRev((rev) => rev + 1);
+      await refreshData(false);
+
+      if (result.failed.length === 0) {
+        showToast(`ยกเลิกรายการที่ไม่ได้ซื้อ ${result.succeeded} รายการเรียบร้อยแล้ว`);
+        setBulkCancelOpen(false);
+        setSelectedCancelIds([]);
+        setSelectCancelMode(false);
+      } else {
+        setBulkCancelError(
+          `ยกเลิกสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
+        );
+      }
+    } catch (err) {
+      setBulkCancelError(
+        err instanceof Error ? err.message : 'ไม่สามารถยกเลิกรายการที่เลือกได้',
+      );
+    } finally {
+      setIsBulkCancelling(false);
+      setBulkCancelProgress(null);
+    }
+  };
 
   const handleOpenReceive = (item: PurchaseListItem) => {
     setReceiveError(null);
@@ -344,18 +432,75 @@ export default function StaffReceivePage() {
             </div>
 
             {filteredItems.length > 0 && (
-              <button
-                type="button"
-                className="staff-receive-all-btn"
-                onClick={() => {
-                  setBulkError(null);
-                  setBulkReceiveOpen(true);
-                }}
-              >
-                ✓ รับเข้าคลังทั้งหมด ({filteredItems.length})
-              </button>
+              <div className="staff-receive-summary__actions">
+                <button
+                  type="button"
+                  className={`multi-cancel-toggle-btn ${
+                    selectCancelMode ? 'multi-cancel-toggle-btn--active' : ''
+                  }`}
+                  onClick={toggleSelectCancelMode}
+                >
+                  {selectCancelMode ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+                </button>
+                <button
+                  type="button"
+                  className="staff-receive-all-btn"
+                  onClick={() => {
+                    setBulkError(null);
+                    setBulkReceiveOpen(true);
+                  }}
+                >
+                  ✓ รับเข้าคลังทั้งหมด ({filteredItems.length})
+                </button>
+              </div>
             )}
           </section>
+
+          {selectCancelMode && filteredItems.length > 0 && (
+            <div className="multi-cancel-bar" role="region" aria-label="แถบยกเลิกหลายรายการ">
+              <div className="multi-cancel-bar__left">
+                <button
+                  type="button"
+                  className="multi-cancel-bar__select-all"
+                  onClick={handleToggleSelectAllVisible}
+                >
+                  <span
+                    className={`multi-select-checkbox ${
+                      allVisibleSelected ? 'multi-select-checkbox--checked' : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {allVisibleSelected ? '✓' : ''}
+                  </span>
+                  <span>เลือกทั้งหมด ({filteredItems.length})</span>
+                </button>
+                <span className="multi-cancel-bar__count">
+                  เลือกแล้ว {selectedCancelItems.length} รายการ
+                </span>
+              </div>
+
+              <div className="multi-cancel-bar__actions">
+                <button
+                  type="button"
+                  className="multi-cancel-bar__exit"
+                  onClick={toggleSelectCancelMode}
+                >
+                  ปิด
+                </button>
+                <button
+                  type="button"
+                  className="multi-cancel-bar__confirm"
+                  disabled={selectedCancelItems.length === 0}
+                  onClick={() => {
+                    setBulkCancelError(null);
+                    setBulkCancelOpen(true);
+                  }}
+                >
+                  ยกเลิกที่เลือก ({selectedCancelItems.length})
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Search & Source Filter */}
           <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง">
@@ -433,50 +578,78 @@ export default function StaffReceivePage() {
               </div>
             ) : (
               <ul className="staff-receive-list">
-                {filteredItems.map((item) => (
-                  <li key={item.id} className="staff-receive-row">
-                    <div className="staff-receive-row__info">
-                      <div className="staff-receive-row__title">
-                        <strong>{item.productName}</strong>
-                        <span
-                          className={`staff-source-pill staff-source-pill--${item.sourceType}`}
-                        >
-                          {item.sourceLabel}
-                        </span>
-                        {item.linkedRequests && item.linkedRequests.length > 0 && (
-                          <span className="staff-source-pill staff-source-pill--request">
-                            คำขอพนักงาน
+                {filteredItems.map((item) => {
+                  const isSelected = selectedCancelIds.includes(item.id);
+                  return (
+                    <li
+                      key={item.id}
+                      className={`staff-receive-row ${
+                        selectCancelMode && isSelected
+                          ? 'staff-receive-row--selected'
+                          : ''
+                      }`}
+                    >
+                      <div className="staff-receive-row__left">
+                        {selectCancelMode && (
+                          <button
+                            type="button"
+                            className={`multi-select-checkbox ${
+                              isSelected ? 'multi-select-checkbox--checked' : ''
+                            }`}
+                            onClick={() => handleToggleCancelId(item.id)}
+                            aria-pressed={isSelected}
+                            aria-label={`เลือกรายการ ${item.productName}`}
+                          >
+                            {isSelected ? '✓' : ''}
+                          </button>
+                        )}
+
+                        <div className="staff-receive-row__info">
+                          <div className="staff-receive-row__title">
+                            <strong>{item.productName}</strong>
+                            <span
+                              className={`staff-source-pill staff-source-pill--${item.sourceType}`}
+                            >
+                              {item.sourceLabel}
+                            </span>
+                            {item.linkedRequests && item.linkedRequests.length > 0 && (
+                              <span className="staff-source-pill staff-source-pill--request">
+                                คำขอพนักงาน
+                              </span>
+                            )}
+                          </div>
+                          <span className="staff-receive-row__sub">
+                            {item.subDetail}
                           </span>
+                        </div>
+                      </div>
+
+                      <div className="staff-receive-row__actions">
+                        <span className="staff-receive-row__qty">
+                          {item.quantityText}
+                        </span>
+                        {!selectCancelMode && (
+                          <div className="staff-receive-row__btns">
+                            <button
+                              type="button"
+                              className="staff-cancel-btn"
+                              onClick={() => handleOpenCancel(item)}
+                            >
+                              ยกเลิก
+                            </button>
+                            <button
+                              type="button"
+                              className="staff-receive-btn"
+                              onClick={() => handleOpenReceive(item)}
+                            >
+                              รับเข้าคลัง
+                            </button>
+                          </div>
                         )}
                       </div>
-                      <span className="staff-receive-row__sub">
-                        {item.subDetail}
-                      </span>
-                    </div>
-
-                    <div className="staff-receive-row__actions">
-                      <span className="staff-receive-row__qty">
-                        {item.quantityText}
-                      </span>
-                      <div className="staff-receive-row__btns">
-                        <button
-                          type="button"
-                          className="staff-cancel-btn"
-                          onClick={() => handleOpenCancel(item)}
-                        >
-                          ยกเลิก
-                        </button>
-                        <button
-                          type="button"
-                          className="staff-receive-btn"
-                          onClick={() => handleOpenReceive(item)}
-                        >
-                          รับเข้าคลัง
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -563,6 +736,21 @@ export default function StaffReceivePage() {
           }
         }}
         onConfirm={handleConfirmBulkReceive}
+      />
+
+      <BulkCancelPurchaseModal
+        isOpen={bulkCancelOpen}
+        items={selectedCancelItems}
+        isSubmitting={isBulkCancelling}
+        progress={bulkCancelProgress}
+        errorMessage={bulkCancelError}
+        onClose={() => {
+          if (!isBulkCancelling) {
+            setBulkCancelOpen(false);
+            setBulkCancelError(null);
+          }
+        }}
+        onConfirm={handleConfirmBulkCancel}
       />
 
       {toastMessage && (

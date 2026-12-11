@@ -2610,3 +2610,71 @@
 :root[data-theme='dark'] .req-draft-remove:hover {
   background-color: rgba(239, 68, 68, 0.28);
 }
+
+/* Multi-Select Bulk Cancel UI Dark Theme */
+:root[data-theme='dark'] .receive-modal__count-badge--danger {
+  background-color: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .bulk-receive-item__qty-danger,
+:root[data-theme='dark'] .multi-cancel-bar__count {
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .multi-cancel-bar {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+:root[data-theme='dark'] .multi-cancel-bar__select-all {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .multi-cancel-bar__exit {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .multi-cancel-bar__exit:hover {
+  background-color: #273549;
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .multi-select-checkbox {
+  background-color: #0f172a;
+  border-color: #475569;
+}
+
+:root[data-theme='dark'] .multi-select-checkbox--checked {
+  background-color: #dc2626;
+  border-color: #dc2626;
+}
+
+:root[data-theme='dark'] .multi-cancel-toggle-btn {
+  background-color: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .multi-cancel-toggle-btn:hover {
+  background-color: rgba(239, 68, 68, 0.24);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+:root[data-theme='dark'] .multi-cancel-toggle-btn--active {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .staff-receive-row--selected,
+:root[data-theme='dark'] .purchase-table-row--selected {
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+:root[data-theme='dark'] .purchase-multi-cancel-wrap {
+  border-bottom-color: #243247;
+}

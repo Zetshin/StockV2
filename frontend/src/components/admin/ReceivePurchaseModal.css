@@ -367,6 +367,161 @@
   font-weight: 800;
 }
 
+.receive-modal__count-badge--danger {
+  background-color: #fee2e2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.bulk-receive-item__qty-danger {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #dc2626;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared Multi-Select Cancel Bar & Checkboxes */
+.multi-cancel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background-color: #fff5f5;
+  border: 1px solid #fecaca;
+}
+
+.multi-cancel-bar__left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.multi-cancel-bar__select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.multi-cancel-bar__count {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.multi-cancel-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.multi-cancel-bar__exit {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.multi-cancel-bar__exit:hover {
+  background-color: #f8fafc;
+}
+
+.multi-cancel-bar__confirm {
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background-color: #dc2626;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.5);
+  transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+
+.multi-cancel-bar__confirm:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.multi-cancel-bar__confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.multi-select-checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.8px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.multi-select-checkbox:hover {
+  border-color: #dc2626;
+}
+
+.multi-select-checkbox--checked {
+  background-color: #dc2626;
+  border-color: #dc2626;
+}
+
+.multi-cancel-toggle-btn {
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background-color: #fff5f5;
+  color: #dc2626;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.multi-cancel-toggle-btn:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.multi-cancel-toggle-btn--active {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.multi-cancel-toggle-btn--active:hover {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+}
+
 .bulk-receive-list {
   list-style: none;
   margin: 0;

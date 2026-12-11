@@ -606,3 +606,48 @@ export async function receivePurchaseItemsBulk(
 
   return { succeeded, failed };
 }
+
+export interface BulkCancelOptions {
+  removeAllRestockFromStock: boolean;
+  autoRemoveZeroStockFromRequests?: boolean;
+}
+
+export async function cancelPurchaseItemsBulk(
+  items: PurchaseListItem[],
+  options: BulkCancelOptions,
+  onProgress?: (completed: number, total: number) => void,
+): Promise<BulkReceiveResult> {
+  let succeeded = 0;
+  const failed: Array<{ name: string; reason: string }> = [];
+  const total = items.length;
+
+  for (let i = 0; i < total; i += 1) {
+    const item = items[i];
+    try {
+      const isZeroStockFromRequest =
+        item.sourceType === 'restock' &&
+        Boolean(item.product) &&
+        Boolean(item.linkedRequestLines && item.linkedRequestLines.length > 0) &&
+        (item.product!.trackingType === 'quantity'
+          ? item.product!.quantity === 0
+          : getProductStatus(item.product!) === 'out');
+
+      const removeProductFromStock =
+        item.sourceType === 'restock' &&
+        (options.removeAllRestockFromStock ||
+          (Boolean(options.autoRemoveZeroStockFromRequests) &&
+            isZeroStockFromRequest));
+
+      await cancelPurchaseItemAndSync(item, { removeProductFromStock });
+      succeeded += 1;
+    } catch (err) {
+      failed.push({
+        name: item.productName,
+        reason: err instanceof Error ? err.message : 'เกิดข้อผิดพลาด',
+      });
+    }
+    onProgress?.(i + 1, total);
+  }
+
+  return { succeeded, failed };
+}
