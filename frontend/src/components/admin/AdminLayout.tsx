@@ -13,6 +13,10 @@ import {
   filterVisibleProducts,
   HIDDEN_PRODUCTS_CHANGE_EVENT,
 } from '../../services/productService';
+import {
+  buildPurchaseList,
+  SKIPPED_RESTOCK_CHANGE_EVENT,
+} from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import { fetchAllRequests } from '../../services/requestService';
 import { getProductStatus, type Product } from '../../types/product';
@@ -26,6 +30,7 @@ import {
   CloseIcon,
   HamburgerIcon,
   OverviewIcon,
+  ReceiveIcon,
   ReportIcon,
   RequestIcon,
   UsersIcon,
@@ -39,6 +44,8 @@ interface AdminLayoutProps {
   pendingRequestCount?: number;
   /** Optional live restock count override so overview badge updates immediately */
   restockCount?: number;
+  /** Optional live receive list count override so receive badge updates immediately */
+  receiveCount?: number;
   /** Hide mobile bottom navbar on subpages that have their own sticky footer */
   hideMobileBottomNav?: boolean;
 }
@@ -110,6 +117,7 @@ export default function AdminLayout({
   children,
   pendingRequestCount,
   restockCount,
+  receiveCount,
   hideMobileBottomNav = false,
 }: AdminLayoutProps) {
   const { user, logout } = useAuth();
@@ -123,6 +131,7 @@ export default function AdminLayout({
   const [badgeProducts, setBadgeProducts] = useState<Product[]>([]);
   const [badgeRequests, setBadgeRequests] = useState<ProductRequest[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [skippedRev, setSkippedRev] = useState(0);
   const headerRef = useRef<HTMLElement | null>(null);
 
   const refreshBadges = useCallback(async () => {
@@ -152,9 +161,14 @@ export default function AdminLayout({
     const handleHiddenChange = () => {
       void refreshBadges();
     };
+    const handleSkippedChange = () => {
+      setSkippedRev((rev) => rev + 1);
+    };
     window.addEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, handleHiddenChange);
+    window.addEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, handleSkippedChange);
     return () => {
       window.removeEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, handleHiddenChange);
+      window.removeEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, handleSkippedChange);
     };
   }, [refreshBadges]);
 
@@ -164,17 +178,27 @@ export default function AdminLayout({
       const st = getProductStatus(p);
       return st === 'out' || st === 'low';
     }).length;
+    const computedReceive = buildPurchaseList(badgeProducts, badgeRequests).length;
 
     const pendingRequests = badgeRequests.filter((r) => r.status === 'pending');
     const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
 
     return {
       restockCount: restockCount ?? computedRestock,
+      receiveCount: receiveCount ?? computedReceive,
       pendingRequests,
       pendingCount: pendingRequestCount ?? pendingRequests.length,
       unreadNotifCount,
     };
-  }, [badgeProducts, badgeRequests, notifications, pendingRequestCount, restockCount]);
+  }, [
+    badgeProducts,
+    badgeRequests,
+    notifications,
+    pendingRequestCount,
+    restockCount,
+    receiveCount,
+    skippedRev,
+  ]);
 
   const handleSelectAdminNotification = (notif: AppNotification) => {
     setNotifOpen(false);
@@ -239,6 +263,7 @@ export default function AdminLayout({
 
   const displayName = user?.name || user?.username || 'Donut';
   const isExtraRouteActive =
+    location.pathname.startsWith('/admin/receive') ||
     location.pathname.startsWith('/admin/users') ||
     location.pathname.startsWith('/admin/reports');
 
@@ -276,6 +301,21 @@ export default function AdminLayout({
             >
               <BoxIcon />
               <span>สินค้า</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/receive"
+              className={({ isActive }) =>
+                `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+              }
+            >
+              <ReceiveIcon />
+              <span>รับเข้าคลัง</span>
+              {liveStats.receiveCount > 0 && (
+                <span className="admin-sidebar__badge admin-sidebar__badge--green">
+                  {liveStats.receiveCount}
+                </span>
+              )}
             </NavLink>
 
             <NavLink
@@ -461,6 +501,25 @@ export default function AdminLayout({
             </div>
 
             <div className="admin-sidebar__scroll">
+              <div className="admin-sidebar__section-label">จัดการคลังสินค้า</div>
+              <nav className="admin-sidebar__nav">
+                <NavLink
+                  to="/admin/receive"
+                  onClick={() => setMobileMoreOpen(false)}
+                  className={({ isActive }) =>
+                    `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+                  }
+                >
+                  <ReceiveIcon />
+                  <span>รับเข้าคลัง</span>
+                  {liveStats.receiveCount > 0 && (
+                    <span className="admin-sidebar__badge admin-sidebar__badge--green">
+                      {liveStats.receiveCount}
+                    </span>
+                  )}
+                </NavLink>
+              </nav>
+
               <AdminSystemNav onLinkClick={() => setMobileMoreOpen(false)} />
             </div>
 

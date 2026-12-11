@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AdminLayout from '../../components/admin/AdminLayout';
 import BulkCancelPurchaseModal from '../../components/admin/BulkCancelPurchaseModal';
 import BulkReceiveModal from '../../components/admin/BulkReceiveModal';
 import CancelPurchaseModal from '../../components/admin/CancelPurchaseModal';
@@ -21,11 +22,18 @@ import {
   SKIPPED_RESTOCK_CHANGE_EVENT,
 } from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
-import { fetchApprovedRequests } from '../../services/requestService';
+import {
+  fetchAllRequests,
+  fetchApprovedRequests,
+} from '../../services/requestService';
 import { getProductStatus, type Product } from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import './UserProductsPage.css';
 import './StaffReceivePage.css';
+
+interface StaffReceivePageProps {
+  mode?: 'staff' | 'admin';
+}
 
 type SourceFilter = 'all' | 'restock' | 'request';
 type SelectionMode = 'none' | 'receive' | 'cancel';
@@ -70,7 +78,10 @@ function PackageCheckIcon() {
   );
 }
 
-export default function StaffReceivePage() {
+export default function StaffReceivePage({
+  mode = 'staff',
+}: StaffReceivePageProps) {
+  const isAdminMode = mode === 'admin';
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [approvedRequests, setApprovedRequests] = useState<ProductRequest[]>([]);
@@ -88,7 +99,6 @@ export default function StaffReceivePage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
-  const [bulkReceiveMode, setBulkReceiveMode] = useState<'all' | 'selected'>('all');
   const [isBulkReceiving, setIsBulkReceiving] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(
     null,
@@ -126,7 +136,7 @@ export default function StaffReceivePage() {
     try {
       const [prods, reqs] = await Promise.all([
         fetchProducts(),
-        fetchApprovedRequests(),
+        isAdminMode ? fetchAllRequests() : fetchApprovedRequests(),
       ]);
       setProducts(prods);
       setApprovedRequests(reqs);
@@ -140,7 +150,7 @@ export default function StaffReceivePage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isAdminMode]);
 
   useEffect(() => {
     void refreshData(true);
@@ -398,156 +408,136 @@ export default function StaffReceivePage() {
     }
   };
 
-  return (
-    <UserLayout
-      urgentItems={headerNotif.urgentItems}
-      badgeCount={headerNotif.outCount}
-      onSelectNotification={(item) =>
-        navigate(`/user/products/${item.id}/status`)
-      }
-    >
-      <div className="user-shell__container">
-        <main className="staff-receive-page">
-          <header className="staff-receive-page__heading">
-            <h1>รับเข้าคลัง</h1>
-            <p>รายการสินค้าที่ต้องเติมและคำขอที่แอดมินอนุมัติแล้ว</p>
-          </header>
+  const pageMain = (
+    <main className="staff-receive-page">
+      <header className="staff-receive-page__heading">
+        <h1>รับเข้าคลัง</h1>
+        <p>รายการสินค้าที่ต้องเติมและคำขอที่แอดมินอนุมัติแล้ว</p>
+      </header>
 
-          {/* Summary Card */}
-          <section
-            className="staff-receive-summary"
-            aria-label="สรุปรายการรอรับเข้าคลัง"
-          >
-            <div className="staff-receive-summary__main">
-              <span className="staff-receive-summary__icon" aria-hidden="true">
-                <PackageCheckIcon />
+      {/* Summary Card */}
+      <section
+        className="staff-receive-summary"
+        aria-label="สรุปรายการรอรับเข้าคลัง"
+      >
+        <div className="staff-receive-summary__main">
+          <span className="staff-receive-summary__icon" aria-hidden="true">
+            <PackageCheckIcon />
+          </span>
+          <div className="staff-receive-summary__text">
+            <div className="staff-receive-summary__count-row">
+              <span className="staff-receive-summary__count">
+                {purchaseItems.length}
               </span>
-              <div className="staff-receive-summary__text">
-                <div className="staff-receive-summary__count-row">
-                  <span className="staff-receive-summary__count">
-                    {purchaseItems.length}
-                  </span>
-                  <span className="staff-receive-summary__label">
-                    รายการรอเติม / รับเข้าคลัง
-                  </span>
-                </div>
-                <span className="staff-receive-summary__sub">
-                  กด “รับเข้าคลัง” เมื่อของมาส่ง หรือ “ยกเลิก” หากไม่ได้ซื้อสินค้ามา
-                </span>
-              </div>
+              <span className="staff-receive-summary__label">
+                รายการรอเติม / รับเข้าคลัง
+              </span>
             </div>
+            <span className="staff-receive-summary__sub">
+              กด “รับเข้าคลัง” เมื่อของมาส่ง หรือ “ยกเลิก” หากไม่ได้ซื้อสินค้ามา
+            </span>
+          </div>
+        </div>
 
-            {filteredItems.length > 0 && (
-              <div className="staff-receive-summary__actions">
-                <button
-                  type="button"
-                  className={`multi-cancel-toggle-btn ${
-                    selectMode === 'cancel' ? 'multi-cancel-toggle-btn--active' : ''
-                  }`}
-                  onClick={() => toggleSelectionMode('cancel')}
-                >
-                  {selectMode === 'cancel' ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
-                </button>
-                <button
-                  type="button"
-                  className={`multi-receive-toggle-btn ${
-                    selectMode === 'receive' ? 'multi-receive-toggle-btn--active' : ''
-                  }`}
-                  onClick={() => toggleSelectionMode('receive')}
-                >
-                  {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'เลือกรับเข้า'}
-                </button>
-                <button
-                  type="button"
-                  className="staff-receive-all-btn"
-                  onClick={() => {
-                    setBulkError(null);
-                    setBulkReceiveMode('all');
-                    setBulkReceiveOpen(true);
-                  }}
-                >
-                  ✓ รับเข้าคลังทั้งหมด ({filteredItems.length})
-                </button>
-              </div>
-            )}
-          </section>
+        {filteredItems.length > 0 && (
+          <div className="staff-receive-summary__actions">
+            <button
+              type="button"
+              className={`multi-cancel-toggle-btn ${
+                selectMode === 'cancel' ? 'multi-cancel-toggle-btn--active' : ''
+              }`}
+              onClick={() => toggleSelectionMode('cancel')}
+            >
+              {selectMode === 'cancel' ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+            </button>
+            <button
+              type="button"
+              className={`multi-receive-toggle-btn ${
+                selectMode === 'receive' ? 'multi-receive-toggle-btn--active' : ''
+              }`}
+              onClick={() => toggleSelectionMode('receive')}
+            >
+              {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'รับเข้าหลายรายการ'}
+            </button>
+          </div>
+        )}
+      </section>
 
-          {selectMode !== 'none' && filteredItems.length > 0 && (
-            <div
+      {selectMode !== 'none' && filteredItems.length > 0 && (
+        <div
+          className={
+            selectMode === 'receive' ? 'multi-receive-bar' : 'multi-cancel-bar'
+          }
+          role="region"
+          aria-label={
+            selectMode === 'receive'
+              ? 'แถบเลือกรับสินค้าเข้าคลังหลายรายการ'
+              : 'แถบยกเลิกหลายรายการ'
+          }
+        >
+          <div className="multi-cancel-bar__left">
+            <button
+              type="button"
+              className="multi-cancel-bar__select-all"
+              onClick={handleToggleSelectAllVisible}
+            >
+              <span
+                className={`multi-select-checkbox ${
+                  selectMode === 'receive' ? 'multi-select-checkbox--green' : ''
+                } ${allVisibleSelected ? 'multi-select-checkbox--checked' : ''}`}
+                aria-hidden="true"
+              >
+                {allVisibleSelected ? '✓' : ''}
+              </span>
+              <span>เลือกทั้งหมด ({filteredItems.length})</span>
+            </button>
+            <span
               className={
-                selectMode === 'receive' ? 'multi-receive-bar' : 'multi-cancel-bar'
-              }
-              role="region"
-              aria-label={
                 selectMode === 'receive'
-                  ? 'แถบเลือกรับสินค้าเข้าคลังหลายรายการ'
-                  : 'แถบยกเลิกหลายรายการ'
+                  ? 'multi-receive-bar__count'
+                  : 'multi-cancel-bar__count'
               }
             >
-              <div className="multi-cancel-bar__left">
-                <button
-                  type="button"
-                  className="multi-cancel-bar__select-all"
-                  onClick={handleToggleSelectAllVisible}
-                >
-                  <span
-                    className={`multi-select-checkbox ${
-                      selectMode === 'receive' ? 'multi-select-checkbox--green' : ''
-                    } ${allVisibleSelected ? 'multi-select-checkbox--checked' : ''}`}
-                    aria-hidden="true"
-                  >
-                    {allVisibleSelected ? '✓' : ''}
-                  </span>
-                  <span>เลือกทั้งหมด ({filteredItems.length})</span>
-                </button>
-                <span
-                  className={
-                    selectMode === 'receive'
-                      ? 'multi-receive-bar__count'
-                      : 'multi-cancel-bar__count'
-                  }
-                >
-                  เลือกแล้ว {selectedItems.length} รายการ
-                </span>
-              </div>
+              เลือกแล้ว {selectedItems.length} รายการ
+            </span>
+          </div>
 
-              <div className="multi-cancel-bar__actions">
-                <button
-                  type="button"
-                  className="multi-cancel-bar__exit"
-                  onClick={closeSelectionMode}
-                >
-                  ปิด
-                </button>
-                {selectMode === 'receive' ? (
-                  <button
-                    type="button"
-                    className="multi-receive-bar__confirm"
-                    disabled={selectedItems.length === 0}
-                    onClick={() => {
-                      setBulkError(null);
-                      setBulkReceiveMode('selected');
-                      setBulkReceiveOpen(true);
-                    }}
-                  >
-                    ✓ รับเข้าที่เลือก ({selectedItems.length})
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="multi-cancel-bar__confirm"
-                    disabled={selectedItems.length === 0}
-                    onClick={() => {
-                      setBulkCancelError(null);
-                      setBulkCancelOpen(true);
-                    }}
-                  >
-                    ยกเลิกที่เลือก ({selectedItems.length})
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+          <div className="multi-cancel-bar__actions">
+            <button
+              type="button"
+              className="multi-cancel-bar__exit"
+              onClick={closeSelectionMode}
+            >
+              ปิด
+            </button>
+            {selectMode === 'receive' ? (
+              <button
+                type="button"
+                className="multi-receive-bar__confirm"
+                disabled={selectedItems.length === 0}
+                onClick={() => {
+                  setBulkError(null);
+                  setBulkReceiveOpen(true);
+                }}
+              >
+                ✓ รับเข้าที่เลือก ({selectedItems.length})
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="multi-cancel-bar__confirm"
+                disabled={selectedItems.length === 0}
+                onClick={() => {
+                  setBulkCancelError(null);
+                  setBulkCancelOpen(true);
+                }}
+              >
+                ยกเลิกที่เลือก ({selectedItems.length})
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
           {/* Search & Source Filter */}
           <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง">
@@ -755,8 +745,10 @@ export default function StaffReceivePage() {
             </section>
           )}
         </main>
-      </div>
+  );
 
+  const overlays = (
+    <>
       <ReceivePurchaseModal
         item={receivingItem}
         isSubmitting={isReceiving}
@@ -785,8 +777,8 @@ export default function StaffReceivePage() {
 
       <BulkReceiveModal
         isOpen={bulkReceiveOpen}
-        items={bulkReceiveMode === 'selected' ? selectedItems : filteredItems}
-        mode={bulkReceiveMode}
+        items={selectedItems}
+        mode="selected"
         isSubmitting={isBulkReceiving}
         progress={bulkProgress}
         errorMessage={bulkError}
@@ -819,6 +811,28 @@ export default function StaffReceivePage() {
           {toastMessage}
         </div>
       )}
+    </>
+  );
+
+  if (isAdminMode) {
+    return (
+      <AdminLayout receiveCount={purchaseItems.length}>
+        {pageMain}
+        {overlays}
+      </AdminLayout>
+    );
+  }
+
+  return (
+    <UserLayout
+      urgentItems={headerNotif.urgentItems}
+      badgeCount={headerNotif.outCount}
+      onSelectNotification={(item) =>
+        navigate(`/user/products/${item.id}/status`)
+      }
+    >
+      <div className="user-shell__container">{pageMain}</div>
+      {overlays}
     </UserLayout>
   );
 }

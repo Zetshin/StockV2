@@ -135,7 +135,6 @@ export default function AdminReportsPage() {
 
   // Bulk receive modal state
   const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
-  const [bulkReceiveMode, setBulkReceiveMode] = useState<'all' | 'selected'>('all');
   const [isBulkReceiving, setIsBulkReceiving] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(
     null,
@@ -995,18 +994,7 @@ export default function AdminReportsPage() {
                     }`}
                     onClick={() => toggleSelectionMode('receive')}
                   >
-                    {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'เลือกรับเข้า'}
-                  </button>
-                  <button
-                    type="button"
-                    className="staff-receive-all-btn"
-                    onClick={() => {
-                      setBulkError(null);
-                      setBulkReceiveMode('all');
-                      setBulkReceiveOpen(true);
-                    }}
-                  >
-                    ✓ รับเข้าคลังทั้งหมด ({filteredPurchaseItems.length})
+                    {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'รับเข้าหลายรายการ'}
                   </button>
                 </div>
               )}
@@ -1066,7 +1054,6 @@ export default function AdminReportsPage() {
                       disabled={selectedPurchaseItems.length === 0}
                       onClick={() => {
                         setBulkError(null);
-                        setBulkReceiveMode('selected');
                         setBulkReceiveOpen(true);
                       }}
                     >
@@ -1516,12 +1503,8 @@ export default function AdminReportsPage() {
 
       <BulkReceiveModal
         isOpen={bulkReceiveOpen}
-        items={
-          bulkReceiveMode === 'selected'
-            ? selectedPurchaseItems
-            : filteredPurchaseItems
-        }
-        mode={bulkReceiveMode}
+        items={selectedPurchaseItems}
+        mode="selected"
         isSubmitting={isBulkReceiving}
         progress={bulkProgress}
         errorMessage={bulkError}

@@ -162,6 +162,14 @@ export default function App() {
             }
           />
           <Route
+            path="/admin/receive"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <StaffReceivePage mode="admin" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/admin/products/:productId/status"
             element={
               <ProtectedRoute allowedRoles={['admin']}>

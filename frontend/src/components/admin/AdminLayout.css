@@ -593,6 +593,11 @@
   color: #ffffff;
 }
 
+.admin-sidebar__badge--green {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
 .admin-sidebar__footer {
   border-top: 1px solid #f1f5f9;
   padding: 14px 8px 2px;
