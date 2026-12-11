@@ -47,36 +47,76 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   padding: 14px 18px;
 }
 
 .admin-header__left {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 12px;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .admin-header__toggle {
-  display: none;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 11px;
   background-color: #f8fafd;
   color: #0f172a;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
 }
 
 .admin-header__toggle:hover {
   background-color: #eff6ff;
   border-color: #bfdbfe;
   color: #2563eb;
+}
+
+.admin-header__toggle:active {
+  transform: scale(0.95);
+}
+
+.admin-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.admin-header__logo {
+  display: block;
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+.admin-header__brand-name {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0b224b;
+  letter-spacing: -0.02em;
+}
+
+.admin-header__right {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
 }
 
 .admin-header__profile {
@@ -746,11 +786,21 @@
   }
 
   .admin-header__inner {
-    padding: 12px 26px;
+    padding: 12px 28px;
   }
 
-  .admin-header__toggle {
+  .admin-header__left {
     display: inline-flex;
+  }
+
+  .admin-layout--sidebar-open .admin-header__brand {
+    display: none;
+  }
+
+  .admin-header__right {
+    width: auto;
+    justify-content: flex-end;
+    gap: 16px;
   }
 
   .admin-layout__content {

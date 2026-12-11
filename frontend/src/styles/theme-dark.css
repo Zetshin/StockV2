@@ -11,6 +11,7 @@
 /* Logos on dark surfaces */
 :root[data-theme='dark'] .login-logo,
 :root[data-theme='dark'] .webapp-header__logo,
+:root[data-theme='dark'] .admin-header__logo,
 :root[data-theme='dark'] .pc-sidebar__logo,
 :root[data-theme='dark'] .admin-sidebar__logo {
   filter: brightness(1.08) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
@@ -109,6 +110,7 @@
 }
 
 :root[data-theme='dark'] .webapp-header__brand-name,
+:root[data-theme='dark'] .admin-header__brand-name,
 :root[data-theme='dark'] .user-header__greeting,
 :root[data-theme='dark'] .admin-header__greeting,
 :root[data-theme='dark'] .pc-sidebar__brand-name,
