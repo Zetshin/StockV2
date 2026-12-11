@@ -71,11 +71,33 @@ function SidebarBrand() {
   );
 }
 
-function AdminSystemNav({ onLinkClick }: { onLinkClick?: () => void }) {
+function AdminSystemNav({
+  receiveCount,
+  onLinkClick,
+}: {
+  receiveCount: number;
+  onLinkClick?: () => void;
+}) {
   return (
     <>
       <div className="admin-sidebar__section-label">ระบบผู้ดูแล</div>
       <nav className="admin-sidebar__nav">
+        <NavLink
+          to="/admin/receive"
+          onClick={onLinkClick}
+          className={({ isActive }) =>
+            `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+          }
+        >
+          <ReceiveIcon />
+          <span>รับเข้าคลัง</span>
+          {receiveCount > 0 && (
+            <span className="admin-sidebar__badge admin-sidebar__badge--green">
+              {receiveCount}
+            </span>
+          )}
+        </NavLink>
+
         <NavLink
           to="/admin/users"
           onClick={onLinkClick}
@@ -304,21 +326,6 @@ export default function AdminLayout({
             </NavLink>
 
             <NavLink
-              to="/admin/receive"
-              className={({ isActive }) =>
-                `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
-              }
-            >
-              <ReceiveIcon />
-              <span>รับเข้าคลัง</span>
-              {liveStats.receiveCount > 0 && (
-                <span className="admin-sidebar__badge admin-sidebar__badge--green">
-                  {liveStats.receiveCount}
-                </span>
-              )}
-            </NavLink>
-
-            <NavLink
               to="/admin/requests"
               className={({ isActive }) =>
                 `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
@@ -334,7 +341,7 @@ export default function AdminLayout({
             </NavLink>
           </nav>
 
-          <AdminSystemNav />
+          <AdminSystemNav receiveCount={liveStats.receiveCount} />
         </div>
 
         <SidebarFooter displayName={displayName} />
@@ -501,26 +508,10 @@ export default function AdminLayout({
             </div>
 
             <div className="admin-sidebar__scroll">
-              <div className="admin-sidebar__section-label">จัดการคลังสินค้า</div>
-              <nav className="admin-sidebar__nav">
-                <NavLink
-                  to="/admin/receive"
-                  onClick={() => setMobileMoreOpen(false)}
-                  className={({ isActive }) =>
-                    `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
-                  }
-                >
-                  <ReceiveIcon />
-                  <span>รับเข้าคลัง</span>
-                  {liveStats.receiveCount > 0 && (
-                    <span className="admin-sidebar__badge admin-sidebar__badge--green">
-                      {liveStats.receiveCount}
-                    </span>
-                  )}
-                </NavLink>
-              </nav>
-
-              <AdminSystemNav onLinkClick={() => setMobileMoreOpen(false)} />
+              <AdminSystemNav
+                receiveCount={liveStats.receiveCount}
+                onLinkClick={() => setMobileMoreOpen(false)}
+              />
             </div>
 
             <SidebarFooter displayName={displayName} />
