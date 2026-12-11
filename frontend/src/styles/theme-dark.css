@@ -2680,3 +2680,74 @@
 :root[data-theme='dark'] .purchase-multi-cancel-wrap {
   border-bottom-color: #243247;
 }
+
+/* Multi-Select Bulk Receive UI Dark Theme */
+:root[data-theme='dark'] .multi-select-checkbox--green:hover {
+  border-color: #4ade80;
+}
+
+:root[data-theme='dark'] .multi-select-checkbox--green.multi-select-checkbox--checked {
+  background-color: #16a34a;
+  border-color: #16a34a;
+}
+
+:root[data-theme='dark'] .multi-receive-bar {
+  background-color: rgba(22, 163, 74, 0.14);
+  border-color: rgba(74, 222, 128, 0.34);
+}
+
+:root[data-theme='dark'] .multi-receive-bar__count,
+:root[data-theme='dark'] .bulk-receive-select-strip__count {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .multi-receive-toggle-btn {
+  background-color: rgba(22, 163, 74, 0.14);
+  border-color: rgba(74, 222, 128, 0.38);
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .multi-receive-toggle-btn:hover {
+  background-color: rgba(22, 163, 74, 0.24);
+  border-color: rgba(74, 222, 128, 0.55);
+}
+
+:root[data-theme='dark'] .multi-receive-toggle-btn--active {
+  background-color: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .staff-receive-row--selectable:hover {
+  background-color: rgba(148, 163, 184, 0.08);
+}
+
+:root[data-theme='dark'] .staff-receive-row--selected:hover {
+  background-color: rgba(239, 68, 68, 0.15);
+}
+
+:root[data-theme='dark'] .staff-receive-row--selected-receive {
+  background-color: rgba(22, 163, 74, 0.12);
+}
+
+:root[data-theme='dark'] .staff-receive-row--selected-receive:hover {
+  background-color: rgba(22, 163, 74, 0.18);
+}
+
+:root[data-theme='dark'] .bulk-receive-select-strip {
+  background-color: #131d31;
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .bulk-receive-select-strip__toggle {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .bulk-receive-item--selectable:hover {
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+:root[data-theme='dark'] .bulk-receive-item--checked {
+  background-color: rgba(22, 163, 74, 0.14);
+  border-color: rgba(74, 222, 128, 0.35);
+}

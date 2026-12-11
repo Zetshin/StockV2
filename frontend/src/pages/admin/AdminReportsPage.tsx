@@ -55,9 +55,33 @@ import type { ManagedUser } from '../../types/managedUser';
 import { STATUS_LABELS, type Product } from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import './AdminReportsPage.css';
+import '../user/StaffReceivePage.css';
 
 type ReportTab = 'purchase' | 'changes';
 type ChangeCategoryChip = 'all' | 'stock' | 'manage';
+type PurchaseSourceFilter = 'all' | 'restock' | 'request';
+type SelectionMode = 'none' | 'receive' | 'cancel';
+
+function PackageCheckIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16.5 9.4 7.55 4.24" />
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <line x1="12" y1="22" x2="12" y2="12" />
+    </svg>
+  );
+}
 
 function describeEntryForExport(item: StockHistoryEntry): string {
   if (
@@ -83,6 +107,7 @@ export default function AdminReportsPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ReportTab>('purchase');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<PurchaseSourceFilter>('all');
 
   // Change-log filters
   const [startDate, setStartDate] = useState('');
@@ -108,17 +133,18 @@ export default function AdminReportsPage() {
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  // Bulk receive all modal state
+  // Bulk receive modal state
   const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
+  const [bulkReceiveMode, setBulkReceiveMode] = useState<'all' | 'selected'>('all');
   const [isBulkReceiving, setIsBulkReceiving] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(
     null,
   );
   const [bulkError, setBulkError] = useState<string | null>(null);
 
-  // Multi-select bulk cancel state
-  const [selectCancelMode, setSelectCancelMode] = useState(false);
-  const [selectedCancelIds, setSelectedCancelIds] = useState<string[]>([]);
+  // Multi-select state (receive or cancel)
+  const [selectMode, setSelectMode] = useState<SelectionMode>('none');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkCancelOpen, setBulkCancelOpen] = useState(false);
   const [isBulkCancelling, setIsBulkCancelling] = useState(false);
   const [bulkCancelProgress, setBulkCancelProgress] = useState<{
@@ -235,6 +261,8 @@ export default function AdminReportsPage() {
 
   useEffect(() => {
     setExportMenuOpen(false);
+    setSelectMode('none');
+    setSelectedIds([]);
   }, [activeTab]);
 
   useEffect(() => {
@@ -316,15 +344,18 @@ export default function AdminReportsPage() {
     }
   };
 
-  const handleConfirmBulkReceive = async (sharedNote: string) => {
-    if (isBulkReceiving || filteredPurchaseItems.length === 0) return;
+  const handleConfirmBulkReceive = async (
+    targetItems: PurchaseListItem[],
+    sharedNote: string,
+  ) => {
+    if (isBulkReceiving || targetItems.length === 0) return;
     setIsBulkReceiving(true);
     setBulkError(null);
-    setBulkProgress({ done: 0, total: filteredPurchaseItems.length });
+    setBulkProgress({ done: 0, total: targetItems.length });
 
     try {
       const result = await receivePurchaseItemsBulk(
-        filteredPurchaseItems,
+        targetItems,
         sharedNote,
         products,
         (done, total) => setBulkProgress({ done, total }),
@@ -333,9 +364,11 @@ export default function AdminReportsPage() {
 
       if (result.failed.length === 0) {
         showToast(
-          `รับสินค้าเข้าคลังทั้งหมด ${result.succeeded} รายการเรียบร้อยแล้ว`,
+          `รับสินค้าเข้าคลัง ${result.succeeded} รายการเรียบร้อยแล้ว`,
         );
         setBulkReceiveOpen(false);
+        setSelectedIds([]);
+        setSelectMode('none');
       } else {
         setBulkError(
           `รับเข้าคลังสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
@@ -345,7 +378,7 @@ export default function AdminReportsPage() {
       setBulkError(
         err instanceof Error
           ? err.message
-          : 'ไม่สามารถรับสินค้าเข้าคลังทั้งหมดได้',
+          : 'ไม่สามารถรับสินค้าเข้าคลังตามที่เลือกได้',
       );
     } finally {
       setIsBulkReceiving(false);
@@ -353,37 +386,65 @@ export default function AdminReportsPage() {
     }
   };
 
+  const purchaseCounts = useMemo(() => {
+    let restock = 0;
+    let request = 0;
+    for (const item of purchaseItems) {
+      if (item.sourceType === 'restock') restock += 1;
+      if (
+        item.sourceType === 'request' ||
+        (item.linkedRequests && item.linkedRequests.length > 0)
+      ) {
+        request += 1;
+      }
+    }
+    return { all: purchaseItems.length, restock, request };
+  }, [purchaseItems]);
+
   const filteredPurchaseItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return purchaseItems;
-    return purchaseItems.filter((item) =>
-      `${item.productName} ${item.sourceLabel} ${item.subDetail} ${item.quantityText}`
-        .toLowerCase()
-        .includes(query),
-    );
-  }, [purchaseItems, searchQuery]);
+    return purchaseItems.filter((item) => {
+      if (sourceFilter === 'restock' && item.sourceType !== 'restock') {
+        return false;
+      }
+      if (
+        sourceFilter === 'request' &&
+        item.sourceType !== 'request' &&
+        !(item.linkedRequests && item.linkedRequests.length > 0)
+      ) {
+        return false;
+      }
+      if (query) {
+        return `${item.productName} ${item.sourceLabel} ${item.subDetail} ${item.quantityText}`
+          .toLowerCase()
+          .includes(query);
+      }
+      return true;
+    });
+  }, [purchaseItems, sourceFilter, searchQuery]);
 
-  const selectedCancelItems = useMemo(
+  const selectedPurchaseItems = useMemo(
     () =>
-      filteredPurchaseItems.filter((item) =>
-        selectedCancelIds.includes(item.id),
-      ),
-    [filteredPurchaseItems, selectedCancelIds],
+      filteredPurchaseItems.filter((item) => selectedIds.includes(item.id)),
+    [filteredPurchaseItems, selectedIds],
   );
 
   const allVisibleSelected =
     filteredPurchaseItems.length > 0 &&
-    filteredPurchaseItems.every((item) => selectedCancelIds.includes(item.id));
+    filteredPurchaseItems.every((item) => selectedIds.includes(item.id));
 
-  const toggleSelectCancelMode = () => {
-    setSelectCancelMode((prev) => {
-      if (prev) setSelectedCancelIds([]);
-      return !prev;
-    });
+  const toggleSelectionMode = (target: 'receive' | 'cancel') => {
+    setSelectedIds([]);
+    setSelectMode((prev) => (prev === target ? 'none' : target));
   };
 
-  const handleToggleCancelId = (itemId: string) => {
-    setSelectedCancelIds((prev) =>
+  const closeSelectionMode = () => {
+    setSelectMode('none');
+    setSelectedIds([]);
+  };
+
+  const handleToggleSelectId = (itemId: string) => {
+    setSelectedIds((prev) =>
       prev.includes(itemId)
         ? prev.filter((id) => id !== itemId)
         : [...prev, itemId],
@@ -393,13 +454,9 @@ export default function AdminReportsPage() {
   const handleToggleSelectAllVisible = () => {
     const visibleIds = filteredPurchaseItems.map((item) => item.id);
     if (allVisibleSelected) {
-      setSelectedCancelIds((prev) =>
-        prev.filter((id) => !visibleIds.includes(id)),
-      );
+      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
     } else {
-      setSelectedCancelIds((prev) =>
-        Array.from(new Set([...prev, ...visibleIds])),
-      );
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
     }
   };
 
@@ -407,14 +464,14 @@ export default function AdminReportsPage() {
     removeAllRestockFromStock: boolean;
     autoRemoveZeroStockFromRequests: boolean;
   }) => {
-    if (isBulkCancelling || selectedCancelItems.length === 0) return;
+    if (isBulkCancelling || selectedPurchaseItems.length === 0) return;
     setIsBulkCancelling(true);
     setBulkCancelError(null);
-    setBulkCancelProgress({ done: 0, total: selectedCancelItems.length });
+    setBulkCancelProgress({ done: 0, total: selectedPurchaseItems.length });
 
     try {
       const result = await cancelPurchaseItemsBulk(
-        selectedCancelItems,
+        selectedPurchaseItems,
         options,
         (done, total) => setBulkCancelProgress({ done, total }),
       );
@@ -426,8 +483,8 @@ export default function AdminReportsPage() {
           `ยกเลิกรายการที่ไม่ได้ซื้อ ${result.succeeded} รายการเรียบร้อยแล้ว`,
         );
         setBulkCancelOpen(false);
-        setSelectedCancelIds([]);
-        setSelectCancelMode(false);
+        setSelectedIds([]);
+        setSelectMode('none');
       } else {
         setBulkCancelError(
           `ยกเลิกสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
@@ -712,6 +769,148 @@ export default function AdminReportsPage() {
 
   const dateRangeLabel = formatThaiBERangeLabel(startDate, endDate);
 
+  const searchExportBar = (
+    <div className="reports-search-row">
+      <div className="reports-search-box">
+        <input
+          type="search"
+          className="reports-search-box__input"
+          placeholder={
+            activeTab === 'purchase'
+              ? 'ค้นหาชื่อสินค้า หรือชื่อผู้ขอ...'
+              : 'ค้นหาชื่อสินค้า'
+          }
+          aria-label={
+            activeTab === 'purchase'
+              ? 'ค้นหาชื่อสินค้า หรือชื่อผู้ขอ'
+              : 'ค้นหาชื่อสินค้า'
+          }
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            className="reports-search-box__clear"
+            onClick={() => setSearchQuery('')}
+            aria-label="ล้างคำค้นหา"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      <div className="reports-export-dropdown" ref={exportMenuRef}>
+        <button
+          type="button"
+          className={`export-trigger-btn ${
+            exportMenuOpen ? 'export-trigger-btn--open' : ''
+          }`}
+          onClick={() => setExportMenuOpen((prev) => !prev)}
+          aria-haspopup="menu"
+          aria-expanded={exportMenuOpen}
+        >
+          <ExportIcon />
+          <span>ส่งออก</span>
+          <span
+            className={`export-trigger-btn__chevron ${
+              exportMenuOpen ? 'export-trigger-btn__chevron--open' : ''
+            }`}
+          >
+            <ChevronDownIcon />
+          </span>
+        </button>
+
+        {exportMenuOpen && (
+          <div
+            className="export-dropdown-menu"
+            role="menu"
+            aria-label="เลือกประเภทไฟล์ส่งออก"
+          >
+            <div className="export-dropdown-menu__header">
+              ประเภทไฟล์ส่งออก
+            </div>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="export-menu-item export-menu-item--txt"
+              onClick={() => {
+                setExportMenuOpen(false);
+                void handleOpenTextExport();
+              }}
+            >
+              <span className="export-menu-item__icon export-menu-item__icon--txt">
+                <TxtFileIcon />
+              </span>
+              <span className="export-menu-item__body">
+                <span className="export-menu-item__title-row">
+                  <strong className="export-menu-item__title">Text</strong>
+                  <span className="export-menu-item__badge export-menu-item__badge--txt">
+                    .TXT
+                  </span>
+                </span>
+                <span className="export-menu-item__desc">
+                  คัดลอกข้อความหรือบันทึกไฟล์ข้อความ
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="export-menu-item export-menu-item--xls"
+              onClick={() => {
+                setExportMenuOpen(false);
+                handleExport('xls');
+              }}
+            >
+              <span className="export-menu-item__icon export-menu-item__icon--xls">
+                <XlsFileIcon />
+              </span>
+              <span className="export-menu-item__body">
+                <span className="export-menu-item__title-row">
+                  <strong className="export-menu-item__title">Excel</strong>
+                  <span className="export-menu-item__badge export-menu-item__badge--xls">
+                    .XLS
+                  </span>
+                </span>
+                <span className="export-menu-item__desc">
+                  ไฟล์ตาราง Microsoft Excel สำหรับสรุปข้อมูล
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="export-menu-item export-menu-item--pdf"
+              onClick={() => {
+                setExportMenuOpen(false);
+                handleExport('pdf');
+              }}
+            >
+              <span className="export-menu-item__icon export-menu-item__icon--pdf">
+                <PdfFileIcon />
+              </span>
+              <span className="export-menu-item__body">
+                <span className="export-menu-item__title-row">
+                  <strong className="export-menu-item__title">PDF</strong>
+                  <span className="export-menu-item__badge export-menu-item__badge--pdf">
+                    .PDF
+                  </span>
+                </span>
+                <span className="export-menu-item__desc">
+                  เหมาะสำหรับเอกสารและการพิมพ์
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <AdminLayout>
       <main className="admin-reports-page">
@@ -719,7 +918,7 @@ export default function AdminReportsPage() {
           <h1>รายงาน</h1>
           <p>
             {activeTab === 'purchase'
-              ? 'รวมรายการเติมสต๊อกและคำขอพนักงาน'
+              ? 'รายการสินค้าที่ต้องเติมและคำขอที่อนุมัติแล้ว พร้อมรับเข้าคลัง'
               : 'ตรวจสอบรายการย้อนหลังและส่งออกข้อมูล'}
           </p>
         </header>
@@ -751,245 +950,227 @@ export default function AdminReportsPage() {
           </button>
         </div>
 
-        {/* Search Input + XLS / PDF Export Buttons */}
-        <div className="reports-search-row">
-          <div className="reports-search-box">
-            <input
-              type="search"
-              className="reports-search-box__input"
-              placeholder="ค้นหาชื่อสินค้า"
-              aria-label="ค้นหาชื่อสินค้า"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                className="reports-search-box__clear"
-                onClick={() => setSearchQuery('')}
-                aria-label="ล้างคำค้นหา"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          <div className="reports-export-dropdown" ref={exportMenuRef}>
-            <button
-              type="button"
-              className={`export-trigger-btn ${
-                exportMenuOpen ? 'export-trigger-btn--open' : ''
-              }`}
-              onClick={() => setExportMenuOpen((prev) => !prev)}
-              aria-haspopup="menu"
-              aria-expanded={exportMenuOpen}
+        {activeTab === 'purchase' ? (
+          /* Tab 1: รายการซื้อ / รับเข้าคลัง (mirrors StaffReceivePage) */
+          <>
+            {/* Summary Card */}
+            <section
+              className="staff-receive-summary"
+              aria-label="สรุปรายการรอรับเข้าคลัง"
             >
-              <ExportIcon />
-              <span>ส่งออก</span>
-              <span
-                className={`export-trigger-btn__chevron ${
-                  exportMenuOpen ? 'export-trigger-btn__chevron--open' : ''
-                }`}
-              >
-                <ChevronDownIcon />
-              </span>
-            </button>
+              <div className="staff-receive-summary__main">
+                <span className="staff-receive-summary__icon" aria-hidden="true">
+                  <PackageCheckIcon />
+                </span>
+                <div className="staff-receive-summary__text">
+                  <div className="staff-receive-summary__count-row">
+                    <span className="staff-receive-summary__count">
+                      {purchaseItems.length}
+                    </span>
+                    <span className="staff-receive-summary__label">
+                      รายการรอเติม / รับเข้าคลัง
+                    </span>
+                  </div>
+                  <span className="staff-receive-summary__sub">
+                    กด “รับเข้าคลัง” เมื่อของมาส่ง หรือ “ยกเลิก” หากไม่ได้ซื้อสินค้ามา
+                  </span>
+                </div>
+              </div>
 
-            {exportMenuOpen && (
+              {filteredPurchaseItems.length > 0 && (
+                <div className="staff-receive-summary__actions">
+                  <button
+                    type="button"
+                    className={`multi-cancel-toggle-btn ${
+                      selectMode === 'cancel' ? 'multi-cancel-toggle-btn--active' : ''
+                    }`}
+                    onClick={() => toggleSelectionMode('cancel')}
+                  >
+                    {selectMode === 'cancel' ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`multi-receive-toggle-btn ${
+                      selectMode === 'receive' ? 'multi-receive-toggle-btn--active' : ''
+                    }`}
+                    onClick={() => toggleSelectionMode('receive')}
+                  >
+                    {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'เลือกรับเข้า'}
+                  </button>
+                  <button
+                    type="button"
+                    className="staff-receive-all-btn"
+                    onClick={() => {
+                      setBulkError(null);
+                      setBulkReceiveMode('all');
+                      setBulkReceiveOpen(true);
+                    }}
+                  >
+                    ✓ รับเข้าคลังทั้งหมด ({filteredPurchaseItems.length})
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {selectMode !== 'none' && filteredPurchaseItems.length > 0 && (
               <div
-                className="export-dropdown-menu"
-                role="menu"
-                aria-label="เลือกประเภทไฟล์ส่งออก"
+                className={
+                  selectMode === 'receive' ? 'multi-receive-bar' : 'multi-cancel-bar'
+                }
+                role="region"
+                aria-label={
+                  selectMode === 'receive'
+                    ? 'แถบเลือกรับสินค้าเข้าคลังหลายรายการ'
+                    : 'แถบยกเลิกหลายรายการ'
+                }
               >
-                <div className="export-dropdown-menu__header">
-                  ประเภทไฟล์ส่งออก
+                <div className="multi-cancel-bar__left">
+                  <button
+                    type="button"
+                    className="multi-cancel-bar__select-all"
+                    onClick={handleToggleSelectAllVisible}
+                  >
+                    <span
+                      className={`multi-select-checkbox ${
+                        selectMode === 'receive' ? 'multi-select-checkbox--green' : ''
+                      } ${allVisibleSelected ? 'multi-select-checkbox--checked' : ''}`}
+                      aria-hidden="true"
+                    >
+                      {allVisibleSelected ? '✓' : ''}
+                    </span>
+                    <span>เลือกทั้งหมด ({filteredPurchaseItems.length})</span>
+                  </button>
+                  <span
+                    className={
+                      selectMode === 'receive'
+                        ? 'multi-receive-bar__count'
+                        : 'multi-cancel-bar__count'
+                    }
+                  >
+                    เลือกแล้ว {selectedPurchaseItems.length} รายการ
+                  </span>
                 </div>
 
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="export-menu-item export-menu-item--txt"
-                  onClick={() => {
-                    setExportMenuOpen(false);
-                    void handleOpenTextExport();
-                  }}
-                >
-                  <span className="export-menu-item__icon export-menu-item__icon--txt">
-                    <TxtFileIcon />
-                  </span>
-                  <span className="export-menu-item__body">
-                    <span className="export-menu-item__title-row">
-                      <strong className="export-menu-item__title">Text</strong>
-                      <span className="export-menu-item__badge export-menu-item__badge--txt">
-                        .TXT
-                      </span>
-                    </span>
-                    <span className="export-menu-item__desc">
-                      คัดลอกข้อความหรือบันทึกไฟล์ข้อความ
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="export-menu-item export-menu-item--xls"
-                  onClick={() => {
-                    setExportMenuOpen(false);
-                    handleExport('xls');
-                  }}
-                >
-                  <span className="export-menu-item__icon export-menu-item__icon--xls">
-                    <XlsFileIcon />
-                  </span>
-                  <span className="export-menu-item__body">
-                    <span className="export-menu-item__title-row">
-                      <strong className="export-menu-item__title">Excel</strong>
-                      <span className="export-menu-item__badge export-menu-item__badge--xls">
-                        .XLS
-                      </span>
-                    </span>
-                    <span className="export-menu-item__desc">
-                      ไฟล์ตาราง Microsoft Excel สำหรับสรุปข้อมูล
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="export-menu-item export-menu-item--pdf"
-                  onClick={() => {
-                    setExportMenuOpen(false);
-                    handleExport('pdf');
-                  }}
-                >
-                  <span className="export-menu-item__icon export-menu-item__icon--pdf">
-                    <PdfFileIcon />
-                  </span>
-                  <span className="export-menu-item__body">
-                    <span className="export-menu-item__title-row">
-                      <strong className="export-menu-item__title">PDF</strong>
-                      <span className="export-menu-item__badge export-menu-item__badge--pdf">
-                        .PDF
-                      </span>
-                    </span>
-                    <span className="export-menu-item__desc">
-                      เหมาะสำหรับเอกสารและการพิมพ์
-                    </span>
-                  </span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {activeTab === 'purchase' ? (
-          /* Tab 1: รายการซื้อ */
-          <>
-            <section className="purchase-table-card" aria-label="ตารางรายการซื้อ">
-              <div className="purchase-table-head">
-                <span>สินค้า</span>
-                {filteredPurchaseItems.length > 0 ? (
-                  <div className="purchase-table-head__actions">
+                <div className="multi-cancel-bar__actions">
+                  <button
+                    type="button"
+                    className="multi-cancel-bar__exit"
+                    onClick={closeSelectionMode}
+                  >
+                    ปิด
+                  </button>
+                  {selectMode === 'receive' ? (
                     <button
                       type="button"
-                      className={`multi-cancel-toggle-btn ${
-                        selectCancelMode ? 'multi-cancel-toggle-btn--active' : ''
-                      }`}
-                      onClick={toggleSelectCancelMode}
-                    >
-                      {selectCancelMode ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
-                    </button>
-                    <button
-                      type="button"
-                      className="purchase-receive-all-btn"
+                      className="multi-receive-bar__confirm"
+                      disabled={selectedPurchaseItems.length === 0}
                       onClick={() => {
                         setBulkError(null);
+                        setBulkReceiveMode('selected');
                         setBulkReceiveOpen(true);
                       }}
                     >
-                      ✓ รับเข้าคลังทั้งหมด ({filteredPurchaseItems.length})
+                      ✓ รับเข้าที่เลือก ({selectedPurchaseItems.length})
                     </button>
-                  </div>
-                ) : (
-                  <span>จำนวน / รับเข้าคลัง</span>
-                )}
+                  ) : (
+                    <button
+                      type="button"
+                      className="multi-cancel-bar__confirm"
+                      disabled={selectedPurchaseItems.length === 0}
+                      onClick={() => {
+                        setBulkCancelError(null);
+                        setBulkCancelOpen(true);
+                      }}
+                    >
+                      ยกเลิกที่เลือก ({selectedPurchaseItems.length})
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Search + Export Row & Source Filter Chips */}
+            <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง">
+              {searchExportBar}
+
+              <div className="staff-receive-chips" role="group" aria-label="กรองที่มา">
+                <button
+                  type="button"
+                  className={`staff-receive-chip ${
+                    sourceFilter === 'all' ? 'staff-receive-chip--active' : ''
+                  }`}
+                  onClick={() => setSourceFilter('all')}
+                >
+                  ทั้งหมด ({purchaseCounts.all})
+                </button>
+                <button
+                  type="button"
+                  className={`staff-receive-chip ${
+                    sourceFilter === 'restock' ? 'staff-receive-chip--active' : ''
+                  }`}
+                  onClick={() => setSourceFilter('restock')}
+                >
+                  เติมสต๊อก ({purchaseCounts.restock})
+                </button>
+                <button
+                  type="button"
+                  className={`staff-receive-chip ${
+                    sourceFilter === 'request' ? 'staff-receive-chip--active' : ''
+                  }`}
+                  onClick={() => setSourceFilter('request')}
+                >
+                  คำขอพนักงาน ({purchaseCounts.request})
+                </button>
+              </div>
+            </section>
+
+            {/* Purchase / Receive List Card */}
+            <section className="staff-receive-card" aria-label="ตารางรายการซื้อ">
+              <div className="staff-receive-card__head">
+                <span>สินค้า</span>
+                <span>จำนวน / รับเข้าคลัง</span>
               </div>
 
-              {selectCancelMode && filteredPurchaseItems.length > 0 && (
-                <div className="purchase-multi-cancel-wrap">
-                  <div className="multi-cancel-bar" role="region" aria-label="แถบยกเลิกหลายรายการ">
-                    <div className="multi-cancel-bar__left">
-                      <button
-                        type="button"
-                        className="multi-cancel-bar__select-all"
-                        onClick={handleToggleSelectAllVisible}
-                      >
-                        <span
-                          className={`multi-select-checkbox ${
-                            allVisibleSelected ? 'multi-select-checkbox--checked' : ''
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {allVisibleSelected ? '✓' : ''}
-                        </span>
-                        <span>เลือกทั้งหมด ({filteredPurchaseItems.length})</span>
-                      </button>
-                      <span className="multi-cancel-bar__count">
-                        เลือกแล้ว {selectedCancelItems.length} รายการ
-                      </span>
-                    </div>
-
-                    <div className="multi-cancel-bar__actions">
-                      <button
-                        type="button"
-                        className="multi-cancel-bar__exit"
-                        onClick={toggleSelectCancelMode}
-                      >
-                        ปิด
-                      </button>
-                      <button
-                        type="button"
-                        className="multi-cancel-bar__confirm"
-                        disabled={selectedCancelItems.length === 0}
-                        onClick={() => {
-                          setBulkCancelError(null);
-                          setBulkCancelOpen(true);
-                        }}
-                      >
-                        ยกเลิกที่เลือก ({selectedCancelItems.length})
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {filteredPurchaseItems.length === 0 ? (
-                <div className="reports-empty-inline">
-                  ไม่พบรายการที่ต้องจัดซื้อในขณะนี้
+                <div className="staff-receive-empty">
+                  {searchQuery.trim() || sourceFilter !== 'all'
+                    ? 'ไม่พบรายการที่ตรงกับตัวกรอง'
+                    : 'ยังไม่มีรายการที่ต้องเติมหรือรอรับเข้าคลังในขณะนี้'}
                 </div>
               ) : (
-                <ul className="purchase-table-list">
+                <ul className="staff-receive-list">
                   {filteredPurchaseItems.map((item) => {
-                    const isSelected = selectedCancelIds.includes(item.id);
+                    const isSelected = selectedIds.includes(item.id);
+                    const isSelectable = selectMode !== 'none';
                     return (
                       <li
                         key={item.id}
-                        className={`purchase-table-row ${
-                          selectCancelMode && isSelected
-                            ? 'purchase-table-row--selected'
-                            : ''
+                        className={`staff-receive-row ${
+                          isSelectable ? 'staff-receive-row--selectable' : ''
+                        } ${
+                          selectMode === 'receive' && isSelected
+                            ? 'staff-receive-row--selected-receive'
+                            : selectMode === 'cancel' && isSelected
+                              ? 'staff-receive-row--selected'
+                              : ''
                         }`}
+                        onClick={
+                          isSelectable ? () => handleToggleSelectId(item.id) : undefined
+                        }
                       >
-                        <div className="purchase-table-row__left">
-                          {selectCancelMode && (
+                        <div className="staff-receive-row__left">
+                          {isSelectable && (
                             <button
                               type="button"
                               className={`multi-select-checkbox ${
-                                isSelected ? 'multi-select-checkbox--checked' : ''
-                              }`}
-                              onClick={() => handleToggleCancelId(item.id)}
+                                selectMode === 'receive'
+                                  ? 'multi-select-checkbox--green'
+                                  : ''
+                              } ${isSelected ? 'multi-select-checkbox--checked' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleSelectId(item.id);
+                              }}
                               aria-pressed={isSelected}
                               aria-label={`เลือกรายการ ${item.productName}`}
                             >
@@ -997,38 +1178,38 @@ export default function AdminReportsPage() {
                             </button>
                           )}
 
-                          <div className="purchase-table-row__info">
-                            <div className="purchase-table-row__title">
+                          <div className="staff-receive-row__info">
+                            <div className="staff-receive-row__title">
                               <strong>{item.productName}</strong>
                               <span
-                                className={`purchase-source-pill purchase-source-pill--${item.sourceType}`}
+                                className={`staff-source-pill staff-source-pill--${item.sourceType}`}
                               >
                                 {item.sourceLabel}
                               </span>
                               {item.linkedRequests && item.linkedRequests.length > 0 && (
-                                <span className="purchase-source-pill purchase-source-pill--request">
+                                <span className="staff-source-pill staff-source-pill--request">
                                   คำขอพนักงาน
                                 </span>
                               )}
                             </div>
-                            <span className="purchase-table-row__sub">{item.subDetail}</span>
+                            <span className="staff-receive-row__sub">{item.subDetail}</span>
                           </div>
                         </div>
 
-                        <div className="purchase-table-row__actions">
-                          <span className="purchase-table-row__qty">{item.quantityText}</span>
-                          {!selectCancelMode && (
-                            <div className="purchase-table-row__btns">
+                        <div className="staff-receive-row__actions">
+                          <span className="staff-receive-row__qty">{item.quantityText}</span>
+                          {!isSelectable && (
+                            <div className="staff-receive-row__btns">
                               <button
                                 type="button"
-                                className="purchase-cancel-btn"
+                                className="staff-cancel-btn"
                                 onClick={() => handleOpenCancelModal(item)}
                               >
                                 ยกเลิก
                               </button>
                               <button
                                 type="button"
-                                className="purchase-receive-btn"
+                                className="staff-receive-btn"
                                 onClick={() => handleOpenReceiveModal(item)}
                               >
                                 รับเข้าคลัง
@@ -1073,7 +1254,7 @@ export default function AdminReportsPage() {
                       onClick={() => {
                         restoreSkippedRestockProduct(prod.id);
                         setSkippedRev((rev) => rev + 1);
-                        showToast(`คืน "${prod.name}" กลับสู่รายการซื้อแล้ว`);
+                        showToast(`คืน "${prod.name}" กลับสู่รายการรับเข้าคลังแล้ว`);
                       }}
                     >
                       <span>{prod.name}</span>
@@ -1086,7 +1267,9 @@ export default function AdminReportsPage() {
           </>
         ) : (
           /* Tab 2: ประวัติการเปลี่ยนแปลง */
-          <section className="changes-section" aria-label="ประวัติการเปลี่ยนแปลงสต๊อก">
+          <>
+            {searchExportBar}
+            <section className="changes-section" aria-label="ประวัติการเปลี่ยนแปลงสต๊อก">
             <div className="changes-filter-grid">
               <div className="changes-filter-col">
                 <span className="changes-filter-label">ช่วงวันที่</span>
@@ -1263,6 +1446,7 @@ export default function AdminReportsPage() {
               </div>
             )}
           </section>
+          </>
         )}
       </main>
 
@@ -1332,7 +1516,12 @@ export default function AdminReportsPage() {
 
       <BulkReceiveModal
         isOpen={bulkReceiveOpen}
-        items={filteredPurchaseItems}
+        items={
+          bulkReceiveMode === 'selected'
+            ? selectedPurchaseItems
+            : filteredPurchaseItems
+        }
+        mode={bulkReceiveMode}
         isSubmitting={isBulkReceiving}
         progress={bulkProgress}
         errorMessage={bulkError}
@@ -1347,7 +1536,7 @@ export default function AdminReportsPage() {
 
       <BulkCancelPurchaseModal
         isOpen={bulkCancelOpen}
-        items={selectedCancelItems}
+        items={selectedPurchaseItems}
         isSubmitting={isBulkCancelling}
         progress={bulkCancelProgress}
         errorMessage={bulkCancelError}

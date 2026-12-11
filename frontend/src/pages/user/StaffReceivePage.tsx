@@ -28,6 +28,7 @@ import './UserProductsPage.css';
 import './StaffReceivePage.css';
 
 type SourceFilter = 'all' | 'restock' | 'request';
+type SelectionMode = 'none' | 'receive' | 'cancel';
 
 function SearchIcon() {
   return (
@@ -87,15 +88,16 @@ export default function StaffReceivePage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
+  const [bulkReceiveMode, setBulkReceiveMode] = useState<'all' | 'selected'>('all');
   const [isBulkReceiving, setIsBulkReceiving] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(
     null,
   );
   const [bulkError, setBulkError] = useState<string | null>(null);
 
-  // Multi-select bulk cancel state
-  const [selectCancelMode, setSelectCancelMode] = useState(false);
-  const [selectedCancelIds, setSelectedCancelIds] = useState<string[]>([]);
+  // Multi-select state (receive or cancel)
+  const [selectMode, setSelectMode] = useState<SelectionMode>('none');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkCancelOpen, setBulkCancelOpen] = useState(false);
   const [isBulkCancelling, setIsBulkCancelling] = useState(false);
   const [bulkCancelProgress, setBulkCancelProgress] = useState<{
@@ -222,24 +224,27 @@ export default function StaffReceivePage() {
     });
   }, [purchaseItems, sourceFilter, searchQuery]);
 
-  const selectedCancelItems = useMemo(
-    () => filteredItems.filter((item) => selectedCancelIds.includes(item.id)),
-    [filteredItems, selectedCancelIds],
+  const selectedItems = useMemo(
+    () => filteredItems.filter((item) => selectedIds.includes(item.id)),
+    [filteredItems, selectedIds],
   );
 
   const allVisibleSelected =
     filteredItems.length > 0 &&
-    filteredItems.every((item) => selectedCancelIds.includes(item.id));
+    filteredItems.every((item) => selectedIds.includes(item.id));
 
-  const toggleSelectCancelMode = () => {
-    setSelectCancelMode((prev) => {
-      if (prev) setSelectedCancelIds([]);
-      return !prev;
-    });
+  const toggleSelectionMode = (target: 'receive' | 'cancel') => {
+    setSelectedIds([]);
+    setSelectMode((prev) => (prev === target ? 'none' : target));
   };
 
-  const handleToggleCancelId = (itemId: string) => {
-    setSelectedCancelIds((prev) =>
+  const closeSelectionMode = () => {
+    setSelectMode('none');
+    setSelectedIds([]);
+  };
+
+  const handleToggleSelectId = (itemId: string) => {
+    setSelectedIds((prev) =>
       prev.includes(itemId)
         ? prev.filter((id) => id !== itemId)
         : [...prev, itemId],
@@ -249,13 +254,9 @@ export default function StaffReceivePage() {
   const handleToggleSelectAllVisible = () => {
     const visibleIds = filteredItems.map((item) => item.id);
     if (allVisibleSelected) {
-      setSelectedCancelIds((prev) =>
-        prev.filter((id) => !visibleIds.includes(id)),
-      );
+      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
     } else {
-      setSelectedCancelIds((prev) =>
-        Array.from(new Set([...prev, ...visibleIds])),
-      );
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
     }
   };
 
@@ -263,14 +264,14 @@ export default function StaffReceivePage() {
     removeAllRestockFromStock: boolean;
     autoRemoveZeroStockFromRequests: boolean;
   }) => {
-    if (isBulkCancelling || selectedCancelItems.length === 0) return;
+    if (isBulkCancelling || selectedItems.length === 0) return;
     setIsBulkCancelling(true);
     setBulkCancelError(null);
-    setBulkCancelProgress({ done: 0, total: selectedCancelItems.length });
+    setBulkCancelProgress({ done: 0, total: selectedItems.length });
 
     try {
       const result = await cancelPurchaseItemsBulk(
-        selectedCancelItems,
+        selectedItems,
         options,
         (done, total) => setBulkCancelProgress({ done, total }),
       );
@@ -280,8 +281,8 @@ export default function StaffReceivePage() {
       if (result.failed.length === 0) {
         showToast(`ยกเลิกรายการที่ไม่ได้ซื้อ ${result.succeeded} รายการเรียบร้อยแล้ว`);
         setBulkCancelOpen(false);
-        setSelectedCancelIds([]);
-        setSelectCancelMode(false);
+        setSelectedIds([]);
+        setSelectMode('none');
       } else {
         setBulkCancelError(
           `ยกเลิกสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
@@ -357,15 +358,18 @@ export default function StaffReceivePage() {
     }
   };
 
-  const handleConfirmBulkReceive = async (sharedNote: string) => {
-    if (isBulkReceiving || filteredItems.length === 0) return;
+  const handleConfirmBulkReceive = async (
+    targetItems: PurchaseListItem[],
+    sharedNote: string,
+  ) => {
+    if (isBulkReceiving || targetItems.length === 0) return;
     setIsBulkReceiving(true);
     setBulkError(null);
-    setBulkProgress({ done: 0, total: filteredItems.length });
+    setBulkProgress({ done: 0, total: targetItems.length });
 
     try {
       const result = await receivePurchaseItemsBulk(
-        filteredItems,
+        targetItems,
         sharedNote,
         products,
         (done, total) => setBulkProgress({ done, total }),
@@ -373,8 +377,10 @@ export default function StaffReceivePage() {
       await refreshData(false);
 
       if (result.failed.length === 0) {
-        showToast(`รับสินค้าเข้าคลังทั้งหมด ${result.succeeded} รายการเรียบร้อยแล้ว`);
+        showToast(`รับสินค้าเข้าคลัง ${result.succeeded} รายการเรียบร้อยแล้ว`);
         setBulkReceiveOpen(false);
+        setSelectedIds([]);
+        setSelectMode('none');
       } else {
         setBulkError(
           `รับเข้าคลังสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
@@ -384,7 +390,7 @@ export default function StaffReceivePage() {
       setBulkError(
         err instanceof Error
           ? err.message
-          : 'ไม่สามารถรับสินค้าเข้าคลังทั้งหมดได้',
+          : 'ไม่สามารถรับสินค้าเข้าคลังตามที่เลือกได้',
       );
     } finally {
       setIsBulkReceiving(false);
@@ -436,17 +442,27 @@ export default function StaffReceivePage() {
                 <button
                   type="button"
                   className={`multi-cancel-toggle-btn ${
-                    selectCancelMode ? 'multi-cancel-toggle-btn--active' : ''
+                    selectMode === 'cancel' ? 'multi-cancel-toggle-btn--active' : ''
                   }`}
-                  onClick={toggleSelectCancelMode}
+                  onClick={() => toggleSelectionMode('cancel')}
                 >
-                  {selectCancelMode ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+                  {selectMode === 'cancel' ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+                </button>
+                <button
+                  type="button"
+                  className={`multi-receive-toggle-btn ${
+                    selectMode === 'receive' ? 'multi-receive-toggle-btn--active' : ''
+                  }`}
+                  onClick={() => toggleSelectionMode('receive')}
+                >
+                  {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'เลือกรับเข้า'}
                 </button>
                 <button
                   type="button"
                   className="staff-receive-all-btn"
                   onClick={() => {
                     setBulkError(null);
+                    setBulkReceiveMode('all');
                     setBulkReceiveOpen(true);
                   }}
                 >
@@ -456,8 +472,18 @@ export default function StaffReceivePage() {
             )}
           </section>
 
-          {selectCancelMode && filteredItems.length > 0 && (
-            <div className="multi-cancel-bar" role="region" aria-label="แถบยกเลิกหลายรายการ">
+          {selectMode !== 'none' && filteredItems.length > 0 && (
+            <div
+              className={
+                selectMode === 'receive' ? 'multi-receive-bar' : 'multi-cancel-bar'
+              }
+              role="region"
+              aria-label={
+                selectMode === 'receive'
+                  ? 'แถบเลือกรับสินค้าเข้าคลังหลายรายการ'
+                  : 'แถบยกเลิกหลายรายการ'
+              }
+            >
               <div className="multi-cancel-bar__left">
                 <button
                   type="button"
@@ -466,16 +492,22 @@ export default function StaffReceivePage() {
                 >
                   <span
                     className={`multi-select-checkbox ${
-                      allVisibleSelected ? 'multi-select-checkbox--checked' : ''
-                    }`}
+                      selectMode === 'receive' ? 'multi-select-checkbox--green' : ''
+                    } ${allVisibleSelected ? 'multi-select-checkbox--checked' : ''}`}
                     aria-hidden="true"
                   >
                     {allVisibleSelected ? '✓' : ''}
                   </span>
                   <span>เลือกทั้งหมด ({filteredItems.length})</span>
                 </button>
-                <span className="multi-cancel-bar__count">
-                  เลือกแล้ว {selectedCancelItems.length} รายการ
+                <span
+                  className={
+                    selectMode === 'receive'
+                      ? 'multi-receive-bar__count'
+                      : 'multi-cancel-bar__count'
+                  }
+                >
+                  เลือกแล้ว {selectedItems.length} รายการ
                 </span>
               </div>
 
@@ -483,21 +515,36 @@ export default function StaffReceivePage() {
                 <button
                   type="button"
                   className="multi-cancel-bar__exit"
-                  onClick={toggleSelectCancelMode}
+                  onClick={closeSelectionMode}
                 >
                   ปิด
                 </button>
-                <button
-                  type="button"
-                  className="multi-cancel-bar__confirm"
-                  disabled={selectedCancelItems.length === 0}
-                  onClick={() => {
-                    setBulkCancelError(null);
-                    setBulkCancelOpen(true);
-                  }}
-                >
-                  ยกเลิกที่เลือก ({selectedCancelItems.length})
-                </button>
+                {selectMode === 'receive' ? (
+                  <button
+                    type="button"
+                    className="multi-receive-bar__confirm"
+                    disabled={selectedItems.length === 0}
+                    onClick={() => {
+                      setBulkError(null);
+                      setBulkReceiveMode('selected');
+                      setBulkReceiveOpen(true);
+                    }}
+                  >
+                    ✓ รับเข้าที่เลือก ({selectedItems.length})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="multi-cancel-bar__confirm"
+                    disabled={selectedItems.length === 0}
+                    onClick={() => {
+                      setBulkCancelError(null);
+                      setBulkCancelOpen(true);
+                    }}
+                  >
+                    ยกเลิกที่เลือก ({selectedItems.length})
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -579,24 +626,37 @@ export default function StaffReceivePage() {
             ) : (
               <ul className="staff-receive-list">
                 {filteredItems.map((item) => {
-                  const isSelected = selectedCancelIds.includes(item.id);
+                  const isSelected = selectedIds.includes(item.id);
+                  const isSelectable = selectMode !== 'none';
                   return (
                     <li
                       key={item.id}
                       className={`staff-receive-row ${
-                        selectCancelMode && isSelected
-                          ? 'staff-receive-row--selected'
-                          : ''
+                        isSelectable ? 'staff-receive-row--selectable' : ''
+                      } ${
+                        selectMode === 'receive' && isSelected
+                          ? 'staff-receive-row--selected-receive'
+                          : selectMode === 'cancel' && isSelected
+                            ? 'staff-receive-row--selected'
+                            : ''
                       }`}
+                      onClick={
+                        isSelectable ? () => handleToggleSelectId(item.id) : undefined
+                      }
                     >
                       <div className="staff-receive-row__left">
-                        {selectCancelMode && (
+                        {isSelectable && (
                           <button
                             type="button"
                             className={`multi-select-checkbox ${
-                              isSelected ? 'multi-select-checkbox--checked' : ''
-                            }`}
-                            onClick={() => handleToggleCancelId(item.id)}
+                              selectMode === 'receive'
+                                ? 'multi-select-checkbox--green'
+                                : ''
+                            } ${isSelected ? 'multi-select-checkbox--checked' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleSelectId(item.id);
+                            }}
                             aria-pressed={isSelected}
                             aria-label={`เลือกรายการ ${item.productName}`}
                           >
@@ -628,7 +688,7 @@ export default function StaffReceivePage() {
                         <span className="staff-receive-row__qty">
                           {item.quantityText}
                         </span>
-                        {!selectCancelMode && (
+                        {!isSelectable && (
                           <div className="staff-receive-row__btns">
                             <button
                               type="button"
@@ -725,7 +785,8 @@ export default function StaffReceivePage() {
 
       <BulkReceiveModal
         isOpen={bulkReceiveOpen}
-        items={filteredItems}
+        items={bulkReceiveMode === 'selected' ? selectedItems : filteredItems}
+        mode={bulkReceiveMode}
         isSubmitting={isBulkReceiving}
         progress={bulkProgress}
         errorMessage={bulkError}
@@ -740,7 +801,7 @@ export default function StaffReceivePage() {
 
       <BulkCancelPurchaseModal
         isOpen={bulkCancelOpen}
-        items={selectedCancelItems}
+        items={selectedItems}
         isSubmitting={isBulkCancelling}
         progress={bulkCancelProgress}
         errorMessage={bulkCancelError}

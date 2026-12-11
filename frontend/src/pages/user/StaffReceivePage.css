@@ -249,8 +249,28 @@
   transition: background-color 0.14s ease;
 }
 
+.staff-receive-row--selectable {
+  cursor: pointer;
+}
+
+.staff-receive-row--selectable:hover {
+  background-color: #f8fafd;
+}
+
 .staff-receive-row--selected {
   background-color: #fff5f5;
+}
+
+.staff-receive-row--selected:hover {
+  background-color: #fef2f2;
+}
+
+.staff-receive-row--selected-receive {
+  background-color: #f0fdf4;
+}
+
+.staff-receive-row--selected-receive:hover {
+  background-color: #ecfdf5;
 }
 
 .staff-receive-row:first-child {
