@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CATEGORY_LABELS,
   getProductStatus,
@@ -8,7 +8,7 @@ import {
   type ProductCategory,
   type TrackingType,
 } from '../../types/product';
-import type { ProductRequest } from '../../types/request';
+import type { ProductRequest, ProductRequestLineItem } from '../../types/request';
 import CustomSelect, { type CustomSelectOption } from '../CustomSelect';
 import './AdminReviewModal.css';
 
@@ -21,11 +21,11 @@ export interface ApproveProductConfig {
 interface AdminReviewModalProps {
   mode: 'approve' | 'reject' | null;
   request: ProductRequest | null;
-  matchedProduct?: Product | null;
+  products?: Product[];
   onClose: () => void;
   onConfirm: (
     note: string,
-    approveConfig?: ApproveProductConfig,
+    approveConfigs?: Record<string, ApproveProductConfig>,
   ) => Promise<void> | void;
 }
 
@@ -54,28 +54,69 @@ function computeDefaultMinStock(requestedQty: number): number {
   return Math.max(1, Math.min(5, Math.floor(safe / 2)));
 }
 
+interface DraftNewConfig {
+  trackingType: TrackingType;
+  minStockInput: string;
+  category: ProductCategory;
+}
+
 export default function AdminReviewModal({
   mode,
   request,
-  matchedProduct = null,
+  products = [],
   onClose,
   onConfirm,
 }: AdminReviewModalProps) {
   const [note, setNote] = useState('');
-  const [trackingType, setTrackingType] = useState<TrackingType>('quantity');
-  const [minStockInput, setMinStockInput] = useState('1');
-  const [category, setCategory] = useState<ProductCategory>('uncategorized');
+  const [newConfigs, setNewConfigs] = useState<Record<string, DraftNewConfig>>({});
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const lineAnalysis = useMemo(() => {
+    if (!request) {
+      return {
+        newLines: [] as ProductRequestLineItem[],
+        existingLines: [] as Array<{ line: ProductRequestLineItem; product: Product }>,
+      };
+    }
+
+    const lines = request.items.length > 0 ? request.items : [];
+    const seenNewKeys = new Set<string>();
+    const newLines: ProductRequestLineItem[] = [];
+    const existingLines: Array<{ line: ProductRequestLineItem; product: Product }> = [];
+
+    for (const line of lines) {
+      const key = line.productName.trim().toLowerCase();
+      const matched = products.find(
+        (prod) => prod.name.trim().toLowerCase() === key,
+      );
+      if (matched) {
+        existingLines.push({ line, product: matched });
+      } else if (!seenNewKeys.has(key)) {
+        seenNewKeys.add(key);
+        newLines.push(line);
+      }
+    }
+
+    return { newLines, existingLines };
+  }, [request, products]);
 
   useEffect(() => {
     if (!mode || !request) return;
     setError(null);
     setNote('');
-    setTrackingType('quantity');
-    setMinStockInput(String(computeDefaultMinStock(request.quantity)));
-    setCategory(request.category ?? 'uncategorized');
-  }, [mode, request]);
+
+    const initial: Record<string, DraftNewConfig> = {};
+    for (const line of lineAnalysis.newLines) {
+      const key = line.productName.trim().toLowerCase();
+      initial[key] = {
+        trackingType: 'quantity',
+        minStockInput: String(computeDefaultMinStock(line.quantity)),
+        category: line.category ?? 'uncategorized',
+      };
+    }
+    setNewConfigs(initial);
+  }, [mode, request, lineAnalysis.newLines]);
 
   useEffect(() => {
     if (!mode) return;
@@ -89,7 +130,26 @@ export default function AdminReviewModal({
   if (!mode || !request) return null;
 
   const isApprove = mode === 'approve';
-  const willCreateNewProduct = isApprove && !matchedProduct;
+  const { newLines, existingLines } = lineAnalysis;
+  const hasNewProducts = isApprove && newLines.length > 0;
+
+  const updateLineConfig = (
+    key: string,
+    patch: Partial<DraftNewConfig>,
+  ) => {
+    setNewConfigs((prev) => ({
+      ...prev,
+      [key]: {
+        ...(prev[key] ?? {
+          trackingType: 'quantity',
+          minStockInput: '1',
+          category: 'uncategorized',
+        }),
+        ...patch,
+      },
+    }));
+    if (error) setError(null);
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -99,29 +159,36 @@ export default function AdminReviewModal({
       return;
     }
 
-    const parsedMinStock = Number(minStockInput);
-    if (
-      willCreateNewProduct &&
-      trackingType === 'quantity' &&
-      (!Number.isFinite(parsedMinStock) || parsedMinStock < 0)
-    ) {
-      setError('กรุณาระบุจำนวนขั้นต่ำตั้งแต่ 0 ขึ้นไป');
-      return;
+    let resolvedConfigs: Record<string, ApproveProductConfig> | undefined;
+    if (hasNewProducts) {
+      resolvedConfigs = {};
+      for (const line of newLines) {
+        const key = line.productName.trim().toLowerCase();
+        const cfg = newConfigs[key] ?? {
+          trackingType: 'quantity' as const,
+          minStockInput: String(computeDefaultMinStock(line.quantity)),
+          category: line.category ?? ('uncategorized' as const),
+        };
+        const parsedMin = Number(cfg.minStockInput);
+        if (
+          cfg.trackingType === 'quantity' &&
+          (!Number.isFinite(parsedMin) || parsedMin < 0)
+        ) {
+          setError(`กรุณาระบุจำนวนขั้นต่ำของ "${line.productName}" ตั้งแต่ 0 ขึ้นไป`);
+          return;
+        }
+        resolvedConfigs[key] = {
+          trackingType: cfg.trackingType,
+          minStock: cfg.trackingType === 'quantity' ? Math.max(0, parsedMin) : 0,
+          category: cfg.category,
+        };
+      }
     }
 
     setIsSubmitting(true);
     setError(null);
     try {
-      await onConfirm(
-        isApprove ? '' : note.trim(),
-        willCreateNewProduct
-          ? {
-              trackingType,
-              minStock: trackingType === 'quantity' ? Math.max(0, parsedMinStock) : 0,
-              category,
-            }
-          : undefined,
-      );
+      await onConfirm(isApprove ? '' : note.trim(), resolvedConfigs);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกผลการตรวจสอบได้');
     } finally {
@@ -156,83 +223,141 @@ export default function AdminReviewModal({
         </div>
 
         <div className="review-modal__summary">
-          <strong>{request.productName}</strong> ({request.quantity} {request.unit}) ·
-          โดย {request.requesterName}
+          {request.items.length > 1 ? (
+            <>
+              <strong>คำขอ {request.items.length} รายการ</strong> · โดย{' '}
+              {request.requesterName}
+              <ul className="review-modal__summary-list">
+                {request.items.map((line, idx) => (
+                  <li key={line.id}>
+                    {idx + 1}. {line.productName} ({line.quantity} {line.unit})
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <strong>{request.productName}</strong> ({request.quantity}{' '}
+              {request.unit}) · โดย {request.requesterName}
+            </>
+          )}
         </div>
 
         <form className="review-modal__form" onSubmit={handleSubmit}>
           {isApprove ? (
-            !matchedProduct ? (
-              <>
+            <>
+              {newLines.length > 0 && (
                 <div className="review-modal__info-box review-modal__info-box--new">
-                  ระบบจะเพิ่ม <strong>"{request.productName}"</strong> เข้าหน้าสินค้าทันที
-                  (คงเหลือ <strong>0 {request.unit}</strong> · สถานะ <strong>หมด</strong>)
-                  และส่งรายการที่ต้องเติมไปแสดงที่หน้า{' '}
-                  <strong>รายงาน › รายการซื้อ</strong> อัตโนมัติ
+                  ระบบจะเพิ่มสินค้าใหม่ <strong>{newLines.length} รายการ</strong>{' '}
+                  เข้าหน้าสินค้าทันที (คงเหลือ <strong>0</strong> · สถานะ{' '}
+                  <strong>หมด</strong>) และส่งรายการที่ต้องเติมไปหน้า{' '}
+                  <strong>รายงาน › รายการซื้อ</strong>
                 </div>
+              )}
 
-                <div className="review-modal__field">
-                  <label htmlFor="approve-tracking-type">วิธีนับสินค้า</label>
-                  <CustomSelect
-                    id="approve-tracking-type"
-                    value={trackingType}
-                    options={TRACKING_OPTIONS}
-                    onChange={setTrackingType}
-                    ariaLabel="วิธีนับสินค้า"
-                    variant="outlined"
-                  />
+              {existingLines.length > 0 && (
+                <div className="review-modal__info-box review-modal__info-box--existing">
+                  พบในคลังเดิมแล้ว <strong>{existingLines.length} รายการ</strong>:{' '}
+                  {existingLines
+                    .map(
+                      ({ product }) =>
+                        `${product.name} (${
+                          product.trackingType === 'quantity'
+                            ? `เหลือ ${product.quantity} ${product.unit}`
+                            : STATUS_LABELS[getProductStatus(product)]
+                        })`,
+                    )
+                    .join(', ')}{' '}
+                  · จะส่งต่อไปยังหน้า <strong>รายงาน › รายการซื้อ</strong>
                 </div>
+              )}
 
-                <div
-                  className={
-                    trackingType === 'quantity'
-                      ? 'review-modal__field-row'
-                      : 'review-modal__field'
-                  }
-                >
-                  {trackingType === 'quantity' && (
-                    <div className="review-modal__field">
-                      <label htmlFor="approve-min-stock">
-                        ขั้นต่ำแจ้งเตือน ({request.unit})
-                      </label>
-                      <input
-                        id="approve-min-stock"
-                        type="number"
-                        min={0}
-                        step="any"
-                        inputMode="decimal"
-                        value={minStockInput}
-                        onChange={(e) => {
-                          setMinStockInput(e.target.value);
-                          if (error) setError(null);
-                        }}
-                      />
-                    </div>
-                  )}
+              {newLines.length > 0 && (
+                <div className="review-modal__new-configs">
+                  {newLines.map((line) => {
+                    const key = line.productName.trim().toLowerCase();
+                    const cfg = newConfigs[key] ?? {
+                      trackingType: 'quantity' as const,
+                      minStockInput: String(computeDefaultMinStock(line.quantity)),
+                      category: line.category ?? ('uncategorized' as const),
+                    };
+                    return (
+                      <div key={line.id} className="review-modal__new-item-card">
+                        {newLines.length > 1 && (
+                          <div className="review-modal__new-item-head">
+                            <strong>{line.productName}</strong>
+                            <span>
+                              ขอ {line.quantity} {line.unit}
+                            </span>
+                          </div>
+                        )}
 
-                  <div className="review-modal__field">
-                    <label htmlFor="approve-category">หมวดหมู่สินค้า</label>
-                    <CustomSelect
-                      id="approve-category"
-                      value={category}
-                      options={CATEGORY_OPTIONS}
-                      onChange={setCategory}
-                      ariaLabel="หมวดหมู่สินค้า"
-                      variant="outlined"
-                    />
-                  </div>
+                        <div className="review-modal__field">
+                          <label htmlFor={`approve-tracking-${line.id}`}>
+                            วิธีนับสินค้า
+                          </label>
+                          <CustomSelect
+                            id={`approve-tracking-${line.id}`}
+                            value={cfg.trackingType}
+                            options={TRACKING_OPTIONS}
+                            onChange={(next) =>
+                              updateLineConfig(key, { trackingType: next })
+                            }
+                            ariaLabel={`วิธีนับสินค้า ${line.productName}`}
+                            variant="outlined"
+                          />
+                        </div>
+
+                        <div
+                          className={
+                            cfg.trackingType === 'quantity'
+                              ? 'review-modal__field-row'
+                              : 'review-modal__field'
+                          }
+                        >
+                          {cfg.trackingType === 'quantity' && (
+                            <div className="review-modal__field">
+                              <label htmlFor={`approve-min-${line.id}`}>
+                                ขั้นต่ำแจ้งเตือน ({line.unit})
+                              </label>
+                              <input
+                                id={`approve-min-${line.id}`}
+                                type="number"
+                                min={0}
+                                step="any"
+                                inputMode="decimal"
+                                value={cfg.minStockInput}
+                                onChange={(e) =>
+                                  updateLineConfig(key, {
+                                    minStockInput: e.target.value,
+                                  })
+                                }
+                              />
+                            </div>
+                          )}
+
+                          <div className="review-modal__field">
+                            <label htmlFor={`approve-cat-${line.id}`}>
+                              หมวดหมู่สินค้า
+                            </label>
+                            <CustomSelect
+                              id={`approve-cat-${line.id}`}
+                              value={cfg.category}
+                              options={CATEGORY_OPTIONS}
+                              onChange={(next) =>
+                                updateLineConfig(key, { category: next })
+                              }
+                              ariaLabel={`หมวดหมู่สินค้า ${line.productName}`}
+                              variant="outlined"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </>
-            ) : (
-              <div className="review-modal__info-box review-modal__info-box--existing">
-                พบสินค้า <strong>"{matchedProduct.name}"</strong> อยู่ในคลังแล้ว (
-                {matchedProduct.trackingType === 'quantity'
-                  ? `คงเหลือ ${matchedProduct.quantity} ${matchedProduct.unit}`
-                  : `สถานะ: ${STATUS_LABELS[getProductStatus(matchedProduct)]}`}
-                {matchedProduct.isHidden ? ' · ซ่อนอยู่ จะนำกลับมาแสดงให้' : ''}) ·
-                เมื่ออนุมัติจะส่งรายการไปที่หน้า <strong>รายงาน › รายการซื้อ</strong>
-              </div>
-            )
+              )}
+            </>
           ) : (
             <>
               <div className="review-modal__field">
@@ -288,13 +413,13 @@ export default function AdminReviewModal({
               className={`review-modal__btn ${
                 isApprove ? 'review-modal__btn--approve' : 'review-modal__btn--reject'
               }`}
-              autoFocus={isApprove && !willCreateNewProduct}
+              autoFocus={isApprove && !hasNewProducts}
               disabled={isSubmitting}
             >
               {isSubmitting
                 ? 'กำลังบันทึก...'
-                : willCreateNewProduct
-                  ? '✓ อนุมัติและเพิ่มเข้าสินค้า'
+                : hasNewProducts
+                  ? `✓ อนุมัติและเพิ่มสินค้า (${newLines.length})`
                   : isApprove
                     ? '✓ ยืนยันอนุมัติ'
                     : '✕ ยืนยันปฏิเสธ'}

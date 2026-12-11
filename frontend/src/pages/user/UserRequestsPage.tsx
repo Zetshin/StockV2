@@ -20,13 +20,16 @@ import {
 } from '../../services/unitService';
 import {
   CATEGORY_LABELS,
+  getDisplayCategoryLabel,
   getProductStatus,
   PRODUCT_CATEGORY_OPTIONS,
+  STATUS_LABELS,
   type Product,
   type ProductCategory,
 } from '../../types/product';
 import {
   REQUEST_STATUS_FILTER_LABELS,
+  type NewProductRequestLineInput,
   type ProductRequest,
   type RequestStatusFilter,
 } from '../../types/request';
@@ -127,11 +130,19 @@ function CheckIcon() {
   );
 }
 
+type RequestItemMode = 'new' | 'existing';
+
+interface DraftRequestItem extends NewProductRequestLineInput {
+  localId: string;
+}
+
 interface FormErrors {
+  existingProductId?: string;
   productName?: string;
   category?: string;
   quantity?: string;
   unit?: string;
+  draftList?: string;
 }
 
 export default function UserRequestsPage() {
@@ -149,12 +160,15 @@ export default function UserRequestsPage() {
   const [statusFilter, setStatusFilter] = useState<RequestStatusFilter>('all');
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
-  // New request form state
+  // Multi-item request builder state
+  const [itemMode, setItemMode] = useState<RequestItemMode>('new');
+  const [selectedProductId, setSelectedProductId] = useState('');
   const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [productName, setProductName] = useState('');
   const [category, setCategory] = useState<ProductCategory>('uncategorized');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState('');
+  const [draftItems, setDraftItems] = useState<DraftRequestItem[]>([]);
   const [extraNote, setExtraNote] = useState('');
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [resubmitSourceName, setResubmitSourceName] = useState<string | null>(null);
@@ -255,6 +269,37 @@ export default function UserRequestsPage() {
     return result;
   }, [requests]);
 
+  const visibleProducts = useMemo(
+    () =>
+      [...filterVisibleProducts(products)].sort((a, b) =>
+        a.name.localeCompare(b.name, 'th'),
+      ),
+    [products],
+  );
+
+  const selectedExistingProduct = useMemo(
+    () => visibleProducts.find((p) => p.id === selectedProductId) ?? null,
+    [visibleProducts, selectedProductId],
+  );
+
+  const existingProductOptions = useMemo<CustomSelectOption<string>[]>(
+    () => [
+      { value: '', label: 'เลือกสินค้าที่มีอยู่ในคลัง' },
+      ...visibleProducts.map((prod) => {
+        const st = getProductStatus(prod);
+        const stockText =
+          prod.trackingType === 'quantity'
+            ? `เหลือ ${prod.quantity} ${prod.unit} · ${STATUS_LABELS[st]}`
+            : STATUS_LABELS[st];
+        return {
+          value: prod.id,
+          label: `${prod.name} (${stockText})`,
+        };
+      }),
+    ],
+    [visibleProducts],
+  );
+
   const filteredRequests = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return requests.filter((item) => {
@@ -262,8 +307,10 @@ export default function UserRequestsPage() {
         return false;
       }
       if (!query) return true;
+      const itemNames = item.items.map((line) => line.productName).join(' ');
       const searchable = [
         item.productName,
+        itemNames,
         item.category ? CATEGORY_LABELS[item.category] : '',
         item.requesterName,
         item.unit,
@@ -278,15 +325,43 @@ export default function UserRequestsPage() {
     });
   }, [requests, statusFilter, searchQuery]);
 
-  const validateForm = (): boolean => {
+  const hasCurrentItemInput = useMemo(() => {
+    if (itemMode === 'existing') {
+      return Boolean(selectedProductId || quantity.trim());
+    }
+    return Boolean(productName.trim() || quantity.trim() || unit.trim());
+  }, [itemMode, selectedProductId, productName, quantity, unit]);
+
+  const validateCurrentItem = (): NewProductRequestLineInput | null => {
     const errors: FormErrors = {};
+    const parsedQty = Number.parseInt(quantity, 10);
+
+    if (itemMode === 'existing') {
+      if (!selectedExistingProduct) {
+        errors.existingProductId = 'กรุณาเลือกสินค้าจากคลังเดิม';
+      }
+      if (!quantity.trim() || Number.isNaN(parsedQty) || parsedQty <= 0) {
+        errors.quantity = 'กรุณาระบุจำนวนตั้งแต่ 1 ขึ้นไป';
+      }
+      setFormErrors(errors);
+      if (Object.keys(errors).length > 0 || !selectedExistingProduct) {
+        return null;
+      }
+      return {
+        productName: selectedExistingProduct.name,
+        category: selectedExistingProduct.category,
+        quantity: parsedQty,
+        unit: selectedExistingProduct.unit || 'ชิ้น',
+        isExistingProduct: true,
+      };
+    }
+
     if (!productName.trim()) {
       errors.productName = 'กรุณากรอกชื่อสินค้า';
     }
     if (category === 'uncategorized') {
       errors.category = 'กรุณาเลือกประเภทสินค้า';
     }
-    const parsedQty = Number.parseInt(quantity, 10);
     if (!quantity.trim() || Number.isNaN(parsedQty) || parsedQty <= 0) {
       errors.quantity = 'กรุณาระบุจำนวนตั้งแต่ 1 ขึ้นไป';
     }
@@ -294,41 +369,142 @@ export default function UserRequestsPage() {
       errors.unit = 'กรุณาเลือกหรือเพิ่มหน่วยนับ';
     }
     setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    if (Object.keys(errors).length > 0) {
+      return null;
+    }
+
+    const trimmedName = productName.trim();
+    const matchedExisting = visibleProducts.some(
+      (prod) => prod.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+    );
+
+    return {
+      productName: trimmedName,
+      category,
+      quantity: parsedQty,
+      unit: unit.trim(),
+      isExistingProduct: matchedExisting,
+    };
+  };
+
+  const resetCurrentItemFields = () => {
+    setSelectedProductId('');
+    setProductName('');
+    setCategory('uncategorized');
+    setQuantity('');
+    setUnit('');
+    setFormErrors({});
+  };
+
+  const appendToDraftItems = (
+    list: DraftRequestItem[],
+    nextLine: NewProductRequestLineInput,
+  ): DraftRequestItem[] => {
+    const normalizedName = nextLine.productName.trim().toLowerCase();
+    const normalizedUnit = nextLine.unit.trim().toLowerCase();
+    const existingIdx = list.findIndex(
+      (item) =>
+        item.productName.trim().toLowerCase() === normalizedName &&
+        item.unit.trim().toLowerCase() === normalizedUnit,
+    );
+    if (existingIdx >= 0) {
+      return list.map((item, idx) =>
+        idx === existingIdx
+          ? {
+              ...item,
+              quantity: item.quantity + nextLine.quantity,
+              category: item.category ?? nextLine.category,
+              isExistingProduct: item.isExistingProduct || nextLine.isExistingProduct,
+            }
+          : item,
+      );
+    }
+    return [
+      ...list,
+      {
+        ...nextLine,
+        localId: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      },
+    ];
+  };
+
+  const handleAddDraftItem = () => {
+    const validLine = validateCurrentItem();
+    if (!validLine) return;
+
+    setDraftItems((prev) => appendToDraftItems(prev, validLine));
+    if (validLine.unit.trim()) {
+      setUnitOptions((prev) => incrementUnitUsage(prev, validLine.unit.trim()));
+    }
+    resetCurrentItemFields();
+    showToast(`เพิ่ม "${validLine.productName}" (${validLine.quantity} ${validLine.unit}) ลงรายการแล้ว`);
+  };
+
+  const handleAdjustDraftQty = (localId: string, delta: number) => {
+    setDraftItems((prev) =>
+      prev.map((item) =>
+        item.localId === localId
+          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
+          : item,
+      ),
+    );
+  };
+
+  const handleRemoveDraftItem = (localId: string) => {
+    setDraftItems((prev) => prev.filter((item) => item.localId !== localId));
   };
 
   const handleSubmitNewRequest = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting || !validateForm()) return;
+    if (isSubmitting) return;
 
-    const parsedQty = Number.parseInt(quantity, 10);
+    let finalItems: DraftRequestItem[] = [...draftItems];
+
+    if (finalItems.length === 0 || hasCurrentItemInput) {
+      const validLine = validateCurrentItem();
+      if (!validLine) return;
+      finalItems = appendToDraftItems(finalItems, validLine);
+    }
+
+    if (finalItems.length === 0) {
+      setFormErrors({ draftList: 'กรุณาเพิ่มรายการสินค้าอย่างน้อย 1 รายการ' });
+      return;
+    }
+
     const trimmedDetails = extraNote.trim();
-    const trimmedUnit = unit.trim();
-    const trimmedName = productName.trim();
+    const defaultReason =
+      finalItems.length > 1
+        ? `ขอสินค้าจำนวน ${finalItems.length} รายการ`
+        : finalItems[0].isExistingProduct
+          ? 'ขอเติมสินค้าที่มีอยู่ในคลัง'
+          : 'ขอเพิ่มรายการสินค้าเข้าคลัง';
 
     setIsSubmitting(true);
     try {
       const created = await createProductRequestApi({
-        productName: trimmedName,
-        category,
-        quantity: parsedQty,
-        unit: trimmedUnit,
-        reason: trimmedDetails || 'ขอเพิ่มรายการสินค้าเข้าคลัง',
+        items: finalItems.map(({ localId: _localId, ...rest }) => rest),
+        reason: trimmedDetails || defaultReason,
       });
 
-      setUnitOptions((prev) => incrementUnitUsage(prev, trimmedUnit));
+      for (const line of finalItems) {
+        if (line.unit.trim()) {
+          setUnitOptions((prev) => incrementUnitUsage(prev, line.unit.trim()));
+        }
+      }
+
       setRequests((prev) => [created, ...prev]);
-      setProductName('');
-      setCategory('uncategorized');
-      setQuantity('');
-      setUnit('');
+      resetCurrentItemFields();
+      setDraftItems([]);
       setExtraNote('');
-      setFormErrors({});
       setResubmitSourceName(null);
       setStatusFilter('all');
       setSearchQuery('');
       setActiveTab('mine');
-      showToast(`ส่งคำขอสินค้า "${trimmedName}" เรียบร้อยแล้ว`);
+      showToast(
+        finalItems.length > 1
+          ? `ส่งคำขอสินค้า ${finalItems.length} รายการเรียบร้อยแล้ว`
+          : `ส่งคำขอสินค้า "${finalItems[0].productName}" เรียบร้อยแล้ว`,
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ไม่สามารถส่งคำขอสินค้าได้');
     } finally {
@@ -352,10 +528,48 @@ export default function UserRequestsPage() {
   };
 
   const handleResubmitRequest = (target: ProductRequest) => {
-    setProductName(target.productName);
-    setCategory(target.category ?? 'uncategorized');
-    setQuantity(String(target.quantity));
-    setUnit(target.unit);
+    const sourceLines = target.items.length > 0 ? target.items : [];
+    if (sourceLines.length > 1) {
+      setDraftItems(
+        sourceLines.map((line, idx) => ({
+          localId: `resubmit-${Date.now()}-${idx}`,
+          productName: line.productName,
+          category: line.category ?? 'uncategorized',
+          quantity: Math.max(1, line.quantity),
+          unit: line.unit || 'ชิ้น',
+          isExistingProduct:
+            line.isExistingProduct ||
+            visibleProducts.some(
+              (p) =>
+                p.name.trim().toLowerCase() ===
+                line.productName.trim().toLowerCase(),
+            ),
+        })),
+      );
+      resetCurrentItemFields();
+    } else {
+      const single = sourceLines[0];
+      const targetName = single?.productName ?? target.productName;
+      const matched = visibleProducts.find(
+        (p) => p.name.trim().toLowerCase() === targetName.trim().toLowerCase(),
+      );
+      setDraftItems([]);
+      if (matched) {
+        setItemMode('existing');
+        setSelectedProductId(matched.id);
+        setProductName(matched.name);
+        setCategory(matched.category);
+        setUnit(matched.unit);
+      } else {
+        setItemMode('new');
+        setSelectedProductId('');
+        setProductName(targetName);
+        setCategory(single?.category ?? target.category ?? 'uncategorized');
+        setUnit(single?.unit ?? target.unit);
+      }
+      setQuantity(String(single?.quantity ?? target.quantity));
+    }
+
     setExtraNote(target.extraNote || target.reason || '');
     setFormErrors({});
     setResubmitSourceName(target.productName);
@@ -389,7 +603,7 @@ export default function UserRequestsPage() {
                 onClick={() => setActiveTab('new')}
               >
                 <SendPlaneIcon />
-                <span>ขอสินค้าใหม่</span>
+                <span>ขอสินค้า</span>
               </button>
 
               <button
@@ -407,7 +621,7 @@ export default function UserRequestsPage() {
           </div>
 
           {activeTab === 'new' ? (
-            /* Tab 1: ขอสินค้าใหม่ */
+            /* Tab 1: สร้างคำขอสินค้า (สินค้าใหม่ + คลังเดิม + หลายรายการ) */
             <form
               className="new-request-section"
               onSubmit={handleSubmitNewRequest}
@@ -415,8 +629,8 @@ export default function UserRequestsPage() {
             >
               <div className="new-request-card">
                 <header className="new-request-card__header">
-                  <h1>เพิ่มรายการสินค้าใหม่</h1>
-                  <p>กรอกข้อมูลสินค้าที่ไม่พบในรายการ</p>
+                  <h1>สร้างคำขอสินค้า</h1>
+                  <p>ขอสินค้าเดิมจากคลัง หรือเพิ่มสินค้าใหม่ได้หลายรายการในคำขอเดียว</p>
                 </header>
 
                 {resubmitSourceName && (
@@ -426,10 +640,8 @@ export default function UserRequestsPage() {
                       type="button"
                       onClick={() => {
                         setResubmitSourceName(null);
-                        setProductName('');
-                        setCategory('uncategorized');
-                        setQuantity('');
-                        setUnit('');
+                        resetCurrentItemFields();
+                        setDraftItems([]);
                         setExtraNote('');
                       }}
                     >
@@ -438,112 +650,338 @@ export default function UserRequestsPage() {
                   </div>
                 )}
 
+                {/* Mode Switcher: New Product vs Existing Product */}
+                <div
+                  className="req-mode-switch"
+                  role="tablist"
+                  aria-label="เลือกประเภทที่มาของสินค้า"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={itemMode === 'new'}
+                    className={`req-mode-btn ${
+                      itemMode === 'new' ? 'req-mode-btn--active' : ''
+                    }`}
+                    onClick={() => {
+                      setItemMode('new');
+                      setSelectedProductId('');
+                      setFormErrors({});
+                    }}
+                  >
+                    + สินค้าใหม่
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={itemMode === 'existing'}
+                    className={`req-mode-btn ${
+                      itemMode === 'existing' ? 'req-mode-btn--active' : ''
+                    }`}
+                    onClick={() => {
+                      setItemMode('existing');
+                      setFormErrors({});
+                    }}
+                  >
+                    เลือกจากคลังเดิม
+                  </button>
+                </div>
+
                 <div className="new-request-form">
-                  <div className="req-field">
-                    <label htmlFor="req-product-name">
-                      ชื่อสินค้า <span className="req-required">*</span>
-                    </label>
-                    <input
-                      id="req-product-name"
-                      type="text"
-                      placeholder="เช่น น้ำดื่ม 600 มล."
-                      value={productName}
-                      onChange={(e) => {
-                        setProductName(e.target.value);
-                        if (formErrors.productName) {
-                          setFormErrors((prev) => ({ ...prev, productName: undefined }));
-                        }
-                      }}
-                      className={formErrors.productName ? 'has-error' : ''}
-                    />
-                    {formErrors.productName && (
-                      <span className="req-field-error" role="alert">
-                        {formErrors.productName}
-                      </span>
-                    )}
-                  </div>
+                  {itemMode === 'existing' ? (
+                    <>
+                      <div className="req-field">
+                        <label htmlFor="req-existing-product">
+                          เลือกสินค้าที่มีในคลัง <span className="req-required">*</span>
+                        </label>
+                        <CustomSelect
+                          id="req-existing-product"
+                          value={selectedProductId}
+                          options={existingProductOptions}
+                          onChange={(nextId) => {
+                            setSelectedProductId(nextId);
+                            if (formErrors.existingProductId) {
+                              setFormErrors((prev) => ({
+                                ...prev,
+                                existingProductId: undefined,
+                              }));
+                            }
+                          }}
+                          ariaLabel="เลือกสินค้าที่มีในคลัง"
+                          variant="outlined"
+                          hasError={Boolean(formErrors.existingProductId)}
+                        />
+                        {formErrors.existingProductId && (
+                          <span className="req-field-error" role="alert">
+                            {formErrors.existingProductId}
+                          </span>
+                        )}
+                      </div>
+
+                      {selectedExistingProduct && (
+                        <div className="req-existing-preview">
+                          <span className="req-existing-preview__pill">
+                            {getDisplayCategoryLabel(selectedExistingProduct)}
+                          </span>
+                          <span className="req-existing-preview__info">
+                            {selectedExistingProduct.trackingType === 'quantity'
+                              ? `คงเหลือปัจจุบัน ${selectedExistingProduct.quantity} ${selectedExistingProduct.unit} (ขั้นต่ำ ${selectedExistingProduct.minStock})`
+                              : `สถานะปัจจุบัน: ${STATUS_LABELS[getProductStatus(selectedExistingProduct)]}`}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="req-field">
+                        <label htmlFor="req-quantity">
+                          จำนวนที่ต้องการ{' '}
+                          {selectedExistingProduct
+                            ? `(${selectedExistingProduct.unit})`
+                            : ''}{' '}
+                          <span className="req-required">*</span>
+                        </label>
+                        <input
+                          id="req-quantity"
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          placeholder="เช่น 10"
+                          value={quantity}
+                          onChange={(e) => {
+                            setQuantity(e.target.value);
+                            if (formErrors.quantity) {
+                              setFormErrors((prev) => ({
+                                ...prev,
+                                quantity: undefined,
+                              }));
+                            }
+                          }}
+                          className={formErrors.quantity ? 'has-error' : ''}
+                        />
+                        {formErrors.quantity && (
+                          <span className="req-field-error" role="alert">
+                            {formErrors.quantity}
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="req-field">
+                        <label htmlFor="req-product-name">
+                          ชื่อสินค้า <span className="req-required">*</span>
+                        </label>
+                        <input
+                          id="req-product-name"
+                          type="text"
+                          placeholder="เช่น น้ำดื่ม 600 มล."
+                          value={productName}
+                          onChange={(e) => {
+                            setProductName(e.target.value);
+                            if (formErrors.productName) {
+                              setFormErrors((prev) => ({
+                                ...prev,
+                                productName: undefined,
+                              }));
+                            }
+                          }}
+                          className={formErrors.productName ? 'has-error' : ''}
+                        />
+                        {formErrors.productName && (
+                          <span className="req-field-error" role="alert">
+                            {formErrors.productName}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="req-field">
+                        <label htmlFor="req-category">
+                          ประเภทสินค้า <span className="req-required">*</span>
+                        </label>
+                        <CustomSelect
+                          id="req-category"
+                          value={category}
+                          options={REQUEST_CATEGORY_OPTIONS}
+                          onChange={(nextCat) => {
+                            setCategory(nextCat);
+                            if (formErrors.category) {
+                              setFormErrors((prev) => ({
+                                ...prev,
+                                category: undefined,
+                              }));
+                            }
+                          }}
+                          ariaLabel="ประเภทสินค้า"
+                          variant="outlined"
+                          hasError={Boolean(formErrors.category)}
+                        />
+                        {formErrors.category && (
+                          <span className="req-field-error" role="alert">
+                            {formErrors.category}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="req-field-row">
+                        <div className="req-field">
+                          <label htmlFor="req-quantity">
+                            จำนวนที่ต้องการ <span className="req-required">*</span>
+                          </label>
+                          <input
+                            id="req-quantity"
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            placeholder="เช่น 10"
+                            value={quantity}
+                            onChange={(e) => {
+                              setQuantity(e.target.value);
+                              if (formErrors.quantity) {
+                                setFormErrors((prev) => ({
+                                  ...prev,
+                                  quantity: undefined,
+                                }));
+                              }
+                            }}
+                            className={formErrors.quantity ? 'has-error' : ''}
+                          />
+                          {formErrors.quantity && (
+                            <span className="req-field-error" role="alert">
+                              {formErrors.quantity}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="req-field">
+                          <label htmlFor="req-unit">
+                            หน่วยนับ <span className="req-required">*</span>
+                          </label>
+                          <UnitCombobox
+                            id="req-unit"
+                            value={unit}
+                            units={unitOptions}
+                            hasError={Boolean(formErrors.unit)}
+                            onChange={(nextUnit) => {
+                              setUnit(nextUnit);
+                              if (formErrors.unit) {
+                                setFormErrors((prev) => ({
+                                  ...prev,
+                                  unit: undefined,
+                                }));
+                              }
+                            }}
+                            onUnitsChange={setUnitOptions}
+                          />
+                          {formErrors.unit && (
+                            <span className="req-field-error" role="alert">
+                              {formErrors.unit}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Add item to multi-item list button */}
+                  <button
+                    type="button"
+                    className="req-add-item-btn"
+                    onClick={handleAddDraftItem}
+                    disabled={isSubmitting}
+                  >
+                    + เพิ่มลงรายการคำขอ (เพื่อเพิ่มหลายอย่าง)
+                  </button>
+
+                  {/* Queued Multi-Item List */}
+                  {draftItems.length > 0 && (
+                    <div className="req-draft-box" aria-label="รายการสินค้าที่จะส่งคำขอ">
+                      <div className="req-draft-box__head">
+                        <span>รายการที่เลือกไว้ ({draftItems.length} รายการ)</span>
+                        <button
+                          type="button"
+                          className="req-draft-box__clear"
+                          onClick={() => setDraftItems([])}
+                        >
+                          ล้างทั้งหมด
+                        </button>
+                      </div>
+
+                      <ul className="req-draft-list">
+                        {draftItems.map((line, index) => (
+                          <li key={line.localId} className="req-draft-item">
+                            <div className="req-draft-item__info">
+                              <div className="req-draft-item__title">
+                                <span className="req-draft-item__num">
+                                  {index + 1}.
+                                </span>
+                                <strong>{line.productName}</strong>
+                                <span
+                                  className={`req-draft-pill ${
+                                    line.isExistingProduct
+                                      ? 'req-draft-pill--existing'
+                                      : 'req-draft-pill--new'
+                                  }`}
+                                >
+                                  {line.isExistingProduct ? 'สินค้าเดิม' : 'สินค้าใหม่'}
+                                </span>
+                              </div>
+                              {line.category && line.category !== 'uncategorized' && (
+                                <span className="req-draft-item__cat">
+                                  หมวดหมู่: {CATEGORY_LABELS[line.category]}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="req-draft-item__controls">
+                              <div className="req-draft-stepper">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleAdjustDraftQty(line.localId, -1)
+                                  }
+                                  aria-label={`ลดจำนวน ${line.productName}`}
+                                >
+                                  −
+                                </button>
+                                <span>
+                                  {line.quantity} {line.unit}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleAdjustDraftQty(line.localId, 1)
+                                  }
+                                  aria-label={`เพิ่มจำนวน ${line.productName}`}
+                                >
+                                  +
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                className="req-draft-remove"
+                                onClick={() => handleRemoveDraftItem(line.localId)}
+                                aria-label={`ลบ ${line.productName}`}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {formErrors.draftList && (
+                    <span className="req-field-error" role="alert">
+                      {formErrors.draftList}
+                    </span>
+                  )}
 
                   <div className="req-field">
-                    <label htmlFor="req-category">
-                      ประเภทสินค้า <span className="req-required">*</span>
-                    </label>
-                    <CustomSelect
-                      id="req-category"
-                      value={category}
-                      options={REQUEST_CATEGORY_OPTIONS}
-                      onChange={(nextCat) => {
-                        setCategory(nextCat);
-                        if (formErrors.category) {
-                          setFormErrors((prev) => ({ ...prev, category: undefined }));
-                        }
-                      }}
-                      ariaLabel="ประเภทสินค้า"
-                      variant="outlined"
-                      hasError={Boolean(formErrors.category)}
-                    />
-                    {formErrors.category && (
-                      <span className="req-field-error" role="alert">
-                        {formErrors.category}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="req-field">
-                    <label htmlFor="req-quantity">
-                      จำนวนที่ต้องการ <span className="req-required">*</span>
-                    </label>
-                    <input
-                      id="req-quantity"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      placeholder="เช่น 10"
-                      value={quantity}
-                      onChange={(e) => {
-                        setQuantity(e.target.value);
-                        if (formErrors.quantity) {
-                          setFormErrors((prev) => ({ ...prev, quantity: undefined }));
-                        }
-                      }}
-                      className={formErrors.quantity ? 'has-error' : ''}
-                    />
-                    {formErrors.quantity && (
-                      <span className="req-field-error" role="alert">
-                        {formErrors.quantity}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="req-field">
-                    <label htmlFor="req-unit">
-                      หน่วยนับ <span className="req-required">*</span>
-                    </label>
-                    <UnitCombobox
-                      id="req-unit"
-                      value={unit}
-                      units={unitOptions}
-                      hasError={Boolean(formErrors.unit)}
-                      onChange={(nextUnit) => {
-                        setUnit(nextUnit);
-                        if (formErrors.unit) {
-                          setFormErrors((prev) => ({ ...prev, unit: undefined }));
-                        }
-                      }}
-                      onUnitsChange={setUnitOptions}
-                    />
-                    {formErrors.unit && (
-                      <span className="req-field-error" role="alert">
-                        {formErrors.unit}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="req-field">
-                    <label htmlFor="req-details">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
+                    <label htmlFor="req-details">รายละเอียดเพิ่มเติม / เหตุผล (ไม่บังคับ)</label>
                     <textarea
                       id="req-details"
                       rows={3}
-                      placeholder="ระบุยี่ห้อ ขนาด หรือรายละเอียดสินค้า"
+                      placeholder="ระบุยี่ห้อ ขนาด หรือเหตุผลที่ต้องการขอสินค้า"
                       value={extraNote}
                       onChange={(e) => setExtraNote(e.target.value)}
                     />
@@ -552,7 +990,13 @@ export default function UserRequestsPage() {
               </div>
 
               <button type="submit" className="submit-request-btn" disabled={isSubmitting}>
-                {isSubmitting ? 'กำลังส่งคำขอ...' : 'ส่งคำขอสินค้า'}
+                {isSubmitting
+                  ? 'กำลังส่งคำขอ...'
+                  : draftItems.length > 0
+                    ? `ส่งคำขอสินค้า (${
+                        draftItems.length + (hasCurrentItemInput ? 1 : 0)
+                      } รายการ)`
+                    : 'ส่งคำขอสินค้า'}
               </button>
             </form>
           ) : (

@@ -1,5 +1,10 @@
 import { CATEGORY_LABELS, type ProductCategory } from '../types/product';
-import type { NewProductRequestValues, ProductRequest, RequestStatus } from '../types/request';
+import type {
+  NewProductRequestValues,
+  ProductRequest,
+  ProductRequestLineItem,
+  RequestStatus,
+} from '../types/request';
 import { apiRequest } from './apiClient';
 import { mapApiCategoryToFrontend } from './productService';
 
@@ -60,13 +65,21 @@ export function formatThaiTimestamp(date: Date): string {
   return `${day} ${month} ${year}, ${hours}:${minutes} น.`;
 }
 
-function parseCategoryFromDetail(detail: string | null | undefined): ProductCategory | undefined {
+function parseItemDetail(detail: string | null | undefined): {
+  category?: ProductCategory;
+  isExistingProduct: boolean;
+} {
   const clean = (detail ?? '').trim();
-  if (!clean) return undefined;
-  const match = clean.match(/^หมวดหมู่:\s*(.+)$/);
-  const candidate = match ? match[1].trim() : clean;
+  if (!clean) return { isExistingProduct: false };
+
+  const isExistingProduct = clean.includes('สินค้าเดิม');
+  const catMatch = clean.match(/หมวดหมู่:\s*([^·]+)/);
+  const candidate = catMatch ? catMatch[1].trim() : clean.split('·')[0].trim();
   const { category } = mapApiCategoryToFrontend(candidate);
-  return category === 'uncategorized' ? undefined : category;
+  return {
+    category: category === 'uncategorized' ? undefined : category,
+    isExistingProduct,
+  };
 }
 
 function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null {
@@ -74,17 +87,30 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
     return null;
   }
 
-  const firstItem = dto.items?.[0];
-  const extraItemsCount = Math.max(0, (dto.items?.length ?? 0) - 1);
+  const mappedItems: ProductRequestLineItem[] = (dto.items ?? []).map((item) => {
+    const { category, isExistingProduct } = parseItemDetail(item.item_detail);
+    return {
+      id: item.id,
+      productName: item.item_name,
+      quantity: Number(item.quantity ?? 1),
+      unit: item.unit?.trim() || 'ชิ้น',
+      category,
+      isExistingProduct,
+      itemDetail: item.item_detail?.trim() || undefined,
+    };
+  });
+
+  const firstItem = mappedItems[0];
+  const extraItemsCount = Math.max(0, mappedItems.length - 1);
   const productName = firstItem
     ? extraItemsCount > 0
-      ? `${firstItem.item_name} (+อีก ${extraItemsCount} รายการ)`
-      : firstItem.item_name
+      ? `${firstItem.productName} (+อีก ${extraItemsCount} รายการ)`
+      : firstItem.productName
     : dto.reason;
 
-  const quantity = firstItem ? Number(firstItem.quantity ?? 1) : 1;
-  const unit = firstItem?.unit?.trim() || 'ชิ้น';
-  const category = parseCategoryFromDetail(firstItem?.item_detail);
+  const quantity = firstItem ? firstItem.quantity : 1;
+  const unit = firstItem?.unit || 'ชิ้น';
+  const category = firstItem?.category;
 
   let status: RequestStatus = 'pending';
   let adminComment: string | undefined;
@@ -104,20 +130,23 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
     rejectReason = dto.admin_note?.trim() || 'ไม่อนุมัติคำขอ';
   }
 
-  const extraItemsNote =
-    extraItemsCount > 0
-      ? dto.items
-          .slice(1)
-          .map((item) => `• ${item.item_name} (${item.quantity} ${item.unit})`)
-          .join('\n')
-      : undefined;
-
   const cleanReason = dto.reason?.trim() || undefined;
   const rawNote = dto.note?.trim();
   const distinctNote =
     rawNote && rawNote !== cleanReason ? rawNote : undefined;
-  const combinedExtraNote =
-    [distinctNote, extraItemsNote].filter(Boolean).join('\n') || undefined;
+
+  const fallbackItems: ProductRequestLineItem[] =
+    mappedItems.length > 0
+      ? mappedItems
+      : [
+          {
+            id: `${dto.id}-item-0`,
+            productName,
+            quantity,
+            unit,
+            category,
+          },
+        ];
 
   return {
     id: dto.id,
@@ -126,8 +155,9 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
     category,
     quantity,
     unit,
+    items: fallbackItems,
     reason: cleanReason,
-    extraNote: combinedExtraNote,
+    extraNote: distinctNote,
     status,
     reviewedBy: dto.reviewer_name?.trim() || undefined,
     adminComment,
@@ -174,24 +204,42 @@ export async function createProductRequestApi(
     values.reason?.trim() ||
     (rawNote ? rawNote.slice(0, 150) : 'ขอเพิ่มรายการสินค้าเข้าคลัง');
   const cleanNote = rawNote && rawNote !== cleanReason ? rawNote : null;
-  const categoryDetail =
-    values.category && values.category !== 'uncategorized'
-      ? `หมวดหมู่: ${CATEGORY_LABELS[values.category]}`
-      : null;
+
+  const sourceItems =
+    values.items && values.items.length > 0
+      ? values.items
+      : [
+          {
+            productName: values.productName ?? '',
+            category: values.category,
+            quantity: values.quantity ?? 1,
+            unit: values.unit ?? 'ชิ้น',
+            isExistingProduct: false,
+          },
+        ];
+
+  const payloadItems = sourceItems.map((line) => {
+    const detailParts: string[] = [];
+    if (line.category && line.category !== 'uncategorized') {
+      detailParts.push(`หมวดหมู่: ${CATEGORY_LABELS[line.category]}`);
+    }
+    if (line.isExistingProduct) {
+      detailParts.push('สินค้าเดิม');
+    }
+    return {
+      item_name: line.productName.trim(),
+      quantity: Math.max(1, Number(line.quantity) || 1),
+      unit: line.unit.trim() || 'ชิ้น',
+      item_detail: detailParts.length > 0 ? detailParts.join(' · ') : null,
+    };
+  });
 
   const created = await apiRequest<BackendProductRequestDto>('/product-requests', {
     method: 'POST',
     body: {
       reason: cleanReason.slice(0, 150),
       note: cleanNote,
-      items: [
-        {
-          item_name: values.productName.trim(),
-          quantity: Math.max(1, Number(values.quantity) || 1),
-          unit: values.unit.trim() || 'ชิ้น',
-          item_detail: categoryDetail,
-        },
-      ],
+      items: payloadItems,
     },
   });
 

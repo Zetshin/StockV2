@@ -41,19 +41,57 @@ export default function RequestCard({
       <div className="request-card__body">
         <div className="request-card__section">
           <div className="request-card__label-row">
-            <span className="request-card__label">รายการสินค้า</span>
-            {request.category && request.category !== 'uncategorized' && (
-              <span className="request-card__category-pill">
-                {CATEGORY_LABELS[request.category]}
-              </span>
+            <span className="request-card__label">
+              {request.items.length > 1
+                ? `รายการสินค้า (${request.items.length} รายการ)`
+                : 'รายการสินค้า'}
+            </span>
+            {request.items.length <= 1 && (
+              <div className="request-card__pills">
+                {request.items[0]?.isExistingProduct && (
+                  <span className="request-card__source-pill">สินค้าเดิม</span>
+                )}
+                {request.category && request.category !== 'uncategorized' && (
+                  <span className="request-card__category-pill">
+                    {CATEGORY_LABELS[request.category]}
+                  </span>
+                )}
+              </div>
             )}
           </div>
-          <p className="request-card__item">
-            <strong className="request-card__item-name">{request.productName}</strong>{' '}
-            <span className="request-card__item-qty">
-              ({request.quantity} {request.unit})
-            </span>
-          </p>
+
+          {request.items.length > 1 ? (
+            <ul className="request-card__items-list">
+              {request.items.map((line, idx) => (
+                <li key={line.id} className="request-card__items-row">
+                  <div className="request-card__items-left">
+                    <span className="request-card__items-num">{idx + 1}.</span>
+                    <strong className="request-card__item-name">
+                      {line.productName}
+                    </strong>
+                    {line.isExistingProduct && (
+                      <span className="request-card__source-pill">สินค้าเดิม</span>
+                    )}
+                    {line.category && line.category !== 'uncategorized' && (
+                      <span className="request-card__category-pill">
+                        {CATEGORY_LABELS[line.category]}
+                      </span>
+                    )}
+                  </div>
+                  <span className="request-card__item-qty">
+                    {line.quantity} {line.unit}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="request-card__item">
+              <strong className="request-card__item-name">{request.productName}</strong>{' '}
+              <span className="request-card__item-qty">
+                ({request.quantity} {request.unit})
+              </span>
+            </p>
+          )}
         </div>
 
         {request.reason && (

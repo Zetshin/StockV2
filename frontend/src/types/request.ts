@@ -6,6 +6,16 @@ export type RequestStatusFilter = 'all' | RequestStatus;
 
 export type AdminHistoryFilter = 'all' | 'approved' | 'rejected';
 
+export interface ProductRequestLineItem {
+  id: string;
+  productName: string;
+  quantity: number;
+  unit: string;
+  category?: ProductCategory;
+  isExistingProduct?: boolean;
+  itemDetail?: string;
+}
+
 export interface ProductRequest {
   id: string;
   requesterName: string;
@@ -14,6 +24,7 @@ export interface ProductRequest {
   category?: ProductCategory;
   quantity: number;
   unit: string;
+  items: ProductRequestLineItem[];
   reason?: string;
   extraNote?: string;
   status: RequestStatus;
@@ -26,11 +37,20 @@ export interface ProductRequest {
   updatedAtLabel?: string;
 }
 
-export interface NewProductRequestValues {
+export interface NewProductRequestLineInput {
   productName: string;
   category?: ProductCategory;
   quantity: number;
   unit: string;
+  isExistingProduct?: boolean;
+}
+
+export interface NewProductRequestValues {
+  items?: NewProductRequestLineInput[];
+  productName?: string;
+  category?: ProductCategory;
+  quantity?: number;
+  unit?: string;
   extraNote?: string;
   reason?: string;
   department?: string;

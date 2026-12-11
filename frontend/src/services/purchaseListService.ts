@@ -1,4 +1,5 @@
 import type {
+  LinkedRequestLineRef,
   PurchaseListItem,
   ReceivePurchasePayload,
 } from '../components/admin/ReceivePurchaseModal';
@@ -8,7 +9,7 @@ import {
   type Product,
   type StockStatus,
 } from '../types/product';
-import type { ProductRequest } from '../types/request';
+import type { ProductRequest, ProductRequestLineItem } from '../types/request';
 import {
   createProductApi,
   deleteProductApi,
@@ -24,6 +25,7 @@ import {
 import { incrementUnitUsage, loadUnits } from './unitService';
 
 const SKIPPED_RESTOCK_STORAGE_KEY = 'siamit_skipped_restock_v1';
+const PARTIAL_REQ_LINES_STORAGE_KEY = 'siamit_partial_req_lines_v1';
 export const SKIPPED_RESTOCK_CHANGE_EVENT = 'siamit:skipped-restock-changed';
 
 interface SkippedRestockSnapshot {
@@ -32,6 +34,7 @@ interface SkippedRestockSnapshot {
 }
 
 type SkippedRestockMap = Record<string, SkippedRestockSnapshot>;
+type PartialReqLinesMap = Record<string, Record<string, 'received' | 'cancelled'>>;
 
 export function loadSkippedRestockMap(): SkippedRestockMap {
   try {
@@ -56,6 +59,86 @@ function saveSkippedRestockMap(map: SkippedRestockMap): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SKIPPED_RESTOCK_CHANGE_EVENT));
   }
+}
+
+function loadPartialReqLinesMap(): PartialReqLinesMap {
+  try {
+    const raw = localStorage.getItem(PARTIAL_REQ_LINES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as PartialReqLinesMap;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return {};
+}
+
+function savePartialReqLinesMap(map: PartialReqLinesMap): void {
+  try {
+    localStorage.setItem(PARTIAL_REQ_LINES_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage write errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SKIPPED_RESTOCK_CHANGE_EVENT));
+  }
+}
+
+function isRequestLineHandled(
+  requestId: string,
+  lineId: string,
+  partialMap: PartialReqLinesMap,
+): boolean {
+  return Boolean(partialMap[requestId]?.[lineId]);
+}
+
+async function settleRequestLineOutcome(
+  request: ProductRequest,
+  lineItem: ProductRequestLineItem,
+  outcome: 'received' | 'cancelled',
+  note?: string,
+): Promise<boolean> {
+  const totalLines = request.items.length;
+
+  // Single-item request: update backend status directly
+  if (totalLines <= 1) {
+    if (outcome === 'received') {
+      await markProductRequestPurchasedApi(
+        request.id,
+        note || 'จัดซื้อและรับสินค้าเข้าคลังเรียบร้อยแล้ว',
+      );
+    } else {
+      await cancelProductRequestApi(request.id);
+    }
+    return true;
+  }
+
+  // Multi-item request: track per-line completion until all lines are settled
+  const map = loadPartialReqLinesMap();
+  const entry = { ...(map[request.id] ?? {}), [lineItem.id]: outcome };
+  map[request.id] = entry;
+
+  const allSettled = request.items.every((line) => Boolean(entry[line.id]));
+  if (!allSettled) {
+    savePartialReqLinesMap(map);
+    return false;
+  }
+
+  const anyReceived = Object.values(entry).some((status) => status === 'received');
+  if (anyReceived) {
+    await markProductRequestPurchasedApi(
+      request.id,
+      note || 'จัดซื้อและรับสินค้าเข้าคลังครบตามคำขอแล้ว',
+    );
+  } else {
+    await cancelProductRequestApi(request.id);
+  }
+
+  delete map[request.id];
+  savePartialReqLinesMap(map);
+  return true;
 }
 
 export function skipRestockProduct(product: Product): void {
@@ -85,14 +168,13 @@ export function isRestockProductSkipped(
 ): boolean {
   const snap = skippedMap[product.id];
   if (!snap) return false;
-  // Auto-unskip if product's stock/status changed since it was skipped
   return snap.qty === product.quantity && snap.status === getProductStatus(product);
 }
 
 /**
  * Builds the unified, deduplicated list of items to purchase / receive into stock:
- * 1. Visible products with status 'out' or 'low' (merged with any approved unpurchased requests of the same name)
- * 2. Remaining approved unpurchased employee requests not already covered in (1)
+ * 1. Visible products with status 'out' or 'low' (merged with any approved unpurchased request line items of the same name)
+ * 2. Remaining approved unpurchased employee request line items not already covered in (1)
  */
 export function buildPurchaseList(
   products: Product[],
@@ -100,8 +182,9 @@ export function buildPurchaseList(
   options?: { includeSkipped?: boolean },
 ): PurchaseListItem[] {
   const list: PurchaseListItem[] = [];
-  const approvedByName = new Map<string, ProductRequest[]>();
+  const approvedLinesByName = new Map<string, LinkedRequestLineRef[]>();
   const skippedMap = options?.includeSkipped ? {} : loadSkippedRestockMap();
+  const partialMap = loadPartialReqLinesMap();
 
   for (const req of requests) {
     if (
@@ -109,10 +192,17 @@ export function buildPurchaseList(
       !req.isPurchased &&
       req.approvedStatusText !== 'จัดซื้อแล้ว'
     ) {
-      const key = req.productName.trim().toLowerCase();
-      const bucket = approvedByName.get(key);
-      if (bucket) bucket.push(req);
-      else approvedByName.set(key, [req]);
+      const lines = req.items.length > 0 ? req.items : [];
+      for (const line of lines) {
+        if (isRequestLineHandled(req.id, line.id, partialMap)) {
+          continue;
+        }
+        const key = line.productName.trim().toLowerCase();
+        const bucket = approvedLinesByName.get(key);
+        const ref: LinkedRequestLineRef = { request: req, lineItem: line };
+        if (bucket) bucket.push(ref);
+        else approvedLinesByName.set(key, [ref]);
+      }
     }
   }
 
@@ -122,18 +212,17 @@ export function buildPurchaseList(
     const st = getProductStatus(prod);
     if (st === 'out' || st === 'low') {
       const key = prod.name.trim().toLowerCase();
-      const linkedRequests = approvedByName.get(key) ?? [];
+      const linkedLines = approvedLinesByName.get(key) ?? [];
 
-      // If skipped AND no active approved request is linked, skip from active list
       if (
         !options?.includeSkipped &&
-        linkedRequests.length === 0 &&
+        linkedLines.length === 0 &&
         isRestockProductSkipped(prod, skippedMap)
       ) {
         continue;
       }
 
-      if (linkedRequests.length > 0) {
+      if (linkedLines.length > 0) {
         consumedRequestNames.add(key);
       }
 
@@ -141,8 +230,8 @@ export function buildPurchaseList(
         prod.trackingType === 'quantity'
           ? Math.max(1, prod.minStock - prod.quantity)
           : 1;
-      const requestQtySum = linkedRequests.reduce(
-        (sum, r) => sum + Math.max(1, r.quantity || 1),
+      const requestQtySum = linkedLines.reduce(
+        (sum, ref) => sum + Math.max(1, ref.lineItem.quantity || 1),
         0,
       );
       const needed =
@@ -155,12 +244,16 @@ export function buildPurchaseList(
           ? `คงเหลือ ${prod.quantity} / ขั้นต่ำ ${prod.minStock} ${prod.unit} · ${STATUS_LABELS[st]}`
           : `สถานะปัจจุบัน: ${STATUS_LABELS[st]}`;
       const requesterNames = Array.from(
-        new Set(linkedRequests.map((r) => r.requesterName)),
+        new Set(linkedLines.map((ref) => ref.request.requesterName)),
       ).join(', ');
       const subDetail =
-        linkedRequests.length > 0
+        linkedLines.length > 0
           ? `จากคำขอของ ${requesterNames} · ${baseStockDetail}`
           : baseStockDetail;
+
+      const uniqueLinkedRequests = Array.from(
+        new Map(linkedLines.map((ref) => [ref.request.id, ref.request])).values(),
+      );
 
       list.push({
         id: `restock-${prod.id}`,
@@ -175,7 +268,9 @@ export function buildPurchaseList(
         unit: prod.unit,
         subDetail,
         product: prod,
-        linkedRequests: linkedRequests.length > 0 ? linkedRequests : undefined,
+        linkedRequests:
+          uniqueLinkedRequests.length > 0 ? uniqueLinkedRequests : undefined,
+        linkedRequestLines: linkedLines.length > 0 ? linkedLines : undefined,
       });
     }
   }
@@ -186,25 +281,32 @@ export function buildPurchaseList(
       !req.isPurchased &&
       req.approvedStatusText !== 'จัดซื้อแล้ว'
     ) {
-      const normalizedReqName = req.productName.trim().toLowerCase();
-      if (consumedRequestNames.has(normalizedReqName)) {
-        continue;
+      const lines = req.items.length > 0 ? req.items : [];
+      for (const line of lines) {
+        if (isRequestLineHandled(req.id, line.id, partialMap)) {
+          continue;
+        }
+        const normalizedLineName = line.productName.trim().toLowerCase();
+        if (consumedRequestNames.has(normalizedLineName)) {
+          continue;
+        }
+        const matchedProduct = products.find(
+          (prod) => prod.name.trim().toLowerCase() === normalizedLineName,
+        );
+        list.push({
+          id: `req-${req.id}-${line.id}`,
+          sourceType: 'request',
+          productName: line.productName,
+          sourceLabel: 'คำขอพนักงาน',
+          quantityText: `${line.quantity} ${line.unit}`,
+          suggestedQuantity: Math.max(1, line.quantity || 1),
+          unit: line.unit,
+          subDetail: `ขอโดย ${req.requesterName}${req.reason ? ` · ${req.reason}` : ''}`,
+          request: req,
+          requestLineItem: line,
+          matchedProduct,
+        });
       }
-      const matchedProduct = products.find(
-        (prod) => prod.name.trim().toLowerCase() === normalizedReqName,
-      );
-      list.push({
-        id: `req-${req.id}`,
-        sourceType: 'request',
-        productName: req.productName,
-        sourceLabel: 'คำขอพนักงาน',
-        quantityText: `${req.quantity} ${req.unit}`,
-        suggestedQuantity: Math.max(1, req.quantity || 1),
-        unit: req.unit,
-        subDetail: `ขอโดย ${req.requesterName}${req.reason ? ` · ${req.reason}` : ''}`,
-        request: req,
-        matchedProduct,
-      });
     }
   }
 
@@ -217,16 +319,22 @@ export function getSkippedRestockProducts(
   requests: ProductRequest[],
 ): Product[] {
   const skippedMap = loadSkippedRestockMap();
-  const approvedNames = new Set(
-    requests
-      .filter(
-        (r) =>
-          r.status === 'approved' &&
-          !r.isPurchased &&
-          r.approvedStatusText !== 'จัดซื้อแล้ว',
-      )
-      .map((r) => r.productName.trim().toLowerCase()),
-  );
+  const partialMap = loadPartialReqLinesMap();
+  const approvedNames = new Set<string>();
+
+  for (const r of requests) {
+    if (
+      r.status === 'approved' &&
+      !r.isPurchased &&
+      r.approvedStatusText !== 'จัดซื้อแล้ว'
+    ) {
+      for (const line of r.items) {
+        if (!isRequestLineHandled(r.id, line.id, partialMap)) {
+          approvedNames.add(line.productName.trim().toLowerCase());
+        }
+      }
+    }
+  }
 
   return filterVisibleProducts(products).filter((prod) => {
     const st = getProductStatus(prod);
@@ -239,7 +347,7 @@ export function getSkippedRestockProducts(
 /**
  * Executes receive-to-stock for either an Admin or an assigned Staff member:
  * - Updates existing product quantity/status (or creates a new product) with audit note
- * - Marks any linked approved employee requests as PURCHASED
+ * - Marks any linked approved employee request line items as received (and closes parent request when all lines are done)
  */
 export async function receivePurchaseItemAndSync(
   item: PurchaseListItem,
@@ -249,52 +357,61 @@ export async function receivePurchaseItemAndSync(
   if (item.sourceType === 'restock' && item.product) {
     const prod = item.product;
     const logNote = payload.note || 'รับเข้าคลังจากรายการซื้อ';
-    const linked = item.linkedRequests ?? [];
+    const linkedLines = item.linkedRequestLines ?? [];
 
     if (prod.trackingType === 'quantity') {
       const nextQty = Number((prod.quantity + payload.receivedQuantity).toFixed(2));
       await updateProductQuantityApi(prod.id, nextQty, logNote);
       restoreSkippedRestockProduct(prod.id);
-      if (linked.length > 0) {
-        await Promise.all(
-          linked.map((req) =>
-            markProductRequestPurchasedApi(
-              req.id,
-              payload.note || 'จัดซื้อและรับสินค้าเข้าคลังเรียบร้อยแล้ว',
-            ),
-          ),
+
+      let closedAny = false;
+      for (const ref of linkedLines) {
+        const closed = await settleRequestLineOutcome(
+          ref.request,
+          ref.lineItem,
+          'received',
+          payload.note,
         );
+        if (closed) closedAny = true;
       }
+
       return {
-        toastMessage:
-          linked.length > 0
-            ? `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit}) และปิดคำขอจัดซื้อแล้ว`
-            : `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit})`,
+        toastMessage: closedAny
+          ? `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit}) และปิดคำขอจัดซื้อแล้ว`
+          : `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit})`,
       };
     }
 
     await updateProductStatusApi(prod.id, payload.targetStatus, logNote);
     restoreSkippedRestockProduct(prod.id);
-    if (linked.length > 0) {
-      await Promise.all(
-        linked.map((req) =>
-          markProductRequestPurchasedApi(
-            req.id,
-            payload.note || 'จัดซื้อและรับสินค้าเข้าคลังเรียบร้อยแล้ว',
-          ),
-        ),
+
+    let closedAny = false;
+    for (const ref of linkedLines) {
+      const closed = await settleRequestLineOutcome(
+        ref.request,
+        ref.lineItem,
+        'received',
+        payload.note,
       );
+      if (closed) closedAny = true;
     }
+
     return {
-      toastMessage:
-        linked.length > 0
-          ? `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]}) และปิดคำขอจัดซื้อแล้ว`
-          : `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
+      toastMessage: closedAny
+        ? `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]}) และปิดคำขอจัดซื้อแล้ว`
+        : `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
     };
   }
 
   if (item.sourceType === 'request' && item.request) {
     const req = item.request;
+    const lineItem: ProductRequestLineItem = item.requestLineItem ??
+      req.items[0] ?? {
+        id: `${req.id}-0`,
+        productName: item.productName,
+        quantity: item.suggestedQuantity,
+        unit: item.unit,
+      };
     const logNote =
       payload.note || `รับเข้าคลังจากคำขอพนักงาน (${req.requesterName})`;
     let stockSummary = '';
@@ -340,15 +457,21 @@ export async function receivePurchaseItemAndSync(
       }
     }
 
-    await markProductRequestPurchasedApi(
-      req.id,
-      payload.note || 'จัดซื้อและรับสินค้าเข้าคลังเรียบร้อยแล้ว',
+    const closedParent = await settleRequestLineOutcome(
+      req,
+      lineItem,
+      'received',
+      payload.note,
     );
 
     return {
       toastMessage: stockSummary
-        ? `รับ "${req.productName}" เข้าคลัง (${stockSummary}) และปิดคำขอแล้ว`
-        : `ปิดคำขอ "${req.productName}" เป็นจัดซื้อแล้ว`,
+        ? closedParent
+          ? `รับ "${item.productName}" เข้าคลัง (${stockSummary}) และปิดคำขอแล้ว`
+          : `รับ "${item.productName}" เข้าคลังแล้ว (${stockSummary})`
+        : closedParent
+          ? `ปิดคำขอ "${item.productName}" เป็นจัดซื้อแล้ว`
+          : `บันทึกจัดซื้อ "${item.productName}" แล้ว`,
     };
   }
 
@@ -357,24 +480,31 @@ export async function receivePurchaseItemAndSync(
 
 /**
  * Cancels an unpurchased item from the receive / purchase list:
- * - Cancels linked/source approved requests in backend
- * - Optionally removes the product from inventory (e.g. newly approved 0-stock item), or skips it for this round
+ * - Settles linked/source approved request line items as cancelled
+ * - Optionally removes the product from inventory, or skips it for this round
  */
 export async function cancelPurchaseItemAndSync(
   item: PurchaseListItem,
   options: { removeProductFromStock: boolean },
 ): Promise<{ toastMessage: string }> {
   if (item.sourceType === 'request' && item.request) {
-    await cancelProductRequestApi(item.request.id);
+    const lineItem: ProductRequestLineItem = item.requestLineItem ??
+      item.request.items[0] ?? {
+        id: `${item.request.id}-0`,
+        productName: item.productName,
+        quantity: item.suggestedQuantity,
+        unit: item.unit,
+      };
+    await settleRequestLineOutcome(item.request, lineItem, 'cancelled');
     return {
       toastMessage: `ยกเลิกรายการ "${item.productName}" แล้ว (ไม่ได้จัดซื้อ)`,
     };
   }
 
   if (item.sourceType === 'restock' && item.product) {
-    const linked = item.linkedRequests ?? [];
-    if (linked.length > 0) {
-      await Promise.all(linked.map((req) => cancelProductRequestApi(req.id)));
+    const linkedLines = item.linkedRequestLines ?? [];
+    for (const ref of linkedLines) {
+      await settleRequestLineOutcome(ref.request, ref.lineItem, 'cancelled');
     }
 
     if (options.removeProductFromStock) {
@@ -382,7 +512,7 @@ export async function cancelPurchaseItemAndSync(
       restoreSkippedRestockProduct(item.product.id);
       return {
         toastMessage:
-          linked.length > 0
+          linkedLines.length > 0
             ? `ยกเลิกคำขอและนำสินค้า "${item.productName}" ออกจากคลังแล้ว`
             : `ยกเลิกและนำสินค้า "${item.productName}" ออกจากคลังแล้ว`,
       };
@@ -391,7 +521,7 @@ export async function cancelPurchaseItemAndSync(
     skipRestockProduct(item.product);
     return {
       toastMessage:
-        linked.length > 0
+        linkedLines.length > 0
           ? `ยกเลิกคำขอและข้ามรายการ "${item.productName}" รอบนี้แล้ว`
           : `ยกเลิก/ข้ามรายการ "${item.productName}" รอบนี้แล้ว (เก็บสินค้าเดิมในคลัง)`,
     };
@@ -435,7 +565,10 @@ export function buildDefaultReceivePayload(
     minStock: defaultMinStock,
     unit: existingProduct?.unit || item.unit || 'ชิ้น',
     category:
-      existingProduct?.category ?? item.request?.category ?? 'uncategorized',
+      existingProduct?.category ??
+      item.requestLineItem?.category ??
+      item.request?.category ??
+      'uncategorized',
     targetStatus: 'in_stock',
     note,
   };

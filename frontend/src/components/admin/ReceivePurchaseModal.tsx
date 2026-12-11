@@ -9,11 +9,16 @@ import {
   type StockStatus,
   type TrackingType,
 } from '../../types/product';
-import type { ProductRequest } from '../../types/request';
+import type { ProductRequest, ProductRequestLineItem } from '../../types/request';
 import { loadUnits, type UnitOption } from '../../services/unitService';
 import CustomSelect, { type CustomSelectOption } from '../CustomSelect';
 import UnitCombobox from '../UnitCombobox';
 import './ReceivePurchaseModal.css';
+
+export interface LinkedRequestLineRef {
+  request: ProductRequest;
+  lineItem: ProductRequestLineItem;
+}
 
 export interface PurchaseListItem {
   id: string;
@@ -26,9 +31,12 @@ export interface PurchaseListItem {
   subDetail: string;
   product?: Product;
   request?: ProductRequest;
+  requestLineItem?: ProductRequestLineItem;
   matchedProduct?: Product;
   /** Approved employee requests linked to an existing out/low product */
   linkedRequests?: ProductRequest[];
+  /** Line-item references for linked requests (supports multi-item requests) */
+  linkedRequestLines?: LinkedRequestLineRef[];
 }
 
 export interface ReceivePurchasePayload {
@@ -114,7 +122,10 @@ export default function ReceivePurchaseModal({
     setUnit(existingProduct?.unit || item.unit || 'ชิ้น');
     setUnitOptions(loadUnits());
     setCategory(
-      existingProduct?.category ?? item.request?.category ?? 'uncategorized',
+      existingProduct?.category ??
+        item.requestLineItem?.category ??
+        item.request?.category ??
+        'uncategorized',
     );
     setTargetStatus('in_stock');
     if (item.sourceType === 'request' && item.request) {

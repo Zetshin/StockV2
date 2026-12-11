@@ -2487,3 +2487,126 @@
   border-color: #334155;
   color: #f1f5f9;
 }
+
+/* Multi-Item & Existing Product Request Form Dark Theme */
+:root[data-theme='dark'] .req-mode-switch {
+  background-color: #0f172a;
+}
+
+:root[data-theme='dark'] .req-mode-btn {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .req-mode-btn:hover:not(.req-mode-btn--active) {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .req-mode-btn--active {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .req-existing-preview {
+  background-color: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.32);
+}
+
+:root[data-theme='dark'] .req-existing-preview__pill {
+  background-color: rgba(34, 197, 94, 0.22);
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .req-existing-preview__info {
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .req-add-item-btn {
+  background-color: rgba(37, 99, 235, 0.16);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .req-add-item-btn:hover:not(:disabled) {
+  background-color: rgba(37, 99, 235, 0.26);
+  border-color: #60a5fa;
+}
+
+:root[data-theme='dark'] .req-draft-box {
+  background-color: #10192b;
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .req-draft-box__head {
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .req-draft-box__clear {
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .req-draft-item,
+:root[data-theme='dark'] .request-card__items-row,
+:root[data-theme='dark'] .admin-req-items-row,
+:root[data-theme='dark'] .review-modal__new-item-card {
+  background-color: #162033;
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .req-draft-item__title strong,
+:root[data-theme='dark'] .admin-req-items-left,
+:root[data-theme='dark'] .review-modal__new-item-head {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .review-modal__new-item-head span {
+  color: #60a5fa;
+}
+
+:root[data-theme='dark'] .req-draft-item__num,
+:root[data-theme='dark'] .req-draft-item__cat,
+:root[data-theme='dark'] .request-card__items-num,
+:root[data-theme='dark'] .admin-req-items-num {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .req-draft-pill--existing,
+:root[data-theme='dark'] .request-card__source-pill,
+:root[data-theme='dark'] .admin-req-card__source-pill {
+  background-color: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .req-draft-pill--new {
+  background-color: rgba(99, 102, 241, 0.18);
+  border-color: rgba(129, 140, 248, 0.35);
+  color: #c7d2fe;
+}
+
+:root[data-theme='dark'] .req-draft-stepper {
+  background-color: #0f172a;
+  border-color: #2b3b54;
+}
+
+:root[data-theme='dark'] .req-draft-stepper button {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .req-draft-stepper button:hover {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .req-draft-stepper span {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .req-draft-remove {
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .req-draft-remove:hover {
+  background-color: rgba(239, 68, 68, 0.28);
+}

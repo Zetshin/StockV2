@@ -129,10 +129,12 @@ export default function AdminRequestsPage() {
 
   const matchesSearch = (item: ProductRequest, query: string) => {
     if (!query) return true;
+    const itemNames = item.items.map((line) => line.productName).join(' ');
     const searchable = [
       item.requesterName,
       item.department ?? '',
       item.productName,
+      itemNames,
       item.unit,
       item.reason ?? '',
       item.extraNote ?? '',
@@ -160,84 +162,85 @@ export default function AdminRequestsPage() {
     });
   }, [historyRequests, historyFilter, searchQuery]);
 
-  const reviewMatchedProduct = useMemo(() => {
-    const req = reviewState.request;
-    if (!req) return null;
-    const normalizedName = req.productName.trim().toLowerCase();
-    return (
-      products.find(
-        (prod) => prod.name.trim().toLowerCase() === normalizedName,
-      ) ?? null
-    );
-  }, [products, reviewState.request]);
-
   const handleConfirmReview = async (
     note: string,
-    approveConfig?: ApproveProductConfig,
+    approveConfigs?: Record<string, ApproveProductConfig>,
   ) => {
     if (!reviewState.mode || !reviewState.request) return;
     const target = reviewState.request;
 
     if (reviewState.mode === 'approve') {
-      if (!reviewMatchedProduct) {
-        const trackingType = approveConfig?.trackingType ?? 'quantity';
+      const lines = target.items.length > 0 ? target.items : [];
+      const createdProducts: Product[] = [];
+      const unhideIds: string[] = [];
+      const knownNames = new Set(
+        products.map((prod) => prod.name.trim().toLowerCase()),
+      );
+
+      for (const line of lines) {
+        const key = line.productName.trim().toLowerCase();
+        const existing = products.find(
+          (prod) => prod.name.trim().toLowerCase() === key,
+        );
+
+        if (existing) {
+          if (existing.isHidden) {
+            unhideIds.push(existing.id);
+          }
+          continue;
+        }
+
+        if (knownNames.has(key)) {
+          continue;
+        }
+        knownNames.add(key);
+
+        const cfg = approveConfigs?.[key];
+        const trackingType = cfg?.trackingType ?? 'quantity';
         const minStock =
-          trackingType === 'quantity'
-            ? Math.max(0, approveConfig?.minStock ?? 0)
-            : 0;
-        const category =
-          approveConfig?.category ?? target.category ?? 'uncategorized';
+          trackingType === 'quantity' ? Math.max(0, cfg?.minStock ?? 0) : 0;
+        const category = cfg?.category ?? line.category ?? 'uncategorized';
 
         const createdProduct = await createProductApi(
           {
-            name: target.productName,
+            name: line.productName,
             category,
             trackingType,
             quantity: 0,
             minStock,
-            unit: target.unit || 'ชิ้น',
+            unit: line.unit || 'ชิ้น',
             manualStatus: 'out',
           },
           `เพิ่มสินค้าใหม่จากการอนุมัติคำขอพนักงาน (${target.requesterName})`,
         );
 
-        if (trackingType === 'quantity' && target.unit.trim()) {
-          incrementUnitUsage(loadUnits(), target.unit.trim());
+        if (trackingType === 'quantity' && line.unit.trim()) {
+          incrementUnitUsage(loadUnits(), line.unit.trim());
         }
-
-        setProducts((prev) => [createdProduct, ...prev]);
-
-        const updated = await approveProductRequestApi(
-          target.id,
-          'อนุมัติแล้ว · เพิ่มเข้าหน้าสินค้ารอเติมสต๊อก',
-        );
-        setRequests((prev) =>
-          prev.map((item) => (item.id === target.id ? updated : item)),
-        );
-        showToast(
-          `อนุมัติและเพิ่ม "${target.productName}" เข้าหน้าสินค้าแล้ว (รอเติมสต๊อกในรายงาน)`,
-        );
-      } else {
-        if (reviewMatchedProduct.isHidden) {
-          const unhidden = setProductsHidden(
-            products,
-            [reviewMatchedProduct.id],
-            false,
-          );
-          setProducts(unhidden);
-        }
-
-        const updated = await approveProductRequestApi(
-          target.id,
-          'อนุมัติแล้ว · รอจัดซื้อเพิ่มเข้าคลัง',
-        );
-        setRequests((prev) =>
-          prev.map((item) => (item.id === target.id ? updated : item)),
-        );
-        showToast(
-          `อนุมัติคำขอ "${target.productName}" แล้ว (แสดงในรายงาน › รายการซื้อ)`,
-        );
+        createdProducts.push(createdProduct);
       }
+
+      if (unhideIds.length > 0) {
+        setProducts((prev) => setProductsHidden(prev, unhideIds, false));
+      }
+      if (createdProducts.length > 0) {
+        setProducts((prev) => [...createdProducts, ...prev]);
+      }
+
+      const approveComment =
+        createdProducts.length > 0
+          ? `อนุมัติแล้ว · เพิ่มสินค้าใหม่ ${createdProducts.length} รายการรอเติมสต๊อก`
+          : 'อนุมัติแล้ว · รอจัดซื้อเพิ่มเข้าคลัง';
+
+      const updated = await approveProductRequestApi(target.id, approveComment);
+      setRequests((prev) =>
+        prev.map((item) => (item.id === target.id ? updated : item)),
+      );
+      showToast(
+        createdProducts.length > 0
+          ? `อนุมัติและเพิ่มสินค้าใหม่ ${createdProducts.length} รายการเข้าหน้าสินค้าแล้ว`
+          : `อนุมัติคำขอ "${target.productName}" แล้ว (แสดงในรายงาน › รายการซื้อ)`,
+      );
     } else {
       const updated = await rejectProductRequestApi(target.id, note);
       setRequests((prev) => prev.map((item) => (item.id === target.id ? updated : item)));
@@ -398,7 +401,7 @@ export default function AdminRequestsPage() {
       <AdminReviewModal
         mode={reviewState.mode}
         request={reviewState.request}
-        matchedProduct={reviewMatchedProduct}
+        products={products}
         onClose={() => setReviewState({ mode: null, request: null })}
         onConfirm={handleConfirmReview}
       />
