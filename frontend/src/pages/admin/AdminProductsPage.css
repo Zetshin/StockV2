@@ -416,6 +416,11 @@
     flex-wrap: nowrap;
   }
 
+  .admin-products-filter-row .category-menu {
+    left: 0;
+    right: auto;
+  }
+
   .hide-mode-btn,
   .hidden-view-btn {
     height: 40px;

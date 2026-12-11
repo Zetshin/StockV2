@@ -9,9 +9,9 @@ import UserLayout from '../../components/UserLayout';
 import { useAuth } from '../../context/AuthContext';
 import {
   createProductApi,
-  deleteProductApi,
   fetchProducts,
-  filterVisibleProducts,
+  HIDDEN_PRODUCTS_CHANGE_EVENT,
+  setProductsHidden,
   updateProductApi,
   updateProductQuantityApi,
   updateProductStatusApi,
@@ -28,8 +28,8 @@ import {
   type ProductFormValues,
   type StockStatus,
 } from '../../types/product';
-import '../../components/admin/ReceivePurchaseModal.css';
 import './UserProductsPage.css';
+import '../admin/AdminProductsPage.css';
 
 function ChevronDownIcon({ rotated }: { rotated: boolean }) {
   return (
@@ -46,6 +46,81 @@ function ChevronDownIcon({ rotated }: { rotated: boolean }) {
       aria-hidden="true"
     >
       <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function EyeOffIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+      <line x1="2" y1="2" x2="22" y2="22" />
+    </svg>
+  );
+}
+
+function EyeIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function MinusIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 6 9 17l-5-5" />
     </svg>
   );
 }
@@ -71,19 +146,12 @@ export default function UserProductsPage() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
-  // Multi-select bulk cancel products state (assigned staff & admin)
-  const [selectCancelMode, setSelectCancelMode] = useState(false);
-  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
-  const [bulkCancelOpen, setBulkCancelOpen] = useState(false);
-  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
-  const [bulkDeleteProgress, setBulkDeleteProgress] = useState<{
-    done: number;
-    total: number;
-  } | null>(null);
-  const [bulkDeleteError, setBulkDeleteError] = useState<string | null>(null);
+  // Hide / Restore Mode state (assigned staff & admin)
+  const [selectMode, setSelectMode] = useState(false);
+  const [showHiddenOnly, setShowHiddenOnly] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -122,6 +190,16 @@ export default function UserProductsPage() {
   });
 
   useEffect(() => {
+    const handleHiddenChange = () => {
+      void refreshProducts(false);
+    };
+    window.addEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, handleHiddenChange);
+    return () => {
+      window.removeEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, handleHiddenChange);
+    };
+  }, [refreshProducts]);
+
+  useEffect(() => {
     const state = location.state as { toastMessage?: string } | null;
     if (state?.toastMessage) {
       void refreshProducts(false);
@@ -158,8 +236,13 @@ export default function UserProductsPage() {
     };
   }, []);
 
-  const visibleProducts = useMemo(
-    () => filterVisibleProducts(products),
+  const activeProducts = useMemo(
+    () => products.filter((item) => !item.isHidden),
+    [products],
+  );
+
+  const hiddenProducts = useMemo(
+    () => products.filter((item) => Boolean(item.isHidden)),
     [products],
   );
 
@@ -169,7 +252,7 @@ export default function UserProductsPage() {
     let inStockCount = 0;
     const urgentItems: Product[] = [];
 
-    for (const item of visibleProducts) {
+    for (const item of activeProducts) {
       const status = getProductStatus(item);
       if (status === 'out') {
         outCount += 1;
@@ -192,20 +275,25 @@ export default function UserProductsPage() {
       lowCount,
       inStockCount,
       restockCount: outCount + lowCount,
-      totalCount: visibleProducts.length,
+      totalCount: activeProducts.length,
       urgentItems,
     };
-  }, [visibleProducts]);
+  }, [activeProducts]);
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    const source = canManageStock && showHiddenOnly ? hiddenProducts : activeProducts;
 
-    return visibleProducts
+    return source
       .filter((item) => {
         if (selectedCategory !== 'all' && item.category !== selectedCategory) {
           return false;
         }
-        if (statusFilter !== 'all' && getProductStatus(item) !== statusFilter) {
+        if (
+          !(canManageStock && showHiddenOnly) &&
+          statusFilter !== 'all' &&
+          getProductStatus(item) !== statusFilter
+        ) {
           return false;
         }
         if (query) {
@@ -225,7 +313,15 @@ export default function UserProductsPage() {
         (a, b) =>
           STATUS_SORT_WEIGHT[getProductStatus(a)] - STATUS_SORT_WEIGHT[getProductStatus(b)],
       );
-  }, [visibleProducts, selectedCategory, statusFilter, searchQuery]);
+  }, [
+    activeProducts,
+    hiddenProducts,
+    canManageStock,
+    showHiddenOnly,
+    selectedCategory,
+    statusFilter,
+    searchQuery,
+  ]);
 
   const handleSaveQuantity = async (productId: string, nextQuantity: number) => {
     const target = products.find((p) => p.id === productId);
@@ -280,115 +376,120 @@ export default function UserProductsPage() {
     } else {
       const created = await createProductApi(values);
       setProducts((prev) => [created, ...prev]);
+      setShowHiddenOnly(false);
       showToast(`เพิ่มสินค้า "${created.name}" เรียบร้อยแล้ว`);
     }
     setModalOpen(false);
     setEditingProduct(null);
   };
 
-  const handleRequestDeleteProduct = (productId: string) => {
-    const target = products.find((p) => p.id === productId) ?? null;
-    setModalOpen(false);
-    setEditingProduct(null);
-    setDeleteTarget(target);
-  };
-
-  const handleConfirmDeleteProduct = async () => {
-    if (!deleteTarget || isDeleting) return;
-    setIsDeleting(true);
-    try {
-      await deleteProductApi(deleteTarget.id);
-      setProducts((prev) => prev.filter((item) => item.id !== deleteTarget.id));
-      showToast(`ยกเลิกสินค้า "${deleteTarget.name}" ออกจากคลังแล้ว`);
-      setDeleteTarget(null);
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'ไม่สามารถยกเลิกสินค้าได้',
-      );
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const selectedCancelProducts = useMemo(
-    () =>
-      filteredProducts.filter((prod) => selectedProductIds.includes(prod.id)),
-    [filteredProducts, selectedProductIds],
+  const visibleIds = useMemo(
+    () => filteredProducts.map((item) => item.id),
+    [filteredProducts],
   );
 
-  const allVisibleProductsSelected =
-    filteredProducts.length > 0 &&
-    filteredProducts.every((prod) => selectedProductIds.includes(prod.id));
+  const selectedVisibleCount = useMemo(
+    () => visibleIds.filter((id) => selectedIds.includes(id)).length,
+    [visibleIds, selectedIds],
+  );
 
-  const toggleSelectCancelMode = () => {
-    setSelectCancelMode((prev) => {
-      if (prev) setSelectedProductIds([]);
-      return !prev;
+  const isAllVisibleSelected =
+    visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
+  const isSomeVisibleSelected =
+    selectedVisibleCount > 0 && selectedVisibleCount < visibleIds.length;
+
+  const handleToggleSelectMode = () => {
+    setSelectMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedIds([]);
+      }
+      return next;
     });
   };
 
-  const handleToggleSelectProduct = (productId: string) => {
-    setSelectedProductIds((prev) =>
+  const handleToggleHiddenView = () => {
+    setShowHiddenOnly((prev) => !prev);
+    setSelectedIds([]);
+    setSelectMode(false);
+    setBulkConfirmOpen(false);
+  };
+
+  const handleToggleSelect = (productId: string) => {
+    setSelectedIds((prev) =>
       prev.includes(productId)
         ? prev.filter((id) => id !== productId)
         : [...prev, productId],
     );
   };
 
-  const handleToggleSelectAllProducts = () => {
-    const visibleIds = filteredProducts.map((prod) => prod.id);
-    if (allVisibleProductsSelected) {
-      setSelectedProductIds((prev) =>
-        prev.filter((id) => !visibleIds.includes(id)),
-      );
+  const handleToggleSelectAll = () => {
+    if (isAllVisibleSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
     } else {
-      setSelectedProductIds((prev) =>
-        Array.from(new Set([...prev, ...visibleIds])),
-      );
+      const merged = new Set([...selectedIds, ...visibleIds]);
+      setSelectedIds(Array.from(merged));
     }
   };
 
-  const handleConfirmBulkDeleteProducts = async () => {
-    if (isBulkDeleting || selectedCancelProducts.length === 0) return;
-    setIsBulkDeleting(true);
-    setBulkDeleteError(null);
-    const targets = [...selectedCancelProducts];
-    setBulkDeleteProgress({ done: 0, total: targets.length });
+  const handleConfirmBulkHide = () => {
+    if (selectedIds.length === 0) return;
+    const hideTargets = products.filter((item) => selectedIds.includes(item.id));
+    const count = hideTargets.length;
+    const updated = setProductsHidden(products, selectedIds, true);
+    setProducts(updated);
+    setSelectedIds([]);
+    setBulkConfirmOpen(false);
+    setSelectMode(false);
+    showToast(`ซ่อนสินค้า ${count} รายการแล้ว (ดูได้ที่ "ที่ซ่อนไว้")`);
+  };
 
-    const succeededIds: string[] = [];
-    const failedNames: string[] = [];
+  const handleBulkRestore = () => {
+    if (selectedIds.length === 0) return;
+    const restoreTargets = products.filter((item) => selectedIds.includes(item.id));
+    const count = restoreTargets.length;
+    const updated = setProductsHidden(products, selectedIds, false);
+    setProducts(updated);
+    setSelectedIds([]);
+    setSelectMode(false);
+    if (!updated.some((item) => item.isHidden)) {
+      setShowHiddenOnly(false);
+    }
+    showToast(`นำสินค้า ${count} รายการกลับมาแสดงแล้ว`);
+  };
 
-    for (let i = 0; i < targets.length; i += 1) {
-      const target = targets[i];
-      try {
-        await deleteProductApi(target.id);
-        succeededIds.push(target.id);
-      } catch {
-        failedNames.push(target.name);
+  const handleToggleHideSingle = (productId: string, nextHidden: boolean) => {
+    const target = products.find((p) => p.id === productId);
+    const updated = setProductsHidden(products, [productId], nextHidden);
+    setProducts(updated);
+    setSelectedIds((prev) => prev.filter((id) => id !== productId));
+    setModalOpen(false);
+    setEditingProduct(null);
+    if (target) {
+      if (nextHidden) {
+        showToast(`ซ่อนสินค้า "${target.name}" แล้ว (ดูได้ที่ "ที่ซ่อนไว้")`);
+      } else {
+        if (showHiddenOnly && !updated.some((item) => item.isHidden)) {
+          setShowHiddenOnly(false);
+          setSelectMode(false);
+        }
+        showToast(`นำสินค้า "${target.name}" กลับมาแสดงแล้ว`);
       }
-      setBulkDeleteProgress({ done: i + 1, total: targets.length });
     }
-
-    if (succeededIds.length > 0) {
-      const removedSet = new Set(succeededIds);
-      setProducts((prev) => prev.filter((item) => !removedSet.has(item.id)));
-      setSelectedProductIds((prev) => prev.filter((id) => !removedSet.has(id)));
-    }
-
-    if (failedNames.length === 0) {
-      showToast(`ยกเลิกสินค้า ${succeededIds.length} รายการออกจากคลังแล้ว`);
-      setBulkCancelOpen(false);
-      setSelectCancelMode(false);
-      setSelectedProductIds([]);
-    } else {
-      setBulkDeleteError(
-        `ยกเลิกสำเร็จ ${succeededIds.length} รายการ · ไม่สำเร็จ ${failedNames.length} รายการ (${failedNames.join(', ')})`,
-      );
-    }
-
-    setIsBulkDeleting(false);
-    setBulkDeleteProgress(null);
   };
+
+  const handleRestoreSingle = (productId: string) => {
+    handleToggleHideSingle(productId, false);
+  };
+
+  const selectedProductNames = useMemo(
+    () =>
+      products
+        .filter((item) => selectedIds.includes(item.id))
+        .map((item) => item.name),
+    [products, selectedIds],
+  );
 
   const handleSelectNotification = (product: Product) => {
     if (isReadOnly) {
@@ -411,36 +512,16 @@ export default function UserProductsPage() {
         <main className="products-content">
           {/* Top Overview + Primary Action */}
           <div className="products-top-row">
-            {isReadOnly ? (
-              <div className="restock-card restock-card--static">
-                <span className="restock-card__count">{stats.restockCount}</span>
-                <div className="restock-card__text">
-                  <span className="restock-card__title">รายการที่ต้องเติม</span>
-                  <span className="restock-card__sub">
-                    หมด {stats.outCount} · ใกล้หมด {stats.lowCount} · ทั้งหมด{' '}
-                    {stats.totalCount} รายการ
-                  </span>
-                </div>
+            <div className="restock-card restock-card--static">
+              <span className="restock-card__count">{stats.restockCount}</span>
+              <div className="restock-card__text">
+                <span className="restock-card__title">รายการที่ต้องเติม</span>
+                <span className="restock-card__sub">
+                  หมด {stats.outCount} · ใกล้หมด {stats.lowCount} · ทั้งหมด{' '}
+                  {stats.totalCount} รายการ
+                </span>
               </div>
-            ) : (
-              <button
-                type="button"
-                className="restock-card"
-                onClick={() => navigate('/user/receive')}
-                aria-label="ไปที่หน้ารับเข้าคลังสำหรับรายการที่ต้องเติม"
-              >
-                <span className="restock-card__count">{stats.restockCount}</span>
-                <div className="restock-card__text">
-                  <span className="restock-card__title">
-                    รายการที่ต้องเติม · กดเพื่อรับเข้าคลัง →
-                  </span>
-                  <span className="restock-card__sub">
-                    หมด {stats.outCount} · ใกล้หมด {stats.lowCount} · ทั้งหมด{' '}
-                    {stats.totalCount} รายการ
-                  </span>
-                </div>
-              </button>
-            )}
+            </div>
 
             {!isReadOnly && (
               <button
@@ -454,13 +535,17 @@ export default function UserProductsPage() {
           </div>
 
           {/* Search & Category Filter Toolbar */}
-          <div className="products-toolbar">
+          <div className={canManageStock ? 'admin-products-toolbar' : 'products-toolbar'}>
             <div className="search-box">
               <input
                 type="search"
                 className="search-box__input"
-                placeholder="ค้นหาสินค้า"
-                aria-label="ค้นหาสินค้า"
+                placeholder={
+                  canManageStock && showHiddenOnly ? 'ค้นหารายการที่ซ่อนไว้' : 'ค้นหาสินค้า'
+                }
+                aria-label={
+                  canManageStock && showHiddenOnly ? 'ค้นหารายการที่ซ่อนไว้' : 'ค้นหาสินค้า'
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -476,120 +561,246 @@ export default function UserProductsPage() {
               )}
             </div>
 
-            <div className="filter-bar">
-              <div className="category-dropdown" ref={dropdownRef}>
-                <button
-                  type="button"
-                  className="category-pill"
-                  onClick={() => setDropdownOpen((prev) => !prev)}
-                  aria-haspopup="listbox"
-                  aria-expanded={dropdownOpen}
-                >
-                  <span>{CATEGORY_LABELS[selectedCategory]}</span>
-                  <ChevronDownIcon rotated={dropdownOpen} />
-                </button>
+            {canManageStock ? (
+              <div className="admin-products-filter-row">
+                <div className="filter-bar">
+                  <div className="category-dropdown" ref={dropdownRef}>
+                    <button
+                      type="button"
+                      className="category-pill"
+                      onClick={() => setDropdownOpen((prev) => !prev)}
+                      aria-haspopup="listbox"
+                      aria-expanded={dropdownOpen}
+                    >
+                      <span>{CATEGORY_LABELS[selectedCategory]}</span>
+                      <ChevronDownIcon rotated={dropdownOpen} />
+                    </button>
 
-                {dropdownOpen && (
-                  <ul
-                    className="category-menu"
-                    role="listbox"
-                    aria-label="เลือกหมวดหมู่สินค้า"
+                    {dropdownOpen && (
+                      <ul
+                        className="category-menu"
+                        role="listbox"
+                        aria-label="เลือกหมวดหมู่สินค้า"
+                      >
+                        {CATEGORY_FILTER_OPTIONS.map((option) => {
+                          const isSelected = selectedCategory === option;
+                          return (
+                            <li key={option} role="option" aria-selected={isSelected}>
+                              <button
+                                type="button"
+                                className={`category-menu__item ${
+                                  isSelected ? 'category-menu__item--active' : ''
+                                }`}
+                                onClick={() => {
+                                  setSelectedCategory(option);
+                                  setDropdownOpen(false);
+                                }}
+                              >
+                                <span>
+                                  {option === 'all' ? 'สินค้าทั้งหมด' : CATEGORY_LABELS[option]}
+                                </span>
+                                {isSelected && <span className="category-menu__check">✓</span>}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
+                  {!showHiddenOnly && (
+                    <StatusFilterDropdown
+                      outCount={stats.outCount}
+                      lowCount={stats.lowCount}
+                      inStockCount={stats.inStockCount}
+                      totalCount={stats.totalCount}
+                      activeStatus={statusFilter}
+                      onChangeStatus={setStatusFilter}
+                    />
+                  )}
+                </div>
+
+                <div className="admin-products-action-btns">
+                  {(hiddenProducts.length > 0 || showHiddenOnly) && (
+                    <button
+                      type="button"
+                      className={`hidden-view-btn ${
+                        showHiddenOnly ? 'hidden-view-btn--active' : ''
+                      }`}
+                      onClick={handleToggleHiddenView}
+                      aria-pressed={showHiddenOnly}
+                    >
+                      <EyeIcon size={16} />
+                      <span>ที่ซ่อนไว้ ({hiddenProducts.length})</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className={`hide-mode-btn ${selectMode ? 'hide-mode-btn--active' : ''}`}
+                    onClick={handleToggleSelectMode}
+                    aria-pressed={selectMode}
+                    aria-label={
+                      showHiddenOnly
+                        ? selectMode
+                          ? 'ออกจากโหมดเลือกแสดงหลายรายการ'
+                          : 'เลือกนำกลับมาแสดงหลายรายการ'
+                        : selectMode
+                          ? 'ออกจากโหมดซ่อนรายการ'
+                          : 'เข้าสู่โหมดซ่อนรายการ'
+                    }
+                    title={
+                      showHiddenOnly
+                        ? 'เลือกนำกลับมาแสดงหลายรายการ'
+                        : selectMode
+                          ? 'ออกจากโหมดซ่อนรายการ'
+                          : 'ซ่อนสินค้าหลายรายการ'
+                    }
                   >
-                    {CATEGORY_FILTER_OPTIONS.map((option) => {
-                      const isSelected = selectedCategory === option;
-                      return (
-                        <li key={option} role="option" aria-selected={isSelected}>
-                          <button
-                            type="button"
-                            className={`category-menu__item ${
-                              isSelected ? 'category-menu__item--active' : ''
-                            }`}
-                            onClick={() => {
-                              setSelectedCategory(option);
-                              setDropdownOpen(false);
-                            }}
-                          >
-                            <span>
-                              {option === 'all' ? 'สินค้าทั้งหมด' : CATEGORY_LABELS[option]}
-                            </span>
-                            {isSelected && <span className="category-menu__check">✓</span>}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                    {showHiddenOnly ? <EyeIcon size={17} /> : <EyeOffIcon size={17} />}
+                    <span>
+                      {selectMode
+                        ? 'ยกเลิก'
+                        : showHiddenOnly
+                          ? 'เลือกหลายรายการ'
+                          : 'ซ่อนรายการ'}
+                    </span>
+                  </button>
+                </div>
               </div>
+            ) : (
+              <div className="filter-bar">
+                <div className="category-dropdown" ref={dropdownRef}>
+                  <button
+                    type="button"
+                    className="category-pill"
+                    onClick={() => setDropdownOpen((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={dropdownOpen}
+                  >
+                    <span>{CATEGORY_LABELS[selectedCategory]}</span>
+                    <ChevronDownIcon rotated={dropdownOpen} />
+                  </button>
 
-              <StatusFilterDropdown
-                outCount={stats.outCount}
-                lowCount={stats.lowCount}
-                inStockCount={stats.inStockCount}
-                totalCount={stats.totalCount}
-                activeStatus={statusFilter}
-                onChangeStatus={setStatusFilter}
-              />
+                  {dropdownOpen && (
+                    <ul
+                      className="category-menu"
+                      role="listbox"
+                      aria-label="เลือกหมวดหมู่สินค้า"
+                    >
+                      {CATEGORY_FILTER_OPTIONS.map((option) => {
+                        const isSelected = selectedCategory === option;
+                        return (
+                          <li key={option} role="option" aria-selected={isSelected}>
+                            <button
+                              type="button"
+                              className={`category-menu__item ${
+                                isSelected ? 'category-menu__item--active' : ''
+                              }`}
+                              onClick={() => {
+                                setSelectedCategory(option);
+                                setDropdownOpen(false);
+                              }}
+                            >
+                              <span>
+                                {option === 'all' ? 'สินค้าทั้งหมด' : CATEGORY_LABELS[option]}
+                              </span>
+                              {isSelected && <span className="category-menu__check">✓</span>}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
 
-              {canManageStock && filteredProducts.length > 0 && (
-                <button
-                  type="button"
-                  className={`multi-cancel-toggle-btn ${
-                    selectCancelMode ? 'multi-cancel-toggle-btn--active' : ''
-                  }`}
-                  style={{ marginLeft: 'auto' }}
-                  onClick={toggleSelectCancelMode}
-                >
-                  {selectCancelMode ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
-                </button>
-              )}
-            </div>
+                <StatusFilterDropdown
+                  outCount={stats.outCount}
+                  lowCount={stats.lowCount}
+                  inStockCount={stats.inStockCount}
+                  totalCount={stats.totalCount}
+                  activeStatus={statusFilter}
+                  onChangeStatus={setStatusFilter}
+                />
+              </div>
+            )}
           </div>
 
-          {canManageStock && selectCancelMode && filteredProducts.length > 0 && (
-            <div className="multi-cancel-bar" role="region" aria-label="แถบยกเลิกสินค้าหลายรายการ">
-              <div className="multi-cancel-bar__left">
-                <button
-                  type="button"
-                  className="multi-cancel-bar__select-all"
-                  onClick={handleToggleSelectAllProducts}
-                >
-                  <span
-                    className={`multi-select-checkbox ${
-                      allVisibleProductsSelected
-                        ? 'multi-select-checkbox--checked'
-                        : ''
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {allVisibleProductsSelected ? '✓' : ''}
-                  </span>
-                  <span>เลือกทั้งหมด ({filteredProducts.length})</span>
-                </button>
-                <span className="multi-cancel-bar__count">
-                  เลือกแล้ว {selectedCancelProducts.length} รายการ
-                </span>
+          {/* Hidden Items View Banner */}
+          {canManageStock && showHiddenOnly && (
+            <div className="hidden-view-banner" role="region" aria-label="รายการที่ซ่อนไว้">
+              <div className="hidden-view-banner__info">
+                <div className="hidden-view-banner__title-row">
+                  <EyeOffIcon size={16} />
+                  <strong>รายการที่ซ่อนไว้ ({hiddenProducts.length} รายการ)</strong>
+                </div>
+                <p className="hidden-view-banner__desc">
+                  รายการเหล่านี้จะไม่แสดงในหน้าหลักและหน้าผู้ใช้ ข้อมูลยังคงอยู่ครบและนำกลับมาแสดงได้ตลอด
+                </p>
               </div>
+              <button
+                type="button"
+                className="hidden-view-banner__back"
+                onClick={handleToggleHiddenView}
+              >
+                กลับไปรายการปกติ
+              </button>
+            </div>
+          )}
 
-              <div className="multi-cancel-bar__actions">
+          {/* Bulk Hide / Restore Selection Bar */}
+          {canManageStock && selectMode && (
+            <div
+              className="bulk-hide-bar"
+              role="region"
+              aria-label={showHiddenOnly ? 'แถบเลือกแสดงสินค้า' : 'แถบเลือกซ่อนสินค้า'}
+            >
+              <button
+                type="button"
+                className="bulk-select-all"
+                onClick={handleToggleSelectAll}
+                disabled={filteredProducts.length === 0}
+              >
+                <span
+                  className={`bulk-checkbox ${
+                    isAllVisibleSelected
+                      ? 'bulk-checkbox--checked'
+                      : isSomeVisibleSelected
+                        ? 'bulk-checkbox--indeterminate'
+                        : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  {isAllVisibleSelected ? (
+                    <CheckIcon />
+                  ) : isSomeVisibleSelected ? (
+                    <MinusIcon />
+                  ) : null}
+                </span>
+                <span>เลือกทั้งหมด</span>
+              </button>
+
+              {showHiddenOnly ? (
                 <button
                   type="button"
-                  className="multi-cancel-bar__exit"
-                  onClick={toggleSelectCancelMode}
+                  className="bulk-restore-btn"
+                  disabled={selectedIds.length === 0}
+                  onClick={handleBulkRestore}
                 >
-                  ปิด
+                  <EyeIcon size={16} />
+                  <span>แสดงที่เลือก ({selectedIds.length})</span>
                 </button>
+              ) : (
                 <button
                   type="button"
-                  className="multi-cancel-bar__confirm"
-                  disabled={selectedCancelProducts.length === 0}
-                  onClick={() => {
-                    setBulkDeleteError(null);
-                    setBulkCancelOpen(true);
-                  }}
+                  className="bulk-hide-btn"
+                  disabled={selectedIds.length === 0}
+                  onClick={() => setBulkConfirmOpen(true)}
                 >
-                  ยกเลิกที่เลือก ({selectedCancelProducts.length})
+                  <EyeOffIcon size={16} />
+                  <span>ซ่อนที่เลือก ({selectedIds.length})</span>
                 </button>
-              </div>
+              )}
             </div>
           )}
 
@@ -606,11 +817,17 @@ export default function UserProductsPage() {
               </div>
             ) : filteredProducts.length === 0 ? (
               <div className="empty-state">
-                <p className="empty-state__title">ไม่พบรายการสินค้า</p>
+                <p className="empty-state__title">
+                  {canManageStock && showHiddenOnly
+                    ? 'ไม่มีรายการสินค้าที่ซ่อนไว้'
+                    : 'ไม่พบรายการสินค้า'}
+                </p>
                 <p className="empty-state__desc">
-                  {isReadOnly
-                    ? 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือตัวกรองสถานะ'
-                    : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"'}
+                  {canManageStock && showHiddenOnly
+                    ? 'หากคุณซ่อนสินค้าไว้ รายการจะมาแสดงที่นี่เพื่อให้สามารถนำกลับมาใช้ใหม่ได้'
+                    : isReadOnly
+                      ? 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือตัวกรองสถานะ'
+                      : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"'}
                 </p>
               </div>
             ) : (
@@ -619,19 +836,68 @@ export default function UserProductsPage() {
                   key={product.id}
                   product={product}
                   readOnly={isReadOnly}
-                  selectionMode={canManageStock && selectCancelMode}
-                  selected={selectedProductIds.includes(product.id)}
-                  onToggleSelect={handleToggleSelectProduct}
+                  selectionMode={canManageStock && selectMode}
+                  selected={selectedIds.includes(product.id)}
+                  onToggleSelect={handleToggleSelect}
                   onSaveQuantity={handleSaveQuantity}
                   onChangeStatus={handleChangeStatus}
                   onEdit={handleOpenEditModal}
                   onOpenStatusPage={handleOpenStatusPage}
+                  onRestore={
+                    canManageStock && showHiddenOnly ? handleRestoreSingle : undefined
+                  }
                 />
               ))
             )}
           </section>
         </main>
       </div>
+
+      {/* Bulk Hide Confirmation Modal */}
+      {canManageStock && bulkConfirmOpen && (
+        <div
+          className="bulk-confirm-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-hide-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setBulkConfirmOpen(false);
+          }}
+        >
+          <div className="bulk-confirm-dialog">
+            <h2 id="bulk-hide-title">
+              ยืนยันการซ่อนสินค้า {selectedIds.length} รายการ?
+            </h2>
+            <p className="bulk-confirm-dialog__desc">
+              รายการที่เลือกจะถูกซ่อนจากหน้าหลักและหน้าผู้ใช้ ข้อมูลสินค้าจะยังคงอยู่และนำกลับมาแสดงได้ตลอดเวลา:
+            </p>
+            <ul className="bulk-confirm-dialog__list">
+              {selectedProductNames.slice(0, 5).map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+              {selectedProductNames.length > 5 && (
+                <li>และอีก {selectedProductNames.length - 5} รายการ</li>
+              )}
+            </ul>
+            <div className="bulk-confirm-dialog__actions">
+              <button
+                type="button"
+                className="bulk-confirm-dialog__btn bulk-confirm-dialog__btn--cancel"
+                onClick={() => setBulkConfirmOpen(false)}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                className="bulk-confirm-dialog__btn bulk-confirm-dialog__btn--hide"
+                onClick={handleConfirmBulkHide}
+              >
+                ยืนยันซ่อน ({selectedIds.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toastMessage && (
         <div className="toast-banner" role="status" aria-live="polite">
@@ -650,154 +916,8 @@ export default function UserProductsPage() {
             setEditingProduct(null);
           }}
           onSubmit={handleSubmitModal}
-          onDelete={canManageStock ? handleRequestDeleteProduct : undefined}
-          deleteLabel="ยกเลิกสินค้า"
+          onToggleHide={handleToggleHideSingle}
         />
-      )}
-      {deleteTarget && (
-        <div
-          className="receive-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cancel-stock-product-title"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !isDeleting) {
-              setDeleteTarget(null);
-            }
-          }}
-        >
-          <div className="receive-modal">
-            <header className="receive-modal__header">
-              <h2 id="cancel-stock-product-title">ยืนยันยกเลิกสินค้า</h2>
-              <button
-                type="button"
-                className="receive-modal__close"
-                onClick={() => setDeleteTarget(null)}
-                disabled={isDeleting}
-                aria-label="ปิดหน้าต่าง"
-              >
-                ✕
-              </button>
-            </header>
-
-            <div className="receive-modal__summary">
-              <div className="receive-modal__summary-top">
-                <strong>{deleteTarget.name}</strong>
-                <span className="receive-modal__summary-qty">
-                  {deleteTarget.trackingType === 'quantity'
-                    ? `คงเหลือ ${deleteTarget.quantity} ${deleteTarget.unit}`
-                    : STATUS_LABELS[getProductStatus(deleteTarget)]}
-                </span>
-              </div>
-              <p className="receive-modal__summary-sub">
-                ต้องการยกเลิกและนำรายการสินค้านี้ออกจากคลังใช่หรือไม่? ระบบจะบันทึกประวัติการยกเลิกไว้ในระบบ
-              </p>
-            </div>
-
-            <div className="receive-modal__actions">
-              <button
-                type="button"
-                className="receive-modal__btn receive-modal__btn--cancel"
-                onClick={() => setDeleteTarget(null)}
-                disabled={isDeleting}
-              >
-                ไม่ยกเลิก
-              </button>
-              <button
-                type="button"
-                className="receive-modal__btn receive-modal__btn--danger"
-                onClick={() => void handleConfirmDeleteProduct()}
-                disabled={isDeleting}
-              >
-                {isDeleting ? 'กำลังยกเลิก...' : 'ยืนยันยกเลิกสินค้า'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {bulkCancelOpen && selectedCancelProducts.length > 0 && (
-        <div
-          className="receive-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="bulk-cancel-stock-title"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !isBulkDeleting) {
-              setBulkCancelOpen(false);
-            }
-          }}
-        >
-          <div className="receive-modal receive-modal--bulk">
-            <header className="receive-modal__header">
-              <div className="receive-modal__title-wrap">
-                <h2 id="bulk-cancel-stock-title">ยืนยันยกเลิกสินค้าหลายรายการ</h2>
-                <span className="receive-modal__count-badge receive-modal__count-badge--danger">
-                  {selectedCancelProducts.length} รายการ
-                </span>
-              </div>
-              <button
-                type="button"
-                className="receive-modal__close"
-                onClick={() => setBulkCancelOpen(false)}
-                disabled={isBulkDeleting}
-                aria-label="ปิดหน้าต่าง"
-              >
-                ✕
-              </button>
-            </header>
-
-            <div className="receive-modal__banner receive-modal__banner--danger">
-              ต้องการยกเลิกและนำสินค้าที่เลือกทั้งหมด{' '}
-              <strong>{selectedCancelProducts.length} รายการ</strong> ออกจากคลังใช่หรือไม่?
-              ระบบจะบันทึกประวัติการยกเลิกทุกรายการไว้ในระบบ
-            </div>
-
-            <ul className="bulk-receive-list" aria-label="รายการสินค้าที่จะยกเลิก">
-              {selectedCancelProducts.map((prod) => (
-                <li key={prod.id} className="bulk-receive-item">
-                  <div className="bulk-receive-item__top">
-                    <strong>{prod.name}</strong>
-                    <span className="bulk-receive-item__qty-danger">
-                      {prod.trackingType === 'quantity'
-                        ? `คงเหลือ ${prod.quantity} ${prod.unit}`
-                        : STATUS_LABELS[getProductStatus(prod)]}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-
-            {bulkDeleteError && (
-              <p className="receive-modal__error" role="alert">
-                {bulkDeleteError}
-              </p>
-            )}
-
-            <div className="receive-modal__actions">
-              <button
-                type="button"
-                className="receive-modal__btn receive-modal__btn--cancel"
-                onClick={() => setBulkCancelOpen(false)}
-                disabled={isBulkDeleting}
-              >
-                ไม่ยกเลิก
-              </button>
-              <button
-                type="button"
-                className="receive-modal__btn receive-modal__btn--danger"
-                onClick={() => void handleConfirmBulkDeleteProducts()}
-                disabled={isBulkDeleting}
-              >
-                {isBulkDeleting
-                  ? bulkDeleteProgress
-                    ? `กำลังยกเลิก ${bulkDeleteProgress.done}/${bulkDeleteProgress.total}...`
-                    : 'กำลังยกเลิก...'
-                  : `ยืนยันยกเลิก (${selectedCancelProducts.length} รายการ)`}
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </UserLayout>
   );
