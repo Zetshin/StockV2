@@ -6,6 +6,7 @@ import {
   type Product,
   type StockStatus,
 } from '../types/product';
+import SaveQuantityConfirmModal from './SaveQuantityConfirmModal';
 import './ProductCard.css';
 
 interface ProductCardProps {
@@ -59,9 +60,12 @@ export default function ProductCard({
   onRestore,
 }: ProductCardProps) {
   const [draftDelta, setDraftDelta] = useState<string>('0');
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [isSavingQty, setIsSavingQty] = useState(false);
 
   useEffect(() => {
     setDraftDelta('0');
+    setConfirmSaveOpen(false);
   }, [product.quantity, product.id]);
 
   const status = getProductStatus(product);
@@ -83,8 +87,19 @@ export default function ProductCard({
 
   const handleSaveClick = () => {
     if (clampedDelta === 0) return;
-    onSaveQuantity(product.id, nextQuantity);
-    setDraftDelta('0');
+    setConfirmSaveOpen(true);
+  };
+
+  const handleConfirmSave = async () => {
+    if (clampedDelta === 0 || isSavingQty) return;
+    setIsSavingQty(true);
+    try {
+      await onSaveQuantity(product.id, nextQuantity);
+      setDraftDelta('0');
+      setConfirmSaveOpen(false);
+    } finally {
+      setIsSavingQty(false);
+    }
   };
 
   const isHidden = Boolean(product.isHidden);
@@ -328,6 +343,17 @@ export default function ProductCard({
           </div>
         )}
       </div>
+      <SaveQuantityConfirmModal
+        isOpen={confirmSaveOpen}
+        product={product}
+        nextQuantity={nextQuantity}
+        delta={clampedDelta}
+        isSubmitting={isSavingQty}
+        onCancel={() => {
+          if (!isSavingQty) setConfirmSaveOpen(false);
+        }}
+        onConfirm={() => void handleConfirmSave()}
+      />
     </article>
   );
 }
