@@ -29,11 +29,14 @@ import {
   SKIPPED_RESTOCK_CHANGE_EVENT,
 } from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
+import { useAuth } from '../../context/AuthContext';
 import {
   copyTextToClipboard,
+  exportFormattedReportToPdf,
   exportReportToExcel,
-  exportReportToPdf,
   exportReportToTxt,
+  type PdfBadge,
+  type PdfBadgeTone,
 } from '../../services/reportExportService';
 import { fetchAllRequests } from '../../services/requestService';
 import { fetchManagedUsers } from '../../services/userService';
@@ -67,7 +70,27 @@ function describeEntryForExport(item: StockHistoryEntry): string {
   return item.detailNote?.replace(/\n/g, ' · ') || item.actionLabel;
 }
 
+function getHistoryBadgeTone(
+  actionType: StockHistoryEntry['actionType'],
+): PdfBadgeTone {
+  switch (actionType) {
+    case 'adjust_qty':
+      return 'blue';
+    case 'update_status':
+      return 'purple';
+    case 'add_product':
+      return 'green';
+    case 'edit_product':
+      return 'amber';
+    case 'delete_product':
+      return 'red';
+    default:
+      return 'slate';
+  }
+}
+
 export default function AdminReportsPage() {
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ReportTab>('purchase');
@@ -437,7 +460,87 @@ export default function AdminReportsPage() {
         exportReportToExcel(title, subtitle, headers, rows, 'siamit-purchase-list.xls');
         showToast('ดาวน์โหลดไฟล์รายการซื้อ (.xls) เรียบร้อยแล้ว');
       } else {
-        const opened = exportReportToPdf(title, subtitle, headers, rows);
+        const restockCount = filteredPurchaseItems.filter(
+          (item) => item.sourceType === 'restock',
+        ).length;
+        const requestCount = filteredPurchaseItems.filter(
+          (item) =>
+            item.sourceType === 'request' ||
+            Boolean(item.linkedRequests && item.linkedRequests.length > 0),
+        ).length;
+
+        const filterSummary: string[] = [];
+        if (sourceFilter !== 'all') {
+          filterSummary.push(
+            `ที่มา: ${sourceFilter === 'restock' ? 'เติมสต๊อก' : 'คำขอพนักงาน'}`,
+          );
+        }
+        if (searchQuery.trim()) {
+          filterSummary.push(`คำค้นหา: "${searchQuery.trim()}"`);
+        }
+
+        const opened = exportFormattedReportToPdf({
+          documentTag: 'ใบรายการจัดซื้อ',
+          title,
+          subtitle: 'รวมรายการเติมสต๊อกและคำขอพนักงานที่อนุมัติแล้ว',
+          printedBy: user?.name,
+          filterSummary,
+          summaryItems: [
+            {
+              label: 'รายการต้องซื้อทั้งหมด',
+              value: `${filteredPurchaseItems.length} รายการ`,
+              tone: 'slate',
+            },
+            {
+              label: 'รายการเติมสต๊อก',
+              value: `${restockCount} รายการ`,
+              tone: 'blue',
+            },
+            {
+              label: 'จากคำขอพนักงาน',
+              value: `${requestCount} รายการ`,
+              tone: 'amber',
+            },
+          ],
+          columns: [
+            { label: 'ลำดับ', width: '48px', align: 'center' },
+            { label: 'สินค้า', align: 'left' },
+            { label: 'ที่มา', width: '142px', align: 'center' },
+            { label: 'จำนวนที่ต้องซื้อ', width: '116px', align: 'right' },
+            { label: 'ตรวจสอบ', width: '64px', align: 'center' },
+          ],
+          rows: filteredPurchaseItems.map((item, idx) => {
+            const badges: PdfBadge[] = [
+              {
+                text: item.sourceLabel,
+                tone: item.sourceType === 'restock' ? 'blue' : 'amber',
+              },
+            ];
+            if (item.linkedRequests && item.linkedRequests.length > 0) {
+              badges.push({ text: 'คำขอพนักงาน', tone: 'amber' });
+            }
+
+            return [
+              { text: String(idx + 1), align: 'center', nowrap: true },
+              {
+                text: item.productName,
+                subText: item.subDetail,
+                emphasis: true,
+              },
+              { text: '', badges, align: 'center' },
+              {
+                text: item.quantityText,
+                align: 'right',
+                emphasis: true,
+                nowrap: true,
+              },
+              { text: '', checkbox: true, align: 'center' },
+            ];
+          }),
+          emptyMessage: 'ไม่พบรายการที่ต้องจัดซื้อในขณะนี้',
+          footerNote: 'กรุณาตรวจสอบจำนวนสินค้าให้ครบถ้วนก่อนบันทึกรับเข้าคลัง',
+          showSignOff: true,
+        });
         showToast(
           opened
             ? 'เปิดหน้าต่างสำหรับพิมพ์ / บันทึกเป็น PDF แล้ว'
@@ -471,7 +574,90 @@ export default function AdminReportsPage() {
       exportReportToExcel(title, subtitle, headers, rows, 'siamit-stock-changes.xls');
       showToast('ดาวน์โหลดไฟล์ประวัติการเปลี่ยนแปลง (.xls) เรียบร้อยแล้ว');
     } else {
-      const opened = exportReportToPdf(title, subtitle, headers, rows);
+      const stockAdjustCount = filteredHistory.filter(
+        (item) =>
+          item.actionType === 'adjust_qty' || item.actionType === 'update_status',
+      ).length;
+      const manageProductCount = filteredHistory.length - stockAdjustCount;
+
+      const filterSummary: string[] = [rangeText, staffText];
+      if (categoryChip !== 'all') {
+        filterSummary.push(
+          `ประเภท: ${categoryChip === 'stock' ? 'นับสต๊อก' : 'จัดการสินค้า'}`,
+        );
+      }
+      if (searchQuery.trim()) {
+        filterSummary.push(`คำค้นหา: "${searchQuery.trim()}"`);
+      }
+
+      const opened = exportFormattedReportToPdf({
+        documentTag: 'ประวัติสต๊อก',
+        title,
+        subtitle: `${rangeText} · ${staffText}`,
+        printedBy: user?.name,
+        filterSummary,
+        summaryItems: [
+          {
+            label: 'รายการทั้งหมด',
+            value: `${filteredHistory.length} รายการ`,
+            tone: 'slate',
+          },
+          {
+            label: 'นับสต๊อก / ปรับสถานะ',
+            value: `${stockAdjustCount} รายการ`,
+            tone: 'blue',
+          },
+          {
+            label: 'จัดการข้อมูลสินค้า',
+            value: `${manageProductCount} รายการ`,
+            tone: 'green',
+          },
+        ],
+        columns: [
+          { label: 'ลำดับ', width: '44px', align: 'center' },
+          { label: 'วัน / เวลา', width: '110px', align: 'left' },
+          { label: 'สินค้า', width: '132px', align: 'left' },
+          { label: 'ประเภท', width: '96px', align: 'center' },
+          { label: 'รายละเอียด', align: 'left' },
+          { label: 'ผู้ดำเนินการ', width: '96px', align: 'left' },
+        ],
+        rows: filteredHistory.map((item, idx) => {
+          const detailText = describeEntryForExport(item).replace(/->/g, '→');
+          const hasExtraNote =
+            (item.actionType === 'adjust_qty' ||
+              item.actionType === 'update_status') &&
+            Boolean(item.detailNote);
+
+          return [
+            { text: String(idx + 1), align: 'center', nowrap: true },
+            {
+              text: formatThaiDateHeader(item.dateKey),
+              subText: item.timeLabel,
+            },
+            {
+              text: item.productName,
+              emphasis: true,
+            },
+            {
+              text: '',
+              badges: [
+                {
+                  text: item.actionLabel,
+                  tone: getHistoryBadgeTone(item.actionType),
+                },
+              ],
+              align: 'center',
+            },
+            {
+              text: detailText,
+              subText: hasExtraNote ? item.detailNote : undefined,
+            },
+            { text: item.actorName },
+          ];
+        }),
+        emptyMessage: 'ไม่พบประวัติการเปลี่ยนแปลงตามตัวกรองที่เลือก',
+        footerNote: 'เอกสารบันทึกประวัติการเปลี่ยนแปลงคลังสินค้า SiamIT Stock',
+      });
       showToast(
         opened
           ? 'เปิดหน้าต่างสำหรับพิมพ์ / บันทึกเป็น PDF แล้ว'
