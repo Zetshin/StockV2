@@ -274,13 +274,19 @@ export default function AdminReportsPage() {
 
   // Staff dropdown options backed by managed users (for server-side user_id filtering)
   const staffOptions = useMemo(() => {
-    return [...managedUsers].sort((a, b) => a.name.localeCompare(b.name, 'th'));
+    return [...managedUsers].sort((a, b) => {
+      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+      return a.name.localeCompare(b.name, 'th');
+    });
   }, [managedUsers]);
 
   const staffSelectOptions = useMemo<CustomSelectOption<string>[]>(
     () => [
       { value: 'all', label: 'พนักงานทั้งหมด' },
-      ...staffOptions.map((staff) => ({ value: staff.id, label: staff.name })),
+      ...staffOptions.map((staff) => ({
+        value: staff.id,
+        label: staff.isActive ? staff.name : `${staff.name} (ปิดใช้งาน)`,
+      })),
     ],
     [staffOptions],
   );

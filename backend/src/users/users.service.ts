@@ -45,20 +45,42 @@ export class UsersService {
       throw new NotFoundException('ไม่พบผู้ใช้');
     }
 
-    if (target.role === 'ADMIN' && dto.role === 'STAFF') {
-      if (currentUserId === id) {
+    const nextRole = dto.role ?? target.role;
+    const nextIsActive = dto.is_active ?? target.is_active;
+
+    if (currentUserId === id) {
+      if (target.role === 'ADMIN' && nextRole === 'STAFF') {
         throw new BadRequestException('ไม่สามารถลดสิทธิ์บัญชีที่กำลังใช้งานอยู่ได้');
       }
-      const adminCount = await this.repo.countAdmins();
+      if (dto.is_active === false) {
+        throw new BadRequestException(
+          'ไม่สามารถปิดการใช้งานบัญชีที่กำลังใช้งานอยู่ได้',
+        );
+      }
+    }
+
+    const losesActiveAdmin =
+      target.role === 'ADMIN' &&
+      target.is_active &&
+      (nextRole !== 'ADMIN' || !nextIsActive);
+
+    if (losesActiveAdmin) {
+      const adminCount = await this.repo.countActiveAdmins();
       if (adminCount <= 1) {
-        throw new BadRequestException('ต้องมีผู้ดูแลระบบอย่างน้อย 1 บัญชีในระบบ');
+        throw new BadRequestException(
+          'ต้องมีผู้ดูแลระบบที่เปิดใช้งานอยู่อย่างน้อย 1 บัญชีในระบบ',
+        );
       }
     }
 
     const updated = await this.repo.updateById(id, {
       fullName: dto.full_name,
       role: dto.role,
+      isActive: dto.is_active,
     });
+    if (dto.is_active === false) {
+      this.revocations.revoke(id);
+    }
     this.events.emit('users');
     return updated;
   }
@@ -74,6 +96,18 @@ export class UsersService {
   async delete(currentUserId: string, id: string): Promise<void> {
     if (currentUserId === id) {
       throw new BadRequestException('ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้');
+    }
+    const target = await this.repo.findById(id);
+    if (!target) {
+      throw new NotFoundException('ไม่พบผู้ใช้');
+    }
+    if (target.role === 'ADMIN' && target.is_active) {
+      const adminCount = await this.repo.countActiveAdmins();
+      if (adminCount <= 1) {
+        throw new BadRequestException(
+          'ต้องมีผู้ดูแลระบบที่เปิดใช้งานอยู่อย่างน้อย 1 บัญชีในระบบ',
+        );
+      }
     }
     await this.repo.deleteById(id);
     this.revocations.revoke(id);

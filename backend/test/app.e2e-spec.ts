@@ -525,6 +525,122 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
       .expect(403);
   });
 
+  it('deactivates and reactivates accounts, revokes active JWTs, blocks login, and keeps stock logs filterable by user_id', async () => {
+    const meAdmin = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(meAdmin.body.is_active).toBe(true);
+
+    // Admin cannot deactivate themselves
+    await request(app.getHttpServer())
+      .patch(`/api/users/${meAdmin.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ is_active: false })
+      .expect(400);
+
+    // Create a staff account and a product for stock log verification
+    const userRes = await request(app.getHttpServer())
+      .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        username: 'deactivate_target',
+        password: 'password123',
+        full_name: 'พนักงานทดสอบปิดบัญชี',
+        role: 'STAFF',
+      })
+      .expect(201);
+    expect(userRes.body.is_active).toBe(true);
+    const targetId = userRes.body.id;
+
+    const prodRes = await request(app.getHttpServer())
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'สินค้าทดสอบปิดบัญชี',
+        category: 'ของใช้',
+        count_method: 'QUANTITY',
+        current_qty: 10,
+        min_qty: 2,
+        unit: 'ชิ้น',
+      })
+      .expect(201);
+
+    // Target user logs in and updates stock
+    const loginBefore = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'deactivate_target', password: 'password123' })
+      .expect(200);
+    const targetToken = loginBefore.body.accessToken;
+
+    await request(app.getHttpServer())
+      .patch(`/api/products/${prodRes.body.id}`)
+      .set('Authorization', `Bearer ${targetToken}`)
+      .send({ current_qty: 7 })
+      .expect(200);
+
+    // Deactivate account
+    const deactivated = await request(app.getHttpServer())
+      .patch(`/api/users/${targetId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ is_active: false })
+      .expect(200);
+    expect(deactivated.body.is_active).toBe(false);
+
+    // Existing token must be rejected immediately
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${targetToken}`)
+      .expect(401);
+
+    // Wrong password still returns 401 (does not leak deactivated status)
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'deactivate_target', password: 'wrong-password' })
+      .expect(401);
+
+    // Correct password is blocked with 403 and clear Thai message
+    const blockedLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'deactivate_target', password: 'password123' })
+      .expect(403);
+    expect(blockedLogin.body.message).toMatch(/ปิดการใช้งาน/);
+
+    // Historical stock logs remain intact AND filterable by user_id
+    const targetLogs = await request(app.getHttpServer())
+      .get('/api/stock-logs')
+      .query({ user_id: targetId })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(
+      targetLogs.body.some(
+        (l: { user_id: string | null; user_name: string; new_qty: number | null }) =>
+          l.user_id === targetId &&
+          l.user_name === 'พนักงานทดสอบปิดบัญชี' &&
+          l.new_qty === 7,
+      ),
+    ).toBe(true);
+
+    // Reactivate account -> old token remains invalid, fresh login succeeds
+    const reactivated = await request(app.getHttpServer())
+      .patch(`/api/users/${targetId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ is_active: true })
+      .expect(200);
+    expect(reactivated.body.is_active).toBe(true);
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${targetToken}`)
+      .expect(401);
+
+    const loginAfter = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'deactivate_target', password: 'password123' })
+      .expect(200);
+    expect(loginAfter.body.user.is_active).toBe(true);
+  });
+
   it('marks an approved product request as PURCHASED and notifies the requester', async () => {
     const reqRes = await request(app.getHttpServer())
       .post('/api/product-requests')

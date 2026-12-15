@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { asc, count, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
 import { isUniqueViolation } from '../db/errors.js';
 import { toPublicUser, type PublicUser } from '../db/mappers.js';
@@ -52,7 +52,7 @@ export class UsersRepository {
     const rows = await this.db
       .select({ id: users.id })
       .from(users)
-      .where(eq(users.role, 'ADMIN'));
+      .where(and(eq(users.role, 'ADMIN'), eq(users.isActive, true)));
     return rows.map((r) => r.id);
   }
 
@@ -80,11 +80,11 @@ export class UsersRepository {
     return Number(row?.total ?? 0);
   }
 
-  async countAdmins(): Promise<number> {
+  async countActiveAdmins(): Promise<number> {
     const [row] = await this.db
       .select({ total: count() })
       .from(users)
-      .where(eq(users.role, 'ADMIN'));
+      .where(and(eq(users.role, 'ADMIN'), eq(users.isActive, true)));
     return Number(row?.total ?? 0);
   }
 
@@ -160,9 +160,15 @@ export class UsersRepository {
 
   async updateById(
     id: string,
-    input: { fullName?: string; role?: UserRole },
+    input: { fullName?: string; role?: UserRole; isActive?: boolean },
   ): Promise<PublicUser> {
-    const updates: Partial<typeof users.$inferInsert> = {
+    const updates: {
+      fullName?: string;
+      role?: UserRole;
+      isActive?: boolean;
+      tokenVersion?: ReturnType<typeof sql<number>>;
+      updatedAt: Date;
+    } = {
       updatedAt: new Date(),
     };
     if (input.fullName !== undefined) {
@@ -170,6 +176,12 @@ export class UsersRepository {
     }
     if (input.role !== undefined) {
       updates.role = input.role;
+    }
+    if (input.isActive !== undefined) {
+      updates.isActive = input.isActive;
+      if (!input.isActive) {
+        updates.tokenVersion = sql<number>`${users.tokenVersion} + 1`;
+      }
     }
 
     const [updated] = await this.db

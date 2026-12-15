@@ -6,6 +6,7 @@ export interface BackendPublicUser {
   username: string;
   full_name: string;
   role: 'ADMIN' | 'STAFF';
+  is_active?: boolean;
   avatar_url?: string | null;
   created_at: string;
   updated_at: string;

@@ -28,7 +28,7 @@ export class JwtAuth extends JwtBearerProvider<PublicUser> {
       return null;
     }
     const found = await this.users.findAuthById(claims.sub);
-    if (!found || found.tokenVersion !== claims.ver) {
+    if (!found || !found.user.is_active || found.tokenVersion !== claims.ver) {
       return null;
     }
     return found.user;
@@ -81,7 +81,7 @@ export class SseQueryJwtProvider extends AuthenticationProvider<PublicUser> {
       claims.sub && typeof claims.ver === 'number'
         ? await this.users.findAuthById(claims.sub)
         : null;
-    if (!found || found.tokenVersion !== claims.ver) {
+    if (!found || !found.user.is_active || found.tokenVersion !== claims.ver) {
       throw new AuthenticationError('Invalid or expired token');
     }
     return { user: found.user, session: claims };

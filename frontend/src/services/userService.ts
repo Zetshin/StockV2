@@ -13,6 +13,7 @@ function mapManagedUser(dto: BackendPublicUser): ManagedUser {
     username: dto.username,
     name: dto.full_name || dto.username,
     role,
+    isActive: dto.is_active !== false,
     previousRole: role === 'staff' ? 'user' : undefined,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
@@ -95,6 +96,17 @@ export async function updateManagedUserPasswordApi(
     method: 'PATCH',
     body: { password },
   });
+}
+
+export async function setManagedUserActiveApi(
+  userId: string,
+  isActive: boolean,
+): Promise<ManagedUser> {
+  const updated = await apiRequest<BackendPublicUser>(`/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: { is_active: isActive },
+  });
+  return mapManagedUser(updated);
 }
 
 export async function deleteManagedUserApi(userId: string): Promise<void> {

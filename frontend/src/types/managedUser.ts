@@ -5,6 +5,7 @@ export interface ManagedUser {
   username: string;
   name: string;
   role: UserRole;
+  isActive: boolean;
   /** Original role saved before delegating stock-update ('staff') duty */
   previousRole?: UserRole;
   createdAt: string;

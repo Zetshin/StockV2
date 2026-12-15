@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -86,7 +87,10 @@ export class AuthService implements OnApplicationBootstrap {
     );
     if (!valid || !found) return null;
 
-    if (this.passwordHasher.needsRehash(found.passwordHash)) {
+    if (
+      found.user.is_active &&
+      this.passwordHasher.needsRehash(found.passwordHash)
+    ) {
       const nextHash = await this.passwordHasher.hash(password);
       await this.users.updatePasswordHash(found.user.id, nextHash, {
         revokeTokens: false,
@@ -99,6 +103,11 @@ export class AuthService implements OnApplicationBootstrap {
     const verified = await this.verify(username, password);
     if (!verified) {
       throw new UnauthorizedException('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    }
+    if (!verified.user.is_active) {
+      throw new ForbiddenException(
+        'บัญชีนี้ถูกปิดการใช้งานแล้ว กรุณาติดต่อผู้ดูแลระบบ',
+      );
     }
     const { accessToken, expiresIn } = await this.tokens.issue(
       verified.user.id,

@@ -9,6 +9,7 @@ import {
   createManagedUserApi,
   deleteManagedUserApi,
   fetchManagedUsers,
+  setManagedUserActiveApi,
   toggleManagedUserStockAssignment,
   updateManagedUserApi,
   updateManagedUserPasswordApi,
@@ -98,6 +99,45 @@ function KeyIcon() {
   );
 }
 
+function UserOffIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="m5.6 5.6 12.8 12.8" />
+    </svg>
+  );
+}
+
+function UserCheckIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <polyline points="16 11 18 13 22 9" />
+    </svg>
+  );
+}
+
 function TrashIcon() {
   return (
     <svg
@@ -118,16 +158,25 @@ function TrashIcon() {
   );
 }
 
+function sortManagedUsers(list: ManagedUser[]): ManagedUser[] {
+  return [...list].sort((a, b) => {
+    if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+    return a.name.localeCompare(b.name, 'th');
+  });
+}
+
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [actionTarget, setActionTarget] = useState<ManagedUser | null>(null);
   const [editTarget, setEditTarget] = useState<ManagedUser | null>(null);
   const [passwordTarget, setPasswordTarget] = useState<ManagedUser | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<ManagedUser | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -142,16 +191,17 @@ export default function AdminUsersPage() {
   }, []);
 
   useEffect(() => {
-    if (!actionTarget && !deleteTarget) return;
+    if (!actionTarget && !deleteTarget && !deactivateTarget) return;
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setActionTarget(null);
+        if (!isUpdatingStatus) setActionTarget(null);
         if (!isDeleting) setDeleteTarget(null);
+        if (!isUpdatingStatus) setDeactivateTarget(null);
       }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [actionTarget, deleteTarget, isDeleting]);
+  }, [actionTarget, deleteTarget, deactivateTarget, isDeleting, isUpdatingStatus]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -167,7 +217,7 @@ export default function AdminUsersPage() {
     if (showSpinner) setIsLoading(true);
     try {
       const list = await fetchManagedUsers();
-      setUsers(list);
+      setUsers(sortManagedUsers(list));
       setLoadError(null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'ไม่สามารถโหลดรายชื่อผู้ใช้ได้');
@@ -186,9 +236,7 @@ export default function AdminUsersPage() {
 
   const handleAddUser = async (input: NewUserInput) => {
     const created = await createManagedUserApi(input);
-    setUsers((prev) =>
-      [...prev, created].sort((a, b) => a.name.localeCompare(b.name, 'th')),
-    );
+    setUsers((prev) => sortManagedUsers([...prev, created]));
     setAddModalOpen(false);
     showToast(`เพิ่มผู้ใช้ "${created.name}" (@${created.username}) เรียบร้อยแล้ว`);
   };
@@ -196,9 +244,7 @@ export default function AdminUsersPage() {
   const handleEditUser = async (userId: string, input: UpdateUserInput) => {
     const updated = await updateManagedUserApi(userId, input);
     setUsers((prev) =>
-      prev
-        .map((item) => (item.id === userId ? updated : item))
-        .sort((a, b) => a.name.localeCompare(b.name, 'th')),
+      sortManagedUsers(prev.map((item) => (item.id === userId ? updated : item))),
     );
     setEditTarget(null);
     showToast(`อัปเดตข้อมูล "${updated.name}" เรียบร้อยแล้ว`);
@@ -232,6 +278,41 @@ export default function AdminUsersPage() {
     }
   };
 
+  const handleConfirmDeactivate = async () => {
+    if (!deactivateTarget || isUpdatingStatus) return;
+    const targetName = deactivateTarget.name;
+    setIsUpdatingStatus(true);
+    try {
+      const updated = await setManagedUserActiveApi(deactivateTarget.id, false);
+      setUsers((prev) =>
+        sortManagedUsers(prev.map((item) => (item.id === updated.id ? updated : item))),
+      );
+      setDeactivateTarget(null);
+      showToast(`ปิดการใช้งานบัญชี "${targetName}" เรียบร้อยแล้ว`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ไม่สามารถปิดการใช้งานบัญชีได้');
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleReactivate = async (target: ManagedUser) => {
+    if (isUpdatingStatus) return;
+    setIsUpdatingStatus(true);
+    try {
+      const updated = await setManagedUserActiveApi(target.id, true);
+      setUsers((prev) =>
+        sortManagedUsers(prev.map((item) => (item.id === updated.id ? updated : item))),
+      );
+      setActionTarget(null);
+      showToast(`เปิดใช้งานบัญชี "${target.name}" อีกครั้งเรียบร้อยแล้ว`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'ไม่สามารถเปิดใช้งานบัญชีได้');
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!deleteTarget || isDeleting) return;
     const targetName = deleteTarget.name;
@@ -248,13 +329,24 @@ export default function AdminUsersPage() {
     }
   };
 
+  const inactiveCount = users.filter((u) => !u.isActive).length;
+  const activeCount = users.length - inactiveCount;
+  const isActionSelf =
+    actionTarget !== null &&
+    currentUser?.id !== undefined &&
+    String(currentUser.id) === String(actionTarget.id);
+
   return (
     <AdminLayout>
       <main className="admin-users-page">
         <div className="admin-users-topbar">
           <div className="admin-users-topbar__heading">
             <h1>จัดการพนักงาน</h1>
-            <p>ผู้ใช้ทั้งหมด {users.length} บัญชี</p>
+            <p>
+              {inactiveCount > 0
+                ? `ผู้ใช้ทั้งหมด ${users.length} บัญชี · เปิดใช้งาน ${activeCount} · ปิดใช้งาน ${inactiveCount}`
+                : `ผู้ใช้ทั้งหมด ${users.length} บัญชี`}
+            </p>
           </div>
 
           <button
@@ -284,13 +376,17 @@ export default function AdminUsersPage() {
               const isSelf =
                 currentUser?.id !== undefined &&
                 String(currentUser.id) === String(item.id);
-              const isAssigned = item.role === 'staff';
+              const isAssigned = item.isActive && item.role === 'staff';
 
               return (
                 <article
                   key={item.id}
                   className={`user-account-card ${
-                    isAssigned ? 'user-account-card--assigned' : ''
+                    !item.isActive
+                      ? 'user-account-card--inactive'
+                      : isAssigned
+                        ? 'user-account-card--assigned'
+                        : ''
                   }`}
                 >
                   <div className="user-account-card__top">
@@ -302,11 +398,18 @@ export default function AdminUsersPage() {
                       </p>
                     </div>
                     <div className="user-account-card__right">
-                      <span
-                        className={`user-role-badge user-role-badge--${item.role}`}
-                      >
-                        {USER_ROLE_LABELS[item.role]}
-                      </span>
+                      <div className="user-account-card__badges">
+                        {!item.isActive && (
+                          <span className="user-status-badge user-status-badge--inactive">
+                            ปิดใช้งาน
+                          </span>
+                        )}
+                        <span
+                          className={`user-role-badge user-role-badge--${item.role}`}
+                        >
+                          {USER_ROLE_LABELS[item.role]}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         className={`user-manage-btn ${
@@ -334,7 +437,7 @@ export default function AdminUsersPage() {
           aria-modal="true"
           aria-labelledby="user-action-title"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setActionTarget(null);
+            if (e.target === e.currentTarget && !isUpdatingStatus) setActionTarget(null);
           }}
         >
           <div className="user-modal-card user-action-modal">
@@ -347,15 +450,22 @@ export default function AdminUsersPage() {
                 </h2>
                 <p className="user-account-card__username">@{actionTarget.username}</p>
               </div>
-              <span
-                className={`user-role-badge user-role-badge--${actionTarget.role}`}
-              >
-                {USER_ROLE_LABELS[actionTarget.role]}
-              </span>
+              <div className="user-account-card__badges">
+                {!actionTarget.isActive && (
+                  <span className="user-status-badge user-status-badge--inactive">
+                    ปิดใช้งาน
+                  </span>
+                )}
+                <span
+                  className={`user-role-badge user-role-badge--${actionTarget.role}`}
+                >
+                  {USER_ROLE_LABELS[actionTarget.role]}
+                </span>
+              </div>
             </div>
 
             <div className="user-action-modal__list">
-              {actionTarget.role !== 'admin' && (
+              {actionTarget.role !== 'admin' && actionTarget.isActive && (
                 <button
                   type="button"
                   className={`user-action-item ${
@@ -406,10 +516,39 @@ export default function AdminUsersPage() {
                 <span className="user-action-item__label">เปลี่ยนรหัสผ่าน</span>
               </button>
 
-              {!(
-                currentUser?.id !== undefined &&
-                String(currentUser.id) === String(actionTarget.id)
-              ) && (
+              {!isActionSelf &&
+                (actionTarget.isActive ? (
+                  <button
+                    type="button"
+                    className="user-action-item user-action-item--warning"
+                    onClick={() => {
+                      const target = actionTarget;
+                      setActionTarget(null);
+                      setDeactivateTarget(target);
+                    }}
+                  >
+                    <span className="user-action-item__icon">
+                      <UserOffIcon />
+                    </span>
+                    <span className="user-action-item__label">ปิดการใช้งานบัญชี</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="user-action-item user-action-item--success"
+                    disabled={isUpdatingStatus}
+                    onClick={() => void handleReactivate(actionTarget)}
+                  >
+                    <span className="user-action-item__icon">
+                      <UserCheckIcon />
+                    </span>
+                    <span className="user-action-item__label">
+                      {isUpdatingStatus ? 'กำลังเปิดใช้งาน...' : 'เปิดใช้งานบัญชีอีกครั้ง'}
+                    </span>
+                  </button>
+                ))}
+
+              {!isActionSelf && (
                 <button
                   type="button"
                   className="user-action-item user-action-item--danger"
@@ -431,6 +570,7 @@ export default function AdminUsersPage() {
               type="button"
               className="user-action-modal__close"
               onClick={() => setActionTarget(null)}
+              disabled={isUpdatingStatus}
             >
               ปิด
             </button>
@@ -461,6 +601,47 @@ export default function AdminUsersPage() {
         onSubmit={handleChangePassword}
       />
 
+      {deactivateTarget && (
+        <div
+          className="user-delete-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="deactivate-user-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isUpdatingStatus) {
+              setDeactivateTarget(null);
+            }
+          }}
+        >
+          <div className="user-delete-dialog">
+            <h2 id="deactivate-user-title">ยืนยันปิดการใช้งานบัญชี?</h2>
+            <p>
+              บัญชี <strong>{deactivateTarget.name}</strong> (@
+              {deactivateTarget.username}) จะไม่สามารถเข้าสู่ระบบได้และจะถูกออกจากระบบทันที
+              โดยประวัติการนับสต๊อกและคำขอเดิมจะยังคงอยู่ครบ และสามารถเปิดใช้งานอีกครั้งได้ภายหลัง
+            </p>
+            <div className="user-delete-dialog__actions">
+              <button
+                type="button"
+                className="user-delete-dialog__btn user-delete-dialog__btn--cancel"
+                onClick={() => setDeactivateTarget(null)}
+                disabled={isUpdatingStatus}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                className="user-delete-dialog__btn user-delete-dialog__btn--warning"
+                onClick={() => void handleConfirmDeactivate()}
+                disabled={isUpdatingStatus}
+              >
+                {isUpdatingStatus ? 'กำลังปิดใช้งาน...' : 'ยืนยันปิดใช้งาน'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {deleteTarget && (
         <div
           className="user-delete-backdrop"
@@ -476,7 +657,8 @@ export default function AdminUsersPage() {
             <p>
               ต้องการลบบัญชี <strong>{deleteTarget.name}</strong> (@
               {deleteTarget.username} · {USER_ROLE_LABELS[deleteTarget.role]})
-              ออกจากระบบใช่หรือไม่
+              ออกจากระบบถาวรใช่หรือไม่ (ประวัตินับสต๊อกเดิมจะยังคงอยู่
+              แต่หากต้องการแค่ระงับการเข้าใช้งานแนะนำให้ใช้ &ldquo;ปิดการใช้งานบัญชี&rdquo;)
             </p>
             <div className="user-delete-dialog__actions">
               <button

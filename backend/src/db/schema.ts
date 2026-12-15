@@ -32,6 +32,7 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   fullName: text('full_name').notNull(),
   role: text('role').$type<UserRole>().notNull().default('STAFF'),
+  isActive: boolean('is_active').notNull().default(true),
   avatarUrl: text('avatar_url'),
   tokenVersion: integer('token_version').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
