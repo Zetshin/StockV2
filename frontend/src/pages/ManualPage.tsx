@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../components/admin/AdminLayout';
+import TextReportModal, {
+  type TextReportPayload,
+} from '../components/admin/TextReportModal';
+import ExportDropdown from '../components/ExportDropdown';
 import UserLayout from '../components/UserLayout';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -13,6 +17,12 @@ import {
 } from '../data/manualContent';
 import { fetchProducts, filterVisibleProducts } from '../services/productService';
 import { useRealtimeSync } from '../services/realtimeService';
+import {
+  copyTextToClipboard,
+  exportManualToPdf,
+  exportReportToExcel,
+  exportReportToTxt,
+} from '../services/reportExportService';
 import { getProductStatus, type Product } from '../types/product';
 import './user/UserProductsPage.css';
 import './ManualPage.css';
@@ -255,6 +265,37 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
   );
   const [openFaqIds, setOpenFaqIds] = useState<string[]>(['faq-new-user-manual']);
   const [products, setProducts] = useState<Product[]>([]);
+  const [textModal, setTextModal] = useState<TextReportPayload | null>(null);
+  const [copiedInModal, setCopiedInModal] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!textModal) return;
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTextModal(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [textModal]);
 
   // Sync active guide if the logged-in user's role changes (e.g., delegation toggled)
   useEffect(() => {
@@ -365,6 +406,243 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
     );
   };
 
+  const buildPlainTextManual = (): TextReportPayload => {
+    const lines: string[] = [
+      `คู่มือการใช้งาน SiamIT Stock — ${activeGuide.roleTitle}`,
+      activeGuide.roleSubtitle,
+    ];
+
+    if (normalizedQuery) {
+      lines.push(
+        `คำค้นหา: "${searchQuery.trim()}" (พบ ${filteredSections.length} หัวข้อ, ${filteredFaqs.length} คำถามที่พบบ่อย)`,
+      );
+    }
+    lines.push('------------------------------');
+
+    if (!normalizedQuery) {
+      lines.push('');
+      lines.push('[สิ่งที่ทำได้ในสิทธิ์นี้]');
+      activeGuide.summaryPoints.forEach((point) => {
+        lines.push(`- ${point}`);
+      });
+
+      lines.push('');
+      lines.push(`[เริ่มต้นใช้งานใน ${activeGuide.quickStart.length} ขั้นตอน]`);
+      activeGuide.quickStart.forEach((step) => {
+        lines.push(`${step.number}. ${step.title} — ${step.description}`);
+      });
+    }
+
+    lines.push('');
+    lines.push('[คู่มือการใช้งานแต่ละเมนู]');
+    if (filteredSections.length === 0) {
+      lines.push('ไม่พบหัวข้อที่ตรงกับคำค้นหา');
+    } else {
+      filteredSections.forEach((section) => {
+        lines.push('');
+        lines.push(
+          section.badge ? `${section.title} [${section.badge}]` : section.title,
+        );
+        lines.push(section.subtitle);
+        section.steps.forEach((step, idx) => {
+          lines.push(`  ${idx + 1}. ${step.title}: ${step.detail}`);
+        });
+        if (section.tips && section.tips.length > 0) {
+          lines.push('  เคล็ดลับการใช้งาน:');
+          section.tips.forEach((tip) => {
+            lines.push(`  - ${tip}`);
+          });
+        }
+      });
+    }
+
+    if (!normalizedQuery) {
+      lines.push('');
+      lines.push('[ตารางเปรียบเทียบสิทธิ์การใช้งานทั้ง 3 ระดับ]');
+      ROLE_PERMISSION_MATRIX.forEach((row) => {
+        lines.push(
+          `- ${row.feature} | พนักงานทั่วไป: ${row.user} | พนักงานรับมอบหมาย: ${row.staff} | ผู้ดูแลระบบ: ${row.admin}`,
+        );
+      });
+    }
+
+    if (filteredFaqs.length > 0) {
+      lines.push('');
+      lines.push('[คำถามที่พบบ่อย (FAQ)]');
+      filteredFaqs.forEach((faq, idx) => {
+        lines.push(`Q${idx + 1}: ${faq.question}`);
+        lines.push(`A: ${faq.answer}`);
+      });
+    }
+
+    return {
+      title: `ส่งออกข้อความ: ${activeGuide.roleTitle}`,
+      content: lines.join('\n'),
+      filename: `siamit-manual-${selectedAudience}.txt`,
+    };
+  };
+
+  const handleOpenTextExport = async () => {
+    const payload = buildPlainTextManual();
+    setTextModal(payload);
+    const copied = await copyTextToClipboard(payload.content);
+    setCopiedInModal(copied);
+    showToast(
+      copied
+        ? 'คัดลอกข้อความคู่มือเรียบร้อยแล้ว'
+        : 'สร้างข้อความคู่มือพร้อมคัดลอกแล้ว',
+    );
+  };
+
+  const handleCopyFromModal = async () => {
+    if (!textModal) return;
+    const copied = await copyTextToClipboard(textModal.content);
+    setCopiedInModal(copied);
+    showToast(
+      copied
+        ? 'คัดลอกข้อความเรียบร้อยแล้ว'
+        : 'ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคัดลอกเอง',
+    );
+  };
+
+  const handleDownloadTxtFromModal = () => {
+    if (!textModal) return;
+    exportReportToTxt(textModal.content, textModal.filename);
+    showToast(`ดาวน์โหลดไฟล์ ${textModal.filename} เรียบร้อยแล้ว`);
+  };
+
+  const handleExport = (format: 'xls' | 'pdf') => {
+    const title = `คู่มือการใช้งาน SiamIT Stock — ${activeGuide.roleTitle}`;
+
+    if (format === 'xls') {
+      const subtitle = normalizedQuery
+        ? `ผลการค้นหา "${searchQuery.trim()}" (${filteredSections.length} หัวข้อ · ${filteredFaqs.length} คำถามที่พบบ่อย)`
+        : `${activeGuide.roleSubtitle} (${filteredSections.length} หัวข้อ · ${filteredFaqs.length} คำถามที่พบบ่อย)`;
+      const headers = ['หมวด', 'หัวข้อ', 'ขั้นตอน / ประเด็น', 'รายละเอียด'];
+      const rows: string[][] = [];
+
+      if (!normalizedQuery) {
+        activeGuide.summaryPoints.forEach((point, idx) => {
+          rows.push([
+            'สิ่งที่ทำได้ในสิทธิ์นี้',
+            activeGuide.roleTitle,
+            `ข้อที่ ${idx + 1}`,
+            point,
+          ]);
+        });
+        activeGuide.quickStart.forEach((step) => {
+          rows.push([
+            'เริ่มต้นใช้งาน 4 ขั้นตอน',
+            `ขั้นตอนที่ ${step.number}`,
+            step.title,
+            step.description,
+          ]);
+        });
+      }
+
+      filteredSections.forEach((section) => {
+        section.steps.forEach((step, idx) => {
+          rows.push([
+            'คู่มือการใช้งานแต่ละเมนู',
+            section.title,
+            `${idx + 1}. ${step.title}`,
+            step.detail,
+          ]);
+        });
+        section.tips?.forEach((tip) => {
+          rows.push([
+            'เคล็ดลับการใช้งาน',
+            section.title,
+            'เคล็ดลับ',
+            tip,
+          ]);
+        });
+      });
+
+      if (!normalizedQuery) {
+        ROLE_PERMISSION_MATRIX.forEach((row) => {
+          rows.push([
+            'ตารางเปรียบเทียบสิทธิ์',
+            row.feature,
+            'สิทธิ์การใช้งาน',
+            `พนักงานทั่วไป: ${row.user} | พนักงานรับมอบหมาย: ${row.staff} | ผู้ดูแลระบบ: ${row.admin}`,
+          ]);
+        });
+      }
+
+      filteredFaqs.forEach((faq, idx) => {
+        rows.push([
+          'คำถามที่พบบ่อย (FAQ)',
+          `Q${idx + 1}: ${faq.question}`,
+          'คำตอบ',
+          faq.answer,
+        ]);
+      });
+
+      exportReportToExcel(
+        title,
+        subtitle,
+        headers,
+        rows,
+        `siamit-manual-${selectedAudience}.xls`,
+      );
+      showToast('ดาวน์โหลดไฟล์คู่มือการใช้งาน (.xls) เรียบร้อยแล้ว');
+      return;
+    }
+
+    const totalSteps = filteredSections.reduce(
+      (sum, section) => sum + section.steps.length,
+      0,
+    );
+    const filterSummary: string[] = [];
+    if (normalizedQuery) {
+      filterSummary.push(`คำค้นหา: "${searchQuery.trim()}"`);
+    }
+    if (selectedAudience !== currentUserRole) {
+      filterSummary.push(`มุมมองสิทธิ์: ${ROLE_DISPLAY_LABELS[selectedAudience]}`);
+    }
+
+    const opened = exportManualToPdf({
+      documentTag: 'คู่มือการใช้งาน',
+      title: activeGuide.roleTitle,
+      subtitle: activeGuide.roleSubtitle,
+      roleLabel: ROLE_DISPLAY_LABELS[selectedAudience],
+      printedBy: user?.name || user?.username,
+      filterSummary,
+      summaryItems: [
+        {
+          label: 'หัวข้อคู่มือ',
+          value: `${filteredSections.length} หัวข้อ`,
+          tone: 'blue',
+        },
+        {
+          label: 'ขั้นตอนปฏิบัติทั้งหมด',
+          value: `${totalSteps} ขั้นตอน`,
+          tone: 'slate',
+        },
+        {
+          label: 'คำถามที่พบบ่อย (FAQ)',
+          value: `${filteredFaqs.length} ข้อ`,
+          tone: 'green',
+        },
+      ],
+      summaryTitle: `${activeGuide.roleTitle} — สิ่งที่ทำได้ในสิทธิ์นี้`,
+      summaryPoints: normalizedQuery ? undefined : activeGuide.summaryPoints,
+      quickStart: normalizedQuery ? undefined : activeGuide.quickStart,
+      sections: filteredSections,
+      permissionMatrix: normalizedQuery ? undefined : ROLE_PERMISSION_MATRIX,
+      faqs: filteredFaqs,
+      emptyMessage: 'ไม่พบหัวข้อคู่มือที่ตรงกับคำค้นหา',
+      footerNote: `เอกสารคู่มือการใช้งานระบบ SiamIT Stock (${ROLE_DISPLAY_LABELS[selectedAudience]})`,
+    });
+
+    showToast(
+      opened
+        ? 'เปิดหน้าต่างสำหรับพิมพ์ / บันทึกเป็น PDF แล้ว'
+        : 'กรุณาอนุญาตป๊อปอัปเพื่อส่งออกเป็น PDF',
+    );
+  };
+
   const manualMain = (
     <main className="manual-page">
       {/* Hero Banner */}
@@ -391,29 +669,38 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
           </div>
         </div>
 
-        {/* Search Input */}
-        <div className="manual-search">
-          <span className="manual-search__icon" aria-hidden="true">
-            <SearchIcon />
-          </span>
-          <input
-            type="search"
-            className="manual-search__input"
-            placeholder="ค้นหาวิธีใช้งาน เช่น รับเข้าคลัง, ขอสินค้า, ซ่อนสินค้า, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
-            aria-label="ค้นหาหัวข้อในคู่มือการใช้งาน"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+        {/* Search Input + Export Dropdown */}
+        <div className="manual-search-row">
+          <div className="manual-search">
+            <span className="manual-search__icon" aria-hidden="true">
+              <SearchIcon />
+            </span>
+            <input
+              type="search"
+              className="manual-search__input"
+              placeholder="ค้นหาวิธีใช้งาน เช่น รับเข้าคลัง, ขอสินค้า, ซ่อนสินค้า, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
+              aria-label="ค้นหาหัวข้อในคู่มือการใช้งาน"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="manual-search__clear"
+                onClick={() => setSearchQuery('')}
+                aria-label="ล้างคำค้นหา"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          <ExportDropdown
+            onExportText={handleOpenTextExport}
+            onExportExcel={() => handleExport('xls')}
+            onExportPdf={() => handleExport('pdf')}
+            closeSignal={selectedAudience}
           />
-          {searchQuery && (
-            <button
-              type="button"
-              className="manual-search__clear"
-              onClick={() => setSearchQuery('')}
-              aria-label="ล้างคำค้นหา"
-            >
-              ✕
-            </button>
-          )}
         </div>
 
         {/* Admin Role Switcher (allows Admin to view guides for all roles) */}
@@ -842,23 +1129,49 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
     </main>
   );
 
+  const exportOverlays = (
+    <>
+      <TextReportModal
+        report={textModal}
+        copied={copiedInModal}
+        onClose={() => setTextModal(null)}
+        onDownload={handleDownloadTxtFromModal}
+        onCopy={() => void handleCopyFromModal()}
+      />
+
+      {toastMessage && (
+        <div className="admin-reports-toast" role="status" aria-live="polite">
+          {toastMessage}
+        </div>
+      )}
+    </>
+  );
+
   if (isAdminLayout) {
-    return <AdminLayout>{manualMain}</AdminLayout>;
+    return (
+      <>
+        <AdminLayout>{manualMain}</AdminLayout>
+        {exportOverlays}
+      </>
+    );
   }
 
   return (
-    <UserLayout
-      urgentItems={headerNotif.urgentItems}
-      badgeCount={headerNotif.outCount}
-      onSelectNotification={(item) =>
-        navigate(
-          user?.role === 'user'
-            ? '/user/products'
-            : `/user/products/${item.id}/status`,
-        )
-      }
-    >
-      <div className="user-shell__container">{manualMain}</div>
-    </UserLayout>
+    <>
+      <UserLayout
+        urgentItems={headerNotif.urgentItems}
+        badgeCount={headerNotif.outCount}
+        onSelectNotification={(item) =>
+          navigate(
+            user?.role === 'user'
+              ? '/user/products'
+              : `/user/products/${item.id}/status`,
+          )
+        }
+      >
+        <div className="user-shell__container">{manualMain}</div>
+      </UserLayout>
+      {exportOverlays}
+    </>
   );
 }

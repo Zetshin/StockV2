@@ -174,7 +174,7 @@ export default function ProfileMenu({
               <DefaultAvatarSmall />
             )}
           </span>
-          <span className="profile-menu__greeting">สวัสดี {displayName}</span>
+          <span className="profile-menu__greeting">{displayName}</span>
           <ChevronDownIcon rotated={menuOpen} />
         </button>
 

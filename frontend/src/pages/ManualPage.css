@@ -103,10 +103,17 @@
   line-height: 1.55;
 }
 
-/* Search Box */
+/* Search Box + Export Row */
+.manual-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .manual-search {
   position: relative;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .manual-search__icon {

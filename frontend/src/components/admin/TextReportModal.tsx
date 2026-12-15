@@ -1,3 +1,5 @@
+import '../ExportDropdown.css';
+
 export interface TextReportPayload {
   title: string;
   content: string;
