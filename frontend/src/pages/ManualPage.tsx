@@ -648,59 +648,61 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
       {/* Hero Banner */}
       <section className="manual-hero" aria-labelledby="manual-hero-title">
         <div className="manual-hero__top">
-          <div className="manual-hero__icon-badge" aria-hidden="true">
-            <BookBadgeIcon />
-          </div>
-          <div className="manual-hero__heading">
-            <div className="manual-hero__badge-row">
-              <span
-                className={`manual-role-pill manual-role-pill--${currentUserRole}`}
-              >
-                สิทธิ์ของคุณ: {ROLE_DISPLAY_LABELS[currentUserRole]}
-              </span>
-              <span className="manual-auto-pill">
-                พร้อมใช้งานทุกบัญชีและผู้ใช้ใหม่
-              </span>
+          <div className="manual-hero__intro">
+            <div className="manual-hero__icon-badge" aria-hidden="true">
+              <BookBadgeIcon />
             </div>
-            <h1 id="manual-hero-title" className="manual-hero__title">
-              คู่มือการใช้งาน SiamIT Stock
-            </h1>
-            <p className="manual-hero__subtitle">{activeGuide.roleSubtitle}</p>
+            <div className="manual-hero__heading">
+              <div className="manual-hero__badge-row">
+                <span
+                  className={`manual-role-pill manual-role-pill--${currentUserRole}`}
+                >
+                  สิทธิ์ของคุณ: {ROLE_DISPLAY_LABELS[currentUserRole]}
+                </span>
+                <span className="manual-auto-pill">
+                  พร้อมใช้งานทุกบัญชีและผู้ใช้ใหม่
+                </span>
+              </div>
+              <h1 id="manual-hero-title" className="manual-hero__title">
+                คู่มือการใช้งาน SiamIT Stock
+              </h1>
+              <p className="manual-hero__subtitle">{activeGuide.roleSubtitle}</p>
+            </div>
+          </div>
+
+          <div className="manual-hero__actions">
+            <ExportDropdown
+              onExportText={handleOpenTextExport}
+              onExportExcel={() => handleExport('xls')}
+              onExportPdf={() => handleExport('pdf')}
+              closeSignal={selectedAudience}
+            />
           </div>
         </div>
 
-        {/* Search Input + Export Dropdown */}
-        <div className="manual-search-row">
-          <div className="manual-search">
-            <span className="manual-search__icon" aria-hidden="true">
-              <SearchIcon />
-            </span>
-            <input
-              type="search"
-              className="manual-search__input"
-              placeholder="ค้นหาวิธีใช้งาน เช่น รับเข้าคลัง, ขอสินค้า, ซ่อนสินค้า, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
-              aria-label="ค้นหาหัวข้อในคู่มือการใช้งาน"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                className="manual-search__clear"
-                onClick={() => setSearchQuery('')}
-                aria-label="ล้างคำค้นหา"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          <ExportDropdown
-            onExportText={handleOpenTextExport}
-            onExportExcel={() => handleExport('xls')}
-            onExportPdf={() => handleExport('pdf')}
-            closeSignal={selectedAudience}
+        {/* Search Input */}
+        <div className="manual-search">
+          <span className="manual-search__icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          <input
+            type="search"
+            className="manual-search__input"
+            placeholder="ค้นหาวิธีใช้งาน เช่น รับเข้าคลัง, ขอสินค้า, ซ่อนสินค้า, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
+            aria-label="ค้นหาหัวข้อในคู่มือการใช้งาน"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
+          {searchQuery && (
+            <button
+              type="button"
+              className="manual-search__clear"
+              onClick={() => setSearchQuery('')}
+              aria-label="ล้างคำค้นหา"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* Admin Role Switcher (allows Admin to view guides for all roles) */}

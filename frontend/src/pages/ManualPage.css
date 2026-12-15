@@ -21,7 +21,25 @@
 .manual-hero__top {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+}
+
+.manual-hero__intro {
+  display: flex;
+  align-items: flex-start;
   gap: 14px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.manual-hero__actions {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
 }
 
 .manual-hero__icon-badge {
@@ -103,17 +121,10 @@
   line-height: 1.55;
 }
 
-/* Search Box + Export Row */
-.manual-search-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
+/* Search Box */
 .manual-search {
   position: relative;
-  flex: 1;
-  min-width: 0;
+  width: 100%;
 }
 
 .manual-search__icon {
