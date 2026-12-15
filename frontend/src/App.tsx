@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import LoginPage from './pages/LoginPage';
+import ManualPage from './pages/ManualPage';
 import AdminOverviewPage from './pages/admin/AdminOverviewPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import AdminReportsPage from './pages/admin/AdminReportsPage';
@@ -127,6 +128,14 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/user/manual"
+              element={
+                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
+                  <ManualPage />
+                </ProtectedRoute>
+              }
+            />
 
           {/* Admin Routes */}
           <Route
@@ -190,6 +199,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminReportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/manual"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <ManualPage mode="admin" />
               </ProtectedRoute>
             }
           />

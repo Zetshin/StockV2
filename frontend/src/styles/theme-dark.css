@@ -2938,3 +2938,296 @@
   background-color: #273549;
   color: #f8fafc;
 }
+
+/* ==========================================================================
+   User & Admin Manual Page Dark Theme
+   ========================================================================== */
+
+:root[data-theme='dark'] .manual-hero {
+  background: linear-gradient(135deg, #162033 0%, #121c2e 100%);
+  border-color: #243247;
+  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='dark'] .manual-hero__title,
+:root[data-theme='dark'] .manual-card-heading,
+:root[data-theme='dark'] .manual-section-title,
+:root[data-theme='dark'] .manual-qs-card__title,
+:root[data-theme='dark'] .manual-acc-card__title,
+:root[data-theme='dark'] .manual-step-item__title,
+:root[data-theme='dark'] .manual-faq-item__q,
+:root[data-theme='dark'] .manual-empty__title {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .manual-hero__subtitle,
+:root[data-theme='dark'] .manual-summary-list__item,
+:root[data-theme='dark'] .manual-qs-card__desc,
+:root[data-theme='dark'] .manual-step-item__detail,
+:root[data-theme='dark'] .manual-faq-item__body p,
+:root[data-theme='dark'] .manual-tips-box ul {
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .manual-section-hint,
+:root[data-theme='dark'] .manual-acc-card__subtitle,
+:root[data-theme='dark'] .manual-empty__desc {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .manual-role-pill--admin {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .manual-role-pill--staff {
+  background-color: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-role-pill--user {
+  background-color: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .manual-auto-pill {
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .manual-search__input {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .manual-search__input::placeholder {
+  color: #64748b;
+}
+
+:root[data-theme='dark'] .manual-search__input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+:root[data-theme='dark'] .manual-search__icon {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .manual-search__clear {
+  background-color: #243247;
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .manual-search__clear:hover {
+  background-color: #334155;
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .manual-role-tab,
+:root[data-theme='dark'] .manual-expand-btn,
+:root[data-theme='dark'] .manual-toc__chip {
+  background-color: #162033;
+  border-color: #2b3b54;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .manual-role-tab:hover,
+:root[data-theme='dark'] .manual-expand-btn:hover,
+:root[data-theme='dark'] .manual-toc__chip:hover {
+  background-color: #1e293b;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-role-tab--active {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .manual-role-tab:not(.manual-role-tab--active) .manual-role-tab__mine {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-summary-card,
+:root[data-theme='dark'] .manual-matrix-card,
+:root[data-theme='dark'] .manual-qs-card,
+:root[data-theme='dark'] .manual-acc-card,
+:root[data-theme='dark'] .manual-faq-item,
+:root[data-theme='dark'] .manual-empty {
+  background-color: #162033;
+  border-color: #243247;
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme='dark'] .manual-acc-card--open,
+:root[data-theme='dark'] .manual-faq-item--open {
+  border-color: #3b82f6;
+}
+
+:root[data-theme='dark'] .manual-qs-card--clickable:hover {
+  border-color: #60a5fa;
+  box-shadow: 0 12px 26px -14px rgba(37, 99, 235, 0.45);
+}
+
+:root[data-theme='dark'] .manual-qs-card__num,
+:root[data-theme='dark'] .manual-summary-list__dot,
+:root[data-theme='dark'] .manual-acc-card__badge {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-qs-card__go {
+  color: #60a5fa;
+}
+
+:root[data-theme='dark'] .manual-acc-card__trigger:hover,
+:root[data-theme='dark'] .manual-faq-item__trigger:hover {
+  background-color: #1b2840;
+}
+
+:root[data-theme='dark'] .manual-acc-card__body,
+:root[data-theme='dark'] .manual-faq-item__body {
+  border-top-color: #243247;
+}
+
+:root[data-theme='dark'] .manual-acc-card__icon {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-acc-card__icon--receive {
+  background-color: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .manual-acc-card__icon--requests {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .manual-acc-card__icon--users {
+  background-color: rgba(139, 92, 246, 0.22);
+  color: #c4b5fd;
+}
+
+:root[data-theme='dark'] .manual-acc-card__icon--reports {
+  background-color: rgba(14, 165, 233, 0.2);
+  color: #7dd3fc;
+}
+
+:root[data-theme='dark'] .manual-acc-card__icon--status {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .manual-acc-card__icon--profile {
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .manual-step-item__num {
+  background-color: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-status-item {
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .manual-status-item--in_stock {
+  background-color: rgba(34, 197, 94, 0.12);
+  border-color: rgba(74, 222, 128, 0.3);
+}
+
+:root[data-theme='dark'] .manual-status-item--low {
+  background-color: rgba(245, 158, 11, 0.12);
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+:root[data-theme='dark'] .manual-status-item--out {
+  background-color: rgba(239, 68, 68, 0.13);
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+:root[data-theme='dark'] .manual-status-pill--in_stock {
+  background-color: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .manual-status-pill--low {
+  background-color: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .manual-status-pill--out {
+  background-color: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .manual-tips-box {
+  background-color: #121c2e;
+  border-color: #243247;
+  border-left-color: #3b82f6;
+}
+
+:root[data-theme='dark'] .manual-tips-box__head {
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-goto-btn {
+  background-color: rgba(37, 99, 235, 0.18);
+  border-color: rgba(96, 165, 250, 0.38);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .manual-goto-btn:hover {
+  background-color: rgba(37, 99, 235, 0.3);
+  border-color: #60a5fa;
+}
+
+:root[data-theme='dark'] .manual-empty__btn {
+  background-color: #2563eb;
+}
+
+:root[data-theme='dark'] .manual-empty__btn:hover {
+  background-color: #1d4ed8;
+}
+
+:root[data-theme='dark'] .manual-matrix-scroll {
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .manual-matrix-table thead th {
+  background-color: #121c2e;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .manual-matrix-table th,
+:root[data-theme='dark'] .manual-matrix-table td {
+  border-bottom-color: #223045;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .manual-matrix-col--mine {
+  background-color: rgba(59, 130, 246, 0.12);
+}
+
+:root[data-theme='dark'] .manual-matrix-cell--yes {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .manual-matrix-cell--no {
+  color: #64748b;
+}
+
+:root[data-theme='dark'] .manual-chevron {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .manual-chevron--open {
+  color: #60a5fa;
+}

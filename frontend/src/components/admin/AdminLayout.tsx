@@ -26,6 +26,7 @@ import ProfileMenu from '../ProfileMenu';
 import ThemeToggleButton from '../ThemeToggleButton';
 import {
   BellIcon,
+  BookOpenIcon,
   BoxIcon,
   CloseIcon,
   HamburgerIcon,
@@ -118,6 +119,20 @@ function AdminSystemNav({
         >
           <ReportIcon />
           <span>รายงานสรุป</span>
+        </NavLink>
+      </nav>
+
+      <div className="admin-sidebar__section-label">ช่วยเหลือ</div>
+      <nav className="admin-sidebar__nav">
+        <NavLink
+          to="/admin/manual"
+          onClick={onLinkClick}
+          className={({ isActive }) =>
+            `admin-sidebar__link ${isActive ? 'admin-sidebar__link--active' : ''}`
+          }
+        >
+          <BookOpenIcon />
+          <span>คู่มือการใช้งาน</span>
         </NavLink>
       </nav>
     </>
@@ -287,7 +302,8 @@ export default function AdminLayout({
   const isExtraRouteActive =
     location.pathname.startsWith('/admin/receive') ||
     location.pathname.startsWith('/admin/users') ||
-    location.pathname.startsWith('/admin/reports');
+    location.pathname.startsWith('/admin/reports') ||
+    location.pathname.startsWith('/admin/manual');
 
   return (
     <div

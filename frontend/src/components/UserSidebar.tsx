@@ -85,6 +85,25 @@ function ReceiveIcon() {
   );
 }
 
+function BookOpenIcon() {
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </svg>
+  );
+}
+
 export default function UserSidebar({ user }: UserSidebarProps) {
   const displayName = user?.name || user?.username || 'Donut';
   const roleLabel =
@@ -112,51 +131,67 @@ export default function UserSidebar({ user }: UserSidebarProps) {
         </div>
       </div>
 
-      <div className="pc-sidebar__section-label">เมนูหลัก</div>
+      <div className="pc-sidebar__scroll">
+        <div className="pc-sidebar__section-label">เมนูหลัก</div>
 
-      <nav className="pc-sidebar__nav">
-        <NavLink
-          to="/user/products"
-          className={({ isActive }) =>
-            `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
-          }
-        >
-          <BoxIcon />
-          <span>สินค้า</span>
-        </NavLink>
-
-        {(user?.role === 'staff' || user?.role === 'admin') && (
+        <nav className="pc-sidebar__nav">
           <NavLink
-            to="/user/receive"
+            to="/user/products"
             className={({ isActive }) =>
               `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
             }
           >
-            <ReceiveIcon />
-            <span>รับเข้าคลัง</span>
+            <BoxIcon />
+            <span>สินค้า</span>
           </NavLink>
-        )}
 
-        <NavLink
-          to="/user/requests"
-          className={({ isActive }) =>
-            `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
-          }
-        >
-          <RequestIcon />
-          <span>คำขอสินค้า</span>
-        </NavLink>
+          {(user?.role === 'staff' || user?.role === 'admin') && (
+            <NavLink
+              to="/user/receive"
+              className={({ isActive }) =>
+                `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+              }
+            >
+              <ReceiveIcon />
+              <span>รับเข้าคลัง</span>
+            </NavLink>
+          )}
 
-        <NavLink
-          to="/user/history"
-          className={({ isActive }) =>
-            `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
-          }
-        >
-          <HistoryIcon />
-          <span>ประวัติ</span>
-        </NavLink>
-      </nav>
+          <NavLink
+            to="/user/requests"
+            className={({ isActive }) =>
+              `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+            }
+          >
+            <RequestIcon />
+            <span>คำขอสินค้า</span>
+          </NavLink>
+
+          <NavLink
+            to="/user/history"
+            className={({ isActive }) =>
+              `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+            }
+          >
+            <HistoryIcon />
+            <span>ประวัติ</span>
+          </NavLink>
+        </nav>
+
+        <div className="pc-sidebar__section-label">ช่วยเหลือ</div>
+
+        <nav className="pc-sidebar__nav">
+          <NavLink
+            to="/user/manual"
+            className={({ isActive }) =>
+              `pc-sidebar__link ${isActive ? 'pc-sidebar__link--active' : ''}`
+            }
+          >
+            <BookOpenIcon />
+            <span>คู่มือการใช้งาน</span>
+          </NavLink>
+        </nav>
+      </div>
 
       <div className="pc-sidebar__footer">
         <div className="pc-sidebar__user">

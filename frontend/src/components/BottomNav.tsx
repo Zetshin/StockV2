@@ -84,6 +84,26 @@ function ReceiveIcon() {
   );
 }
 
+function BookOpenIcon() {
+  return (
+    <svg
+      className="bottom-nav__icon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </svg>
+  );
+}
+
 export default function BottomNav() {
   const { user } = useAuth();
   const canReceive = user?.role === 'staff' || user?.role === 'admin';
@@ -91,7 +111,7 @@ export default function BottomNav() {
   return (
     <div className="bottom-nav-wrap">
       <nav
-        className={`bottom-nav ${canReceive ? 'bottom-nav--four' : ''}`}
+        className={`bottom-nav ${canReceive ? 'bottom-nav--five' : 'bottom-nav--four'}`}
         aria-label="เมนูหลักพนักงาน"
       >
         <NavLink
@@ -134,6 +154,16 @@ export default function BottomNav() {
         >
           <HistoryIcon />
           <span>ประวัติ</span>
+        </NavLink>
+
+        <NavLink
+          to="/user/manual"
+          className={({ isActive }) =>
+            `bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`
+          }
+        >
+          <BookOpenIcon />
+          <span>คู่มือ</span>
         </NavLink>
       </nav>
     </div>

@@ -76,8 +76,14 @@
     color: #64748b;
   }
 
+  .pc-sidebar__scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding-top: 8px;
+  }
+
   .pc-sidebar__section-label {
-    margin: 16px 10px 8px;
+    margin: 14px 10px 7px;
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -89,8 +95,6 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    flex: 1;
-    overflow-y: auto;
   }
 
   .pc-sidebar__link {

@@ -37,6 +37,18 @@
   font-size: 0.68rem;
 }
 
+.bottom-nav--five {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 5px 4px;
+}
+
+.bottom-nav--five .bottom-nav__item {
+  padding: 5px 1px;
+  font-size: 0.63rem;
+  white-space: nowrap;
+}
+
 .bottom-nav__item {
   display: flex;
   flex-direction: column;
