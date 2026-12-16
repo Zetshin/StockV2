@@ -85,11 +85,16 @@ export class NotificationsService {
   }
 
   async notifyAdmins(input: CreateNotificationInput) {
+    await this.notifyAdminsBatch([input]);
+  }
+
+  async notifyAdminsBatch(inputs: CreateNotificationInput[]) {
+    if (inputs.length === 0) return;
     const adminIds = await this.users.findAdminIds();
     if (adminIds.length === 0) return;
 
     const now = new Date();
-    await this.db.insert(notifications).values(
+    const values = inputs.flatMap((input) =>
       adminIds.map((recipientId) => ({
         id: randomUUID(),
         recipientId,
@@ -101,6 +106,7 @@ export class NotificationsService {
         createdAt: now,
       })),
     );
+    await this.db.insert(notifications).values(values);
     this.events.emit('notifications');
   }
 }

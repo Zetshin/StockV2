@@ -8,6 +8,7 @@ import StatusFilterDropdown, {
 } from '../../components/StatusFilterDropdown';
 import {
   createProductApi,
+  createProductsBulkApi,
   fetchProducts,
   setProductsHidden,
   updateProductApi,
@@ -410,6 +411,22 @@ export default function AdminProductsPage() {
     setEditingProduct(null);
   };
 
+  const handleSubmitMultipleModal = async (items: ProductFormValues[]) => {
+    if (items.length === 0) return;
+    const createdList = await createProductsBulkApi(items);
+    if (createdList.length > 0) {
+      setProducts((prev) => [...createdList, ...prev]);
+      setShowHiddenOnly(false);
+      showToast(
+        createdList.length === 1
+          ? `เพิ่มสินค้า "${createdList[0].name}" เรียบร้อยแล้ว`
+          : `เพิ่มสินค้าใหม่ ${createdList.length} รายการเรียบร้อยแล้ว`,
+      );
+    }
+    setModalOpen(false);
+    setEditingProduct(null);
+  };
+
   const handleToggleHideSingle = (productId: string, nextHidden: boolean) => {
     const target = products.find((p) => p.id === productId);
     const updated = setProductsHidden(products, [productId], nextHidden);
@@ -783,6 +800,7 @@ export default function AdminProductsPage() {
           setEditingProduct(null);
         }}
         onSubmit={handleSubmitModal}
+        onSubmitMultiple={handleSubmitMultipleModal}
         onToggleHide={handleToggleHideSingle}
       />
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   incrementUnitUsage,
   loadUnits,
@@ -18,6 +18,12 @@ import CustomSelect, { type CustomSelectOption } from './CustomSelect';
 import UnitCombobox from './UnitCombobox';
 import './ProductFormModal.css';
 
+const MAX_BULK_ITEMS = 100;
+
+interface DraftProductItem extends ProductFormValues {
+  localId: string;
+}
+
 interface ProductFormModalProps {
   isOpen: boolean;
   editingProduct: Product | null;
@@ -25,6 +31,7 @@ interface ProductFormModalProps {
   canEditAdminFields?: boolean;
   onClose: () => void;
   onSubmit: (values: ProductFormValues) => Promise<void> | void;
+  onSubmitMultiple?: (items: ProductFormValues[]) => Promise<void> | void;
   onDelete?: (productId: string) => Promise<void> | void;
   deleteLabel?: string;
   onToggleHide?: (productId: string, nextHidden: boolean) => void;
@@ -41,6 +48,29 @@ const STATUS_SELECT_OPTIONS: CustomSelectOption<StockStatus>[] = [
   { value: 'out', label: STATUS_DETAIL_LABELS.out },
 ];
 
+function EditPencilIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+function stripLocalId({ localId: _localId, ...rest }: DraftProductItem): ProductFormValues {
+  return rest;
+}
+
 export default function ProductFormModal({
   isOpen,
   editingProduct,
@@ -48,6 +78,7 @@ export default function ProductFormModal({
   canEditAdminFields = true,
   onClose,
   onSubmit,
+  onSubmitMultiple,
   onDelete,
   deleteLabel = 'ลบสินค้า',
   onToggleHide,
@@ -60,12 +91,19 @@ export default function ProductFormModal({
   const [unit, setUnit] = useState('ชิ้น');
   const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [manualStatus, setManualStatus] = useState<StockStatus>('in_stock');
+  const [draftItems, setDraftItems] = useState<DraftProductItem[]>([]);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const draftListRef = useRef<HTMLUListElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
+    setDraftItems([]);
+    setEditingDraftId(null);
     setUnitOptions(loadUnits());
 
     if (editingProduct) {
@@ -92,18 +130,24 @@ export default function ProductFormModal({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isSubmitting) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
   const isEditMode = Boolean(editingProduct);
+  const isMultiAddEnabled = !isEditMode && Boolean(onSubmitMultiple);
   const lockAdminFields = isEditMode && !canEditAdminFields;
+  const editingDraftIndex = editingDraftId
+    ? draftItems.findIndex((item) => item.localId === editingDraftId)
+    : -1;
+  const editingDraftItem = editingDraftIndex >= 0 ? draftItems[editingDraftIndex] : null;
+
   const categorySelectOptions: CustomSelectOption<ProductCategory>[] = [
     {
       value: 'uncategorized',
@@ -117,40 +161,209 @@ export default function ProductFormModal({
     })),
   ];
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (isSubmitting) return;
-    if (!name.trim()) {
+  const validateCurrentForm = (checkDuplicateInDrafts: boolean): ProductFormValues | null => {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
       setError('กรุณากรอกชื่อสินค้า');
-      return;
+      return null;
     }
+
     const existingCustomLabel =
       editingProduct && category === 'uncategorized'
         ? editingProduct.categoryLabel
         : undefined;
     if (category === 'uncategorized' && !existingCustomLabel) {
       setError('กรุณาเลือกประเภทสินค้า');
-      return;
+      return null;
+    }
+
+    if (checkDuplicateInDrafts) {
+      const normalized = trimmedName.toLowerCase();
+      const duplicate = draftItems.find(
+        (item) =>
+          item.localId !== editingDraftId &&
+          item.name.trim().toLowerCase() === normalized,
+      );
+      if (duplicate) {
+        setError(`มีสินค้า "${trimmedName}" อยู่ในรายการที่เตรียมเพิ่มแล้ว`);
+        return null;
+      }
     }
 
     const finalUnit = unit.trim() || 'ชิ้น';
-    if (trackingType === 'quantity') {
-      setUnitOptions((prev) => incrementUnitUsage(prev, finalUnit));
+    return {
+      name: trimmedName,
+      category,
+      categoryLabel: existingCustomLabel,
+      trackingType,
+      quantity: Math.max(0, Number.parseInt(quantity || '0', 10) || 0),
+      minStock: Math.max(0, Number.parseInt(minStock || '0', 10) || 0),
+      unit: finalUnit,
+      manualStatus,
+    };
+  };
+
+  const resetFormForNextItem = () => {
+    setName('');
+    setQuantity('0');
+    setMinStock('0');
+    setManualStatus('in_stock');
+    setError(null);
+    window.requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+    });
+  };
+
+  const handleAddOrUpdateDraft = () => {
+    if (isSubmitting || !isMultiAddEnabled) return;
+    if (!editingDraftId && draftItems.length >= MAX_BULK_ITEMS) {
+      setError(`เพิ่มสินค้าได้สูงสุดครั้งละ ${MAX_BULK_ITEMS} รายการ`);
+      return;
     }
+
+    const validValues = validateCurrentForm(true);
+    if (!validValues) return;
+
+    if (validValues.trackingType === 'quantity') {
+      setUnitOptions((prev) => incrementUnitUsage(prev, validValues.unit));
+    }
+
+    if (editingDraftId) {
+      setDraftItems((prev) =>
+        prev.map((item) =>
+          item.localId === editingDraftId
+            ? { ...validValues, localId: item.localId }
+            : item,
+        ),
+      );
+      setEditingDraftId(null);
+    } else {
+      const nextItem: DraftProductItem = {
+        ...validValues,
+        localId: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      };
+      setDraftItems((prev) => [...prev, nextItem]);
+      window.requestAnimationFrame(() => {
+        if (draftListRef.current) {
+          draftListRef.current.scrollTop = draftListRef.current.scrollHeight;
+        }
+      });
+    }
+
+    resetFormForNextItem();
+  };
+
+  const handleEditDraft = (item: DraftProductItem) => {
+    if (isSubmitting) return;
+    setEditingDraftId(item.localId);
+    setName(item.name);
+    setCategory(item.category);
+    setTrackingType(item.trackingType);
+    setQuantity(String(item.quantity));
+    setMinStock(String(item.minStock));
+    setUnit(item.unit || 'ชิ้น');
+    setManualStatus(item.manualStatus);
+    setError(null);
+    window.requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+    });
+  };
+
+  const handleCancelEditDraft = () => {
+    setEditingDraftId(null);
+    resetFormForNextItem();
+  };
+
+  const handleRemoveDraft = (localId: string) => {
+    if (isSubmitting) return;
+    setDraftItems((prev) => prev.filter((item) => item.localId !== localId));
+    if (editingDraftId === localId) {
+      setEditingDraftId(null);
+      resetFormForNextItem();
+    } else {
+      setError(null);
+    }
+  };
+
+  const handleClearDrafts = () => {
+    if (isSubmitting) return;
+    setDraftItems([]);
+    setEditingDraftId(null);
+    setError(null);
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    // Single edit mode
+    if (isEditMode) {
+      const validValues = validateCurrentForm(false);
+      if (!validValues) return;
+
+      if (validValues.trackingType === 'quantity') {
+        setUnitOptions((prev) => incrementUnitUsage(prev, validValues.unit));
+      }
+
+      setIsSubmitting(true);
+      setError(null);
+      try {
+        await onSubmit(validValues);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลสินค้าได้');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // Add mode (supports single or multiple items)
+    let finalItems: ProductFormValues[];
+
+    if (editingDraftId) {
+      const validValues = validateCurrentForm(true);
+      if (!validValues) return;
+      finalItems = draftItems.map((item) =>
+        item.localId === editingDraftId ? validValues : stripLocalId(item),
+      );
+    } else if (draftItems.length === 0) {
+      const validValues = validateCurrentForm(false);
+      if (!validValues) return;
+      finalItems = [validValues];
+    } else if (name.trim().length > 0) {
+      if (draftItems.length >= MAX_BULK_ITEMS) {
+        setError(`เพิ่มสินค้าได้สูงสุดครั้งละ ${MAX_BULK_ITEMS} รายการ`);
+        return;
+      }
+      const validValues = validateCurrentForm(true);
+      if (!validValues) return;
+      finalItems = [...draftItems.map(stripLocalId), validValues];
+    } else {
+      finalItems = draftItems.map(stripLocalId);
+    }
+
+    setUnitOptions((prev) => {
+      let next = prev;
+      for (const item of finalItems) {
+        if (item.trackingType === 'quantity') {
+          next = incrementUnitUsage(next, item.unit);
+        }
+      }
+      return next;
+    });
 
     setIsSubmitting(true);
     setError(null);
     try {
-      await onSubmit({
-        name: name.trim(),
-        category,
-        categoryLabel: existingCustomLabel,
-        trackingType,
-        quantity: Math.max(0, Number.parseInt(quantity || '0', 10) || 0),
-        minStock: Math.max(0, Number.parseInt(minStock || '0', 10) || 0),
-        unit: finalUnit,
-        manualStatus,
-      });
+      if (finalItems.length === 1) {
+        await onSubmit(finalItems[0]);
+      } else if (onSubmitMultiple) {
+        await onSubmitMultiple(finalItems);
+      } else {
+        for (const item of finalItems) {
+          await onSubmit(item);
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลสินค้าได้');
     } finally {
@@ -171,6 +384,20 @@ export default function ProductFormModal({
     }
   };
 
+  const hasPendingFormItem =
+    isMultiAddEnabled && !editingDraftId && name.trim().length > 0;
+  const totalToSave = draftItems.length + (hasPendingFormItem ? 1 : 0);
+
+  const saveButtonLabel = (() => {
+    if (isEditMode || draftItems.length === 0) {
+      return isSubmitting ? 'กำลังบันทึก...' : 'บันทึก';
+    }
+    if (isSubmitting) {
+      return `กำลังบันทึก (${totalToSave} รายการ)...`;
+    }
+    return `บันทึกทั้งหมด (${totalToSave} รายการ)`;
+  })();
+
   return (
     <div
       className="modal-backdrop"
@@ -178,15 +405,23 @@ export default function ProductFormModal({
       aria-modal="true"
       aria-labelledby="product-modal-title"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="modal-sheet">
+      <div
+        className={`modal-sheet ${
+          isMultiAddEnabled && draftItems.length > 0 ? 'modal-sheet--multi' : ''
+        }`}
+      >
         <div className="modal-header">
           <h2 id="product-modal-title" className="modal-title">
             {isEditMode ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'}
           </h2>
-          {isEditMode && editingProduct && onToggleHide ? (
+          {!isEditMode && draftItems.length > 0 ? (
+            <span className="modal-count-badge">
+              เตรียมเพิ่ม {draftItems.length} รายการ
+            </span>
+          ) : isEditMode && editingProduct && onToggleHide ? (
             <button
               type="button"
               className={`modal-hide-link ${
@@ -214,10 +449,27 @@ export default function ProductFormModal({
         </div>
 
         <form className="modal-form" onSubmit={handleSubmit}>
+          {editingDraftItem && (
+            <div className="modal-draft-editing-banner" role="status">
+              <span>
+                กำลังแก้ไขรายการที่ {editingDraftIndex + 1}: &ldquo;{editingDraftItem.name}&rdquo;
+              </span>
+              <button
+                type="button"
+                className="modal-draft-editing-banner__cancel"
+                onClick={handleCancelEditDraft}
+                disabled={isSubmitting}
+              >
+                ยกเลิกแก้ไข
+              </button>
+            </div>
+          )}
+
           {/* ชื่อสินค้า */}
           <div className="modal-field">
             <label htmlFor="product-name">ชื่อสินค้า</label>
             <input
+              ref={nameInputRef}
               id="product-name"
               type="text"
               className="modal-input modal-input--highlight"
@@ -227,6 +479,7 @@ export default function ProductFormModal({
                 setName(e.target.value);
                 if (error) setError(null);
               }}
+              disabled={isSubmitting}
               autoFocus
             />
           </div>
@@ -260,6 +513,7 @@ export default function ProductFormModal({
                     className="modal-input modal-input--soft"
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
+                    disabled={isSubmitting}
                   />
                 </div>
 
@@ -327,6 +581,110 @@ export default function ProductFormModal({
             />
           </div>
 
+          {/* Add to Multi-Item Queue Button (Add Mode only) */}
+          {isMultiAddEnabled && (
+            <div className="modal-draft-controls">
+              {editingDraftId ? (
+                <div className="modal-draft-edit-actions">
+                  <button
+                    type="button"
+                    className="modal-draft-subbtn modal-draft-subbtn--muted"
+                    onClick={handleCancelEditDraft}
+                    disabled={isSubmitting}
+                  >
+                    ยกเลิกแก้ไข
+                  </button>
+                  <button
+                    type="button"
+                    className="modal-draft-subbtn modal-draft-subbtn--primary"
+                    onClick={handleAddOrUpdateDraft}
+                    disabled={isSubmitting}
+                  >
+                    อัปเดตรายการนี้
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="modal-add-draft-btn"
+                  onClick={handleAddOrUpdateDraft}
+                  disabled={isSubmitting}
+                >
+                  + เพิ่มลงรายการ (เพิ่มได้หลายรายการ)
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Queued Items Preview List */}
+          {isMultiAddEnabled && draftItems.length > 0 && (
+            <div className="modal-draft-box" aria-label="รายการสินค้าที่เตรียมเพิ่ม">
+              <div className="modal-draft-box__head">
+                <span>รายการที่เตรียมเพิ่ม ({draftItems.length} รายการ)</span>
+                <button
+                  type="button"
+                  className="modal-draft-box__clear"
+                  onClick={handleClearDrafts}
+                  disabled={isSubmitting}
+                >
+                  ล้างทั้งหมด
+                </button>
+              </div>
+
+              <ul className="modal-draft-list" ref={draftListRef}>
+                {draftItems.map((item, index) => {
+                  const isBeingEdited = editingDraftId === item.localId;
+                  return (
+                    <li
+                      key={item.localId}
+                      className={`modal-draft-item ${
+                        isBeingEdited ? 'modal-draft-item--editing' : ''
+                      }`}
+                    >
+                      <div className="modal-draft-item__info">
+                        <div className="modal-draft-item__title">
+                          <span className="modal-draft-item__num">{index + 1}.</span>
+                          <strong>{item.name}</strong>
+                          <span className="modal-draft-cat-pill">
+                            {CATEGORY_LABELS[item.category]}
+                          </span>
+                        </div>
+                        <span className="modal-draft-item__meta">
+                          {item.trackingType === 'quantity'
+                            ? `คงเหลือ ${item.quantity} ${item.unit} · ขั้นต่ำ ${item.minStock}`
+                            : `เลือกสถานะ · ${STATUS_DETAIL_LABELS[item.manualStatus]}`}
+                        </span>
+                      </div>
+
+                      <div className="modal-draft-item__actions">
+                        <button
+                          type="button"
+                          className="modal-draft-edit-btn"
+                          onClick={() => handleEditDraft(item)}
+                          disabled={isSubmitting}
+                          aria-label={`แก้ไข ${item.name}`}
+                          title="แก้ไขรายการนี้"
+                        >
+                          <EditPencilIcon />
+                        </button>
+                        <button
+                          type="button"
+                          className="modal-draft-remove-btn"
+                          onClick={() => handleRemoveDraft(item.localId)}
+                          disabled={isSubmitting}
+                          aria-label={`ลบ ${item.name}`}
+                          title="ลบออกจากรายการ"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           {error && (
             <p className="modal-error" role="alert">
               {error}
@@ -347,7 +705,7 @@ export default function ProductFormModal({
               className="modal-btn modal-btn--save"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'กำลังบันทึก...' : 'บันทึก'}
+              {saveButtonLabel}
             </button>
           </div>
         </form>

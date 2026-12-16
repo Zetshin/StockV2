@@ -744,6 +744,138 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     ).toBe(true);
   });
 
+  it('bulk-creates multiple products for both ADMIN and STAFF, logs ADD_PRODUCT, and rejects invalid batches atomically', async () => {
+    // Empty batch must fail validation (400)
+    await request(app.getHttpServer())
+      .post('/api/products/bulk')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ items: [] })
+      .expect(400);
+
+    // Invalid item inside batch must reject the entire request without inserting partial rows
+    await request(app.getHttpServer())
+      .post('/api/products/bulk')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        items: [
+          {
+            name: 'สินค้าไม่ควรบันทึก',
+            category: 'เครื่องดื่ม',
+            count_method: 'QUANTITY',
+            current_qty: 10,
+            min_qty: 2,
+            unit: 'ขวด',
+          },
+          {
+            name: 'สินค้าขาดหน่วย',
+            category: 'เครื่องดื่ม',
+            count_method: 'QUANTITY',
+            current_qty: 5,
+            min_qty: 1,
+          },
+        ],
+      })
+      .expect(400);
+
+    const afterInvalid = await request(app.getHttpServer())
+      .get('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(
+      afterInvalid.body.some(
+        (p: { name: string }) => p.name === 'สินค้าไม่ควรบันทึก',
+      ),
+    ).toBe(false);
+
+    // Admin bulk-creates QUANTITY + STATUS products
+    const adminBulkRes = await request(app.getHttpServer())
+      .post('/api/products/bulk')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        items: [
+          {
+            name: 'ชาเขียว 500 มล.',
+            category: 'เครื่องดื่ม',
+            count_method: 'QUANTITY',
+            current_qty: 15,
+            min_qty: 5,
+            unit: 'ขวด',
+          },
+          {
+            name: 'กระดาษทิชชู่กล่อง',
+            category: 'ของใช้',
+            count_method: 'STATUS',
+            current_status: 'LOW',
+          },
+        ],
+      })
+      .expect(201);
+    expect(adminBulkRes.body).toHaveLength(2);
+    expect(adminBulkRes.body[0].current_status).toBe('NORMAL');
+    expect(adminBulkRes.body[1].current_status).toBe('LOW');
+    expect(adminBulkRes.body[1].unit).toBeNull();
+
+    // Staff (assigned staff) can also bulk-create products
+    const staffBulkRes = await request(app.getHttpServer())
+      .post('/api/products/bulk')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({
+        items: [
+          {
+            name: 'เลย์รสดั้งเดิม',
+            category: 'ขนม',
+            count_method: 'QUANTITY',
+            current_qty: 3,
+            min_qty: 5,
+            unit: 'ถุง',
+          },
+          {
+            name: 'มาม่าต้มยำกุ้ง',
+            category: 'อาหาร',
+            count_method: 'QUANTITY',
+            current_qty: 20,
+            min_qty: 6,
+            unit: 'ซอง',
+          },
+        ],
+      })
+      .expect(201);
+    expect(staffBulkRes.body).toHaveLength(2);
+    expect(staffBulkRes.body[0].current_status).toBe('LOW');
+    expect(staffBulkRes.body[1].current_status).toBe('NORMAL');
+
+    // ADD_PRODUCT logs should exist for all bulk-created products
+    const addLogs = await request(app.getHttpServer())
+      .get('/api/stock-logs')
+      .query({ action_type: 'ADD_PRODUCT', limit: 50 })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    for (const expectedName of [
+      'ชาเขียว 500 มล.',
+      'กระดาษทิชชู่กล่อง',
+      'เลย์รสดั้งเดิม',
+      'มาม่าต้มยำกุ้ง',
+    ]) {
+      expect(
+        addLogs.body.some(
+          (l: { product_name: string }) => l.product_name === expectedName,
+        ),
+      ).toBe(true);
+    }
+
+    // Admin should receive LOW_STOCK alert for low items created in bulk
+    const adminNotifs = await request(app.getHttpServer())
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(
+      adminNotifs.body.some(
+        (n: { type: string; title: string }) =>
+          n.type === 'LOW_STOCK' && n.title.includes('เลย์รสดั้งเดิม'),
+      ),
+    ).toBe(true);
+  });
+
   it('rate-limits repeated login attempts with HTTP 429 and Retry-After', async () => {
     for (let i = 0; i < 10; i += 1) {
       await request(app.getHttpServer())

@@ -30,6 +30,11 @@
     0 28px 60px -16px rgba(15, 23, 42, 0.28),
     0 8px 20px -8px rgba(15, 23, 42, 0.12);
   animation: modal-pop 0.18s ease-out;
+  transition: max-width 0.18s ease;
+}
+
+.modal-sheet--multi {
+  max-width: 500px;
 }
 
 @keyframes modal-pop {
@@ -257,4 +262,263 @@
 
 .modal-btn--save:hover {
   background-color: #174dc0;
+}
+
+.modal-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Multi-Item Add Queue Styles */
+.modal-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.modal-draft-editing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+.modal-draft-editing-banner__cancel {
+  border: none;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 2px 4px;
+}
+
+.modal-draft-controls {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-add-draft-btn {
+  width: 100%;
+  height: 42px;
+  border: 1.5px dashed #2563eb;
+  border-radius: 12px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.modal-add-draft-btn:hover:not(:disabled) {
+  background-color: #dbeafe;
+  border-color: #1d4ed8;
+}
+
+.modal-add-draft-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.modal-draft-edit-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+}
+
+.modal-draft-subbtn {
+  height: 40px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.modal-draft-subbtn--muted {
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.modal-draft-subbtn--muted:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.modal-draft-subbtn--primary {
+  background-color: #eff6ff;
+  border: 1.5px solid #2563eb;
+  color: #1d4ed8;
+}
+
+.modal-draft-subbtn--primary:hover:not(:disabled) {
+  background-color: #dbeafe;
+}
+
+.modal-draft-box {
+  background-color: #f8fafd;
+  border: 1px solid #dbe6f4;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-draft-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.modal-draft-box__clear {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.modal-draft-box__clear:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.modal-draft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.modal-draft-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  border: 1px solid #e6edf7;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.modal-draft-item--editing {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+}
+
+.modal-draft-item__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.modal-draft-item__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+}
+
+.modal-draft-item__num {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.modal-draft-item__title strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.modal-draft-cat-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.modal-draft-item__meta {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.modal-draft-item__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.modal-draft-edit-btn,
+.modal-draft-remove-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-draft-edit-btn {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.modal-draft-edit-btn:hover:not(:disabled) {
+  background-color: #dbeafe;
+}
+
+.modal-draft-remove-btn {
+  background-color: #fef2f2;
+  color: #dc2626;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.modal-draft-remove-btn:hover:not(:disabled) {
+  background-color: #fee2e2;
 }

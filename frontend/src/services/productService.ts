@@ -167,13 +167,10 @@ export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
   return mapped;
 }
 
-export async function createProductApi(
-  values: ProductFormValues,
-  note?: string,
-): Promise<Product> {
+function buildCreateProductPayload(values: ProductFormValues, note?: string) {
   const isQuantity = values.trackingType === 'quantity';
   const cleanNote = note?.trim();
-  const body = {
+  return {
     name: values.name.trim(),
     category: mapFrontendCategoryToApi(values.category, values.categoryLabel),
     count_method: isQuantity ? ('QUANTITY' as const) : ('STATUS' as const),
@@ -183,6 +180,13 @@ export async function createProductApi(
     current_status: isQuantity ? null : mapFrontendStatusToApi(values.manualStatus),
     ...(cleanNote ? { note: cleanNote } : {}),
   };
+}
+
+export async function createProductApi(
+  values: ProductFormValues,
+  note?: string,
+): Promise<Product> {
+  const body = buildCreateProductPayload(values, note);
 
   const created = await apiRequest<BackendProductDto>('/products', {
     method: 'POST',
@@ -191,6 +195,28 @@ export async function createProductApi(
 
   const mapped = mapBackendProduct(created);
   syncUnitsFromProducts([mapped]);
+  return mapped;
+}
+
+export async function createProductsBulkApi(
+  items: ProductFormValues[],
+  note?: string,
+): Promise<Product[]> {
+  if (items.length === 0) return [];
+  if (items.length === 1) {
+    const single = await createProductApi(items[0], note);
+    return [single];
+  }
+
+  const createdRows = await apiRequest<BackendProductDto[]>('/products/bulk', {
+    method: 'POST',
+    body: {
+      items: items.map((item) => buildCreateProductPayload(item, note)),
+    },
+  });
+
+  const mapped = (Array.isArray(createdRows) ? createdRows : []).map(mapBackendProduct);
+  syncUnitsFromProducts(mapped);
   return mapped;
 }
 

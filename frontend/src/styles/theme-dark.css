@@ -1260,6 +1260,106 @@
   background-color: rgba(37, 99, 235, 0.18);
 }
 
+/* ProductFormModal Multi-Item Queue Dark Theme */
+:root[data-theme='dark'] .modal-count-badge,
+:root[data-theme='dark'] .modal-draft-editing-banner {
+  background-color: rgba(37, 99, 235, 0.18);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .modal-draft-editing-banner__cancel {
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .modal-add-draft-btn {
+  background-color: rgba(37, 99, 235, 0.16);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .modal-add-draft-btn:hover:not(:disabled) {
+  background-color: rgba(37, 99, 235, 0.26);
+  border-color: #60a5fa;
+}
+
+:root[data-theme='dark'] .modal-draft-subbtn--muted {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .modal-draft-subbtn--muted:hover:not(:disabled) {
+  background-color: #273549;
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .modal-draft-subbtn--primary {
+  background-color: rgba(37, 99, 235, 0.2);
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .modal-draft-subbtn--primary:hover:not(:disabled) {
+  background-color: rgba(37, 99, 235, 0.32);
+}
+
+:root[data-theme='dark'] .modal-draft-box {
+  background-color: #10192b;
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .modal-draft-box__head {
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .modal-draft-box__clear {
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .modal-draft-item {
+  background-color: #162033;
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .modal-draft-item--editing {
+  background-color: rgba(37, 99, 235, 0.16);
+  border-color: #3b82f6;
+}
+
+:root[data-theme='dark'] .modal-draft-item__title strong {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .modal-draft-item__num,
+:root[data-theme='dark'] .modal-draft-item__meta {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .modal-draft-cat-pill {
+  background-color: rgba(99, 102, 241, 0.18);
+  border-color: rgba(129, 140, 248, 0.35);
+  color: #c7d2fe;
+}
+
+:root[data-theme='dark'] .modal-draft-edit-btn {
+  background-color: rgba(37, 99, 235, 0.2);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .modal-draft-edit-btn:hover:not(:disabled) {
+  background-color: rgba(37, 99, 235, 0.34);
+}
+
+:root[data-theme='dark'] .modal-draft-remove-btn {
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .modal-draft-remove-btn:hover:not(:disabled) {
+  background-color: rgba(239, 68, 68, 0.28);
+}
+
 :root[data-theme='dark'] .logout-modal__icon {
   background-color: rgba(239, 68, 68, 0.16);
   color: #f87171;

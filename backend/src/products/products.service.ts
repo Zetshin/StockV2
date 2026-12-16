@@ -18,7 +18,10 @@ import {
   type StockStatus,
 } from '../db/schema.js';
 import { EventsService } from '../events/events.service.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
+import {
+  NotificationsService,
+  type CreateNotificationInput,
+} from '../notifications/notifications.service.js';
 import type { CreateProductDto, UpdateProductDto } from './products.schemas.js';
 
 const MODE_LABEL: Record<CountMethod, string> = {
@@ -81,8 +84,7 @@ export class ProductsService {
 
   // ── Mutations ───────────────────────────────────────────────────────────────
 
-  async create(dto: CreateProductDto, actor: PublicUser) {
-    const now = new Date();
+  private prepareNewProduct(dto: CreateProductDto, now: Date) {
     const countMethod: CountMethod = dto.count_method;
     const unit =
       countMethod === 'QUANTITY' ? normalizeOptionalText(dto.unit) : null;
@@ -106,21 +108,31 @@ export class ProductsService {
             minQty,
           });
 
+    return {
+      productValues: {
+        id: randomUUID(),
+        name: dto.name,
+        category: normalizeOptionalText(dto.category),
+        countMethod,
+        currentQty,
+        minQty,
+        unit,
+        currentStatus,
+        createdAt: now,
+        updatedAt: now,
+      },
+      note: dto.note?.trim() || null,
+    };
+  }
+
+  async create(dto: CreateProductDto, actor: PublicUser) {
+    const now = new Date();
+    const prepared = this.prepareNewProduct(dto, now);
+
     const created = await this.db.transaction(async (tx) => {
       const [row] = await tx
         .insert(products)
-        .values({
-          id: randomUUID(),
-          name: dto.name,
-          category: normalizeOptionalText(dto.category),
-          countMethod,
-          currentQty,
-          minQty,
-          unit,
-          currentStatus,
-          createdAt: now,
-          updatedAt: now,
-        })
+        .values(prepared.productValues)
         .returning();
 
       await tx.insert(stockLogs).values({
@@ -135,7 +147,7 @@ export class ProductsService {
         previousStatus: null,
         newStatus: row.currentStatus,
         unit: row.unit,
-        note: dto.note?.trim() || null,
+        note: prepared.note,
         createdAt: now,
       });
 
@@ -150,6 +162,61 @@ export class ProductsService {
     this.events.emit('products');
     this.events.emit('logs');
     return toProductDto(created);
+  }
+
+  async createBulk(items: CreateProductDto[], actor: PublicUser) {
+    if (items.length === 0) {
+      throw new BadRequestException('กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ');
+    }
+
+    const now = new Date();
+    const preparedItems = items.map((dto) => this.prepareNewProduct(dto, now));
+
+    const createdRows = await this.db.transaction(async (tx) => {
+      const inserted = await tx
+        .insert(products)
+        .values(preparedItems.map((entry) => entry.productValues))
+        .returning();
+
+      const noteById = new Map<string, string | null>(
+        preparedItems.map((entry) => [entry.productValues.id, entry.note]),
+      );
+
+      await tx.insert(stockLogs).values(
+        inserted.map((row) => ({
+          id: randomUUID(),
+          productId: row.id,
+          productName: row.name,
+          userId: actor.id,
+          userName: actor.full_name,
+          actionType: 'ADD_PRODUCT' as const,
+          previousQty: null,
+          newQty: row.currentQty,
+          previousStatus: null,
+          newStatus: row.currentStatus,
+          unit: row.unit,
+          note: noteById.get(row.id) ?? null,
+          createdAt: now,
+        })),
+      );
+
+      return inserted;
+    });
+
+    const alerts: CreateNotificationInput[] = [];
+    for (const row of createdRows) {
+      const effective = computeStockStatus(row);
+      if (effective === 'LOW' || effective === 'OUT_OF_STOCK') {
+        alerts.push(this.buildStockAlertInput(row, effective));
+      }
+    }
+    if (alerts.length > 0) {
+      await this.notifications.notifyAdminsBatch(alerts);
+    }
+
+    this.events.emit('products');
+    this.events.emit('logs');
+    return createdRows.map(toProductDto);
   }
 
   async update(id: string, dto: UpdateProductDto, actor: PublicUser) {
@@ -413,10 +480,10 @@ export class ProductsService {
 
   // ── Notifications ───────────────────────────────────────────────────────────
 
-  private async notifyStockAlert(
+  private buildStockAlertInput(
     product: ProductRow,
     status: 'LOW' | 'OUT_OF_STOCK',
-  ) {
+  ): CreateNotificationInput {
     const isOut = status === 'OUT_OF_STOCK';
     const unitSuffix = product.unit ? ` ${product.unit}` : '';
     const qtyDetail =
@@ -426,11 +493,20 @@ export class ProductsService {
           ? 'สถานะ: หมด'
           : 'สถานะ: ใกล้หมด';
 
-    await this.notifications.notifyAdmins({
+    return {
       type: isOut ? 'OUT_OF_STOCK' : 'LOW_STOCK',
       title: isOut ? `สินค้าหมด: ${product.name}` : `สินค้าใกล้หมด: ${product.name}`,
       message: qtyDetail,
       referenceId: product.id,
-    });
+    };
+  }
+
+  private async notifyStockAlert(
+    product: ProductRow,
+    status: 'LOW' | 'OUT_OF_STOCK',
+  ) {
+    await this.notifications.notifyAdmins(
+      this.buildStockAlertInput(product, status),
+    );
   }
 }

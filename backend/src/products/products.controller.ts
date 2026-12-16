@@ -13,9 +13,11 @@ import { Can } from '@nestjs/authorization';
 import type { PublicUser } from '../db/mappers.js';
 import { ProductsPolicy } from './products.policy.js';
 import {
+  bulkCreateProductsSchema,
   bulkDeleteProductsSchema,
   createProductSchema,
   updateProductSchema,
+  type BulkCreateProductsDto,
   type BulkDeleteProductsDto,
   type CreateProductDto,
   type UpdateProductDto,
@@ -39,6 +41,15 @@ export class ProductsController {
     @CurrentUser() user: PublicUser,
   ) {
     return this.products.create(body, user);
+  }
+
+  @Post('bulk')
+  @Can(ProductsPolicy, 'create')
+  createBulk(
+    @Body({ schema: bulkCreateProductsSchema }) body: BulkCreateProductsDto,
+    @CurrentUser() user: PublicUser,
+  ) {
+    return this.products.createBulk(body.items, user);
   }
 
   @Post('bulk-delete')

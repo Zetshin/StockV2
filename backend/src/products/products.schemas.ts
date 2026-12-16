@@ -45,6 +45,15 @@ export const updateProductSchema = z.object({
 
 export type UpdateProductDto = z.infer<typeof updateProductSchema>;
 
+export const bulkCreateProductsSchema = z.object({
+  items: z
+    .array(createProductSchema)
+    .min(1, 'กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ')
+    .max(100, 'เพิ่มสินค้าได้สูงสุดครั้งละ 100 รายการ'),
+});
+
+export type BulkCreateProductsDto = z.infer<typeof bulkCreateProductsSchema>;
+
 export const bulkDeleteProductsSchema = z.object({
   ids: z
     .array(z.string().trim().min(1))
