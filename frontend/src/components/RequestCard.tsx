@@ -22,16 +22,12 @@ export default function RequestCard({
         <div className="request-card__author-block">
           <div className="request-card__author-row">
             <h2 className="request-card__author">{request.requesterName}</h2>
-            <span
-              className={`req-badge ${
-                request.isPurchased
-                  ? 'req-badge--purchased'
-                  : `req-badge--${request.status}`
-              }`}
-            >
-              {request.status === 'approved' && request.approvedStatusText
-                ? request.approvedStatusText
-                : REQUEST_STATUS_BADGE_LABELS[request.status]}
+            <span className={`req-badge req-badge--${request.status}`}>
+              <span
+                className={`req-badge__dot req-badge__dot--${request.status}`}
+                aria-hidden="true"
+              />
+              <span>{REQUEST_STATUS_BADGE_LABELS[request.status]}</span>
             </span>
           </div>
           <p className="request-card__time">· {request.createdAtLabel}</p>

@@ -64,7 +64,7 @@ export const REQUEST_STATUS_FILTER_LABELS: Record<RequestStatusFilter, string> =
 };
 
 export const REQUEST_STATUS_BADGE_LABELS: Record<RequestStatus, string> = {
-  pending: 'แอดมินกำลังตรวจสอบคำขอ',
-  approved: 'อนุมัติแล้ว · รอจัดซื้อ',
+  pending: 'รอตรวจสอบ',
+  approved: 'อนุมัติแล้ว',
   rejected: 'ไม่อนุมัติ',
 };

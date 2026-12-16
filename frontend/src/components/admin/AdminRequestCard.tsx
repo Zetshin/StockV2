@@ -1,5 +1,8 @@
 import { CATEGORY_LABELS } from '../../types/product';
-import type { ProductRequest } from '../../types/request';
+import {
+  REQUEST_STATUS_BADGE_LABELS,
+  type ProductRequest,
+} from '../../types/request';
 import './AdminRequestCard.css';
 
 interface AdminRequestCardProps {
@@ -7,45 +10,6 @@ interface AdminRequestCardProps {
   onApproveClick?: (request: ProductRequest) => void;
   onRejectClick?: (request: ProductRequest) => void;
   onGoToPurchaseListClick?: (request: ProductRequest) => void;
-}
-
-function CheckCircleIcon() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  );
-}
-
-function XCircleIcon() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m15 9-6 6" />
-      <path d="m9 9 6 6" />
-    </svg>
-  );
 }
 
 export default function AdminRequestCard({
@@ -71,29 +35,13 @@ export default function AdminRequestCard({
             <span className="admin-req-card__dept">{request.department}</span>
           )}
 
-          {isPending && (
-            <span className="admin-req-badge admin-req-badge--pending">
-              รอตรวจสอบ
-            </span>
-          )}
-
-          {isApproved && (
+          <span className={`admin-req-badge admin-req-badge--${request.status}`}>
             <span
-              className={`admin-req-badge ${
-                isPurchased ? 'admin-req-badge--purchased' : 'admin-req-badge--approved'
-              }`}
-            >
-              <CheckCircleIcon />
-              <span>{request.approvedStatusText || 'อนุมัติแล้ว · รอจัดซื้อ'}</span>
-            </span>
-          )}
-
-          {isRejected && (
-            <span className="admin-req-badge admin-req-badge--rejected">
-              <XCircleIcon />
-              <span>ไม่อนุมัติ</span>
-            </span>
-          )}
+              className={`admin-req-badge__dot admin-req-badge__dot--${request.status}`}
+              aria-hidden="true"
+            />
+            <span>{REQUEST_STATUS_BADGE_LABELS[request.status]}</span>
+          </span>
         </div>
 
         <p className="admin-req-card__time">· {request.createdAtLabel}</p>
