@@ -30,6 +30,8 @@ export interface Product {
   manualStatus?: StockStatus;
   /** Optional explicit status override saved from the Update Status page */
   statusOverride?: StockStatus;
+  /** Optional product thumbnail/photo (data URL or HTTP(S) URL) */
+  imageUrl?: string;
   /** Soft-hidden by admin so the item can be restored later without recreating */
   isHidden?: boolean;
   updatedAt: string;
@@ -44,6 +46,8 @@ export interface ProductFormValues {
   minStock: number;
   unit: string;
   manualStatus: StockStatus;
+  /** Optional product photo; pass null on edit to remove existing photo */
+  imageUrl?: string | null;
 }
 
 export const PRODUCT_CATEGORY_OPTIONS: SelectableProductCategory[] = [

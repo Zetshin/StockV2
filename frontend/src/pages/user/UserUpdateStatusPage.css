@@ -62,6 +62,27 @@
   box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.12);
 }
 
+.selected-product-card__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.selected-product-card__thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+  display: block;
+}
+
+.selected-product-card__body {
+  min-width: 0;
+  flex: 1;
+}
+
 .selected-product-card__top {
   display: flex;
   align-items: center;

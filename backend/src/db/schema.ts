@@ -50,6 +50,7 @@ export const products = pgTable(
     minQty: doublePrecision('min_qty'),
     unit: text('unit'),
     currentStatus: text('current_status').$type<StockStatus>(),
+    imageUrl: text('image_url'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

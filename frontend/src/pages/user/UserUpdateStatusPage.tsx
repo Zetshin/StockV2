@@ -203,18 +203,29 @@ export default function UserUpdateStatusPage({
           <>
             {/* Selected Product Summary Card */}
             <section className="selected-product-card" aria-label="ข้อมูลสินค้าที่เลือก">
-              <div className="selected-product-card__top">
-                <span className="selected-product-card__label">สินค้าที่เลือก</span>
-                <span className="selected-product-card__category">
-                  {getDisplayCategoryLabel(product)}
-                </span>
+              <div className="selected-product-card__row">
+                {product.imageUrl && (
+                  <img
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="selected-product-card__thumb"
+                  />
+                )}
+                <div className="selected-product-card__body">
+                  <div className="selected-product-card__top">
+                    <span className="selected-product-card__label">สินค้าที่เลือก</span>
+                    <span className="selected-product-card__category">
+                      {getDisplayCategoryLabel(product)}
+                    </span>
+                  </div>
+                  <h2 className="selected-product-card__name">{product.name}</h2>
+                  <p className="selected-product-card__meta">
+                    {product.trackingType === 'quantity'
+                      ? `คงเหลือ ${product.quantity} ${product.unit} · ขั้นต่ำ ${product.minStock} ${product.unit}`
+                      : `สถานะปัจจุบัน: ${STATUS_DETAIL_LABELS[getProductStatus(product)]}`}
+                  </p>
+                </div>
               </div>
-              <h2 className="selected-product-card__name">{product.name}</h2>
-              <p className="selected-product-card__meta">
-                {product.trackingType === 'quantity'
-                  ? `คงเหลือ ${product.quantity} ${product.unit} · ขั้นต่ำ ${product.minStock} ${product.unit}`
-                  : `สถานะปัจจุบัน: ${STATUS_DETAIL_LABELS[getProductStatus(product)]}`}
-              </p>
             </section>
 
             {/* Status Radio Selection */}

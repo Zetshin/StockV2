@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   getDisplayCategoryLabel,
   getProductStatus,
   STATUS_LABELS,
   type Product,
+  type ProductCategory,
   type StockStatus,
 } from '../types/product';
 import SaveQuantityConfirmModal from './SaveQuantityConfirmModal';
@@ -42,6 +44,109 @@ function CheckmarkIcon() {
   );
 }
 
+function ZoomInIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      <line x1="11" y1="8" x2="11" y2="14" />
+      <line x1="8" y1="11" x2="14" y2="11" />
+    </svg>
+  );
+}
+
+function CategoryFallbackIcon({ category }: { category: ProductCategory }) {
+  if (category === 'drink') {
+    return (
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+        <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+        <line x1="6" y1="2" x2="6" y2="4" />
+        <line x1="10" y1="2" x2="10" y2="4" />
+        <line x1="14" y1="2" x2="14" y2="4" />
+      </svg>
+    );
+  }
+  if (category === 'snack') {
+    return (
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" />
+        <path d="M8.5 8.5v.01" />
+        <path d="M16 15.5v.01" />
+        <path d="M12 12v.01" />
+        <path d="M11 17v.01" />
+        <path d="M7 14v.01" />
+      </svg>
+    );
+  }
+  if (category === 'food') {
+    return (
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+        <path d="M7 2v20" />
+        <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+    </svg>
+  );
+}
+
 function formatDelta(value: number): string {
   if (value > 0) return `+${value}`;
   return String(value);
@@ -62,11 +167,22 @@ export default function ProductCard({
   const [draftDelta, setDraftDelta] = useState<string>('0');
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [isSavingQty, setIsSavingQty] = useState(false);
+  const [previewImageOpen, setPreviewImageOpen] = useState(false);
 
   useEffect(() => {
     setDraftDelta('0');
     setConfirmSaveOpen(false);
+    setPreviewImageOpen(false);
   }, [product.quantity, product.id]);
+
+  useEffect(() => {
+    if (!previewImageOpen) return;
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewImageOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [previewImageOpen]);
 
   const status = getProductStatus(product);
   const categoryLabel = getDisplayCategoryLabel(product);
@@ -126,8 +242,83 @@ export default function ProductCard({
           </button>
         )}
 
-        <div className="product-card__info">
-          <h2 className="product-card__name">{product.name}</h2>
+        {product.imageUrl ? (
+          <button
+            type="button"
+            className="product-card__thumb product-card__thumb--photo"
+            onClick={() => setPreviewImageOpen(true)}
+            aria-label={`ดูรูปสินค้า ${product.name}`}
+            title="แตะเพื่อดูรูปขนาดใหญ่"
+          >
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="product-card__thumb-img"
+              loading="lazy"
+            />
+            <span className="product-card__thumb-zoom" aria-hidden="true">
+              <ZoomInIcon />
+            </span>
+          </button>
+        ) : (
+          <div
+            className={`product-card__thumb product-card__thumb--empty product-card__thumb--cat-${product.category}`}
+            aria-hidden="true"
+          >
+            <CategoryFallbackIcon category={product.category} />
+          </div>
+        )}
+
+        <div className="product-card__header-main">
+          <div className="product-card__title-row">
+            <h2 className="product-card__name">{product.name}</h2>
+
+            <div className="product-card__side">
+              {isHidden ? (
+                <span className="status-badge status-badge--hidden">ไม่ใช้งาน</span>
+              ) : readOnly ? (
+                <span className={`status-badge status-badge--${status}`}>
+                  {STATUS_LABELS[status]}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className={`status-badge status-badge--interactive status-badge--${status}`}
+                  onClick={() => onOpenStatusPage(product)}
+                  title="แตะเพื่ออัปเดตสถานะสินค้า"
+                >
+                  {STATUS_LABELS[status]}
+                </button>
+              )}
+
+              {!readOnly && (
+                <div className="product-card__links">
+                  {!isHidden && (
+                    <>
+                      <button
+                        type="button"
+                        className="product-card__link-btn product-card__link-btn--muted"
+                        onClick={() => onOpenStatusPage(product)}
+                      >
+                        สถานะ
+                      </button>
+                      <span className="product-card__link-sep" aria-hidden="true">
+                        ·
+                      </span>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="product-card__link-btn"
+                    onClick={() => onEdit(product)}
+                  >
+                    แก้ไข
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="product-card__stock-row">
             <div
               className={`product-card__stock-pill product-card__stock-pill--${
@@ -173,51 +364,6 @@ export default function ProductCard({
               )}
             </div>
           </div>
-        </div>
-
-        <div className="product-card__side">
-          {isHidden ? (
-            <span className="status-badge status-badge--hidden">ไม่ใช้งาน</span>
-          ) : readOnly ? (
-            <span className={`status-badge status-badge--${status}`}>
-              {STATUS_LABELS[status]}
-            </span>
-          ) : (
-            <button
-              type="button"
-              className={`status-badge status-badge--interactive status-badge--${status}`}
-              onClick={() => onOpenStatusPage(product)}
-              title="แตะเพื่ออัปเดตสถานะสินค้า"
-            >
-              {STATUS_LABELS[status]}
-            </button>
-          )}
-
-          {!readOnly && (
-            <div className="product-card__links">
-              {!isHidden && (
-                <>
-                  <button
-                    type="button"
-                    className="product-card__link-btn product-card__link-btn--muted"
-                    onClick={() => onOpenStatusPage(product)}
-                  >
-                    สถานะ
-                  </button>
-                  <span className="product-card__link-sep" aria-hidden="true">
-                    ·
-                  </span>
-                </>
-              )}
-              <button
-                type="button"
-                className="product-card__link-btn"
-                onClick={() => onEdit(product)}
-              >
-                แก้ไข
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -354,6 +500,50 @@ export default function ProductCard({
         }}
         onConfirm={() => void handleConfirmSave()}
       />
+
+      {previewImageOpen &&
+        product.imageUrl &&
+        createPortal(
+          <div
+            className="product-lightbox-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`รูปสินค้า ${product.name}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPreviewImageOpen(false);
+            }}
+          >
+            <div className="product-lightbox">
+              <div className="product-lightbox__header">
+                <div className="product-lightbox__title-block">
+                  <h3>{product.name}</h3>
+                  <span>
+                    {categoryLabel} ·{' '}
+                    {product.trackingType === 'quantity'
+                      ? `คงเหลือ ${product.quantity} ${product.unit}`
+                      : STATUS_LABELS[status]}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="product-lightbox__close"
+                  onClick={() => setPreviewImageOpen(false)}
+                  aria-label="ปิดรูปภาพ"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="product-lightbox__frame">
+                <img
+                  src={product.imageUrl}
+                  alt={product.name}
+                  className="product-lightbox__img"
+                />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </article>
   );
 }

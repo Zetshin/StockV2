@@ -1,5 +1,21 @@
 import { z } from 'zod';
 
+const DATA_IMAGE_URL_PATTERN =
+  /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const HTTP_IMAGE_URL_PATTERN = /^https?:\/\/[^\s]+$/i;
+
+const productImageUrlSchema = z
+  .string()
+  .trim()
+  .max(400_000, 'ขนาดรูปสินค้าใหญ่เกินไป')
+  .refine(
+    (val) =>
+      DATA_IMAGE_URL_PATTERN.test(val) || HTTP_IMAGE_URL_PATTERN.test(val),
+    'รูปแบบรูปสินค้าไม่ถูกต้อง',
+  )
+  .nullable()
+  .optional();
+
 export const createProductSchema = z
   .object({
     name: z.string().trim().min(1, 'กรุณากรอกชื่อสินค้า').max(150),
@@ -12,6 +28,7 @@ export const createProductSchema = z
       .enum(['NORMAL', 'LOW', 'OUT_OF_STOCK'])
       .nullable()
       .optional(),
+    image_url: productImageUrlSchema,
     note: z.string().trim().max(500).nullable().optional(),
   })
   .superRefine((val, ctx) => {
@@ -40,6 +57,7 @@ export const updateProductSchema = z.object({
     .enum(['NORMAL', 'LOW', 'OUT_OF_STOCK'])
     .nullable()
     .optional(),
+  image_url: productImageUrlSchema,
   note: z.string().trim().max(500).nullable().optional(),
 });
 

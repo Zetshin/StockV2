@@ -20,12 +20,69 @@ export interface BackendProductDto {
   min_qty: number | null;
   unit: string | null;
   current_status: BackendStockStatus | null;
+  image_url?: string | null;
   created_at: string;
   updated_at: string;
 }
 
 const HIDDEN_PRODUCTS_STORAGE_KEY = 'siamit_hidden_product_ids_v1';
+const PRODUCT_IMAGES_STORAGE_KEY = 'siamit_product_images_v1';
 export const HIDDEN_PRODUCTS_CHANGE_EVENT = 'siamit:hidden-products-changed';
+
+function loadLocalProductImages(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(PRODUCT_IMAGES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const result: Record<string, string> = {};
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof k === 'string' && typeof v === 'string' && v.trim()) {
+          result[k] = v;
+        }
+      }
+      return result;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return {};
+}
+
+function saveLocalProductImages(map: Record<string, string>): void {
+  try {
+    localStorage.setItem(PRODUCT_IMAGES_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function setLocalProductImage(productId: string, imageUrl: string | null | undefined): void {
+  if (!productId) return;
+  const map = loadLocalProductImages();
+  const clean = imageUrl?.trim();
+  if (clean) {
+    map[productId] = clean;
+  } else {
+    delete map[productId];
+  }
+  saveLocalProductImages(map);
+}
+
+function removeLocalProductImages(productIds: string[]): void {
+  if (productIds.length === 0) return;
+  const map = loadLocalProductImages();
+  let changed = false;
+  for (const id of productIds) {
+    if (id in map) {
+      delete map[id];
+      changed = true;
+    }
+  }
+  if (changed) {
+    saveLocalProductImages(map);
+  }
+}
 
 export function loadHiddenProductIds(): Set<string> {
   try {
@@ -143,6 +200,10 @@ export function mapBackendProduct(dto: BackendProductDto): Product {
   const trackingType = dto.count_method === 'STATUS' ? 'status' : 'quantity';
   const status = mapApiStatusToFrontend(dto.current_status);
   const hiddenIds = loadHiddenProductIds();
+  const hasServerImageField = Object.prototype.hasOwnProperty.call(dto, 'image_url');
+  const resolvedImageUrl = hasServerImageField
+    ? dto.image_url?.trim() || undefined
+    : loadLocalProductImages()[dto.id];
 
   return {
     id: dto.id,
@@ -155,6 +216,7 @@ export function mapBackendProduct(dto: BackendProductDto): Product {
     unit: dto.unit?.trim() || 'ชิ้น',
     manualStatus: trackingType === 'status' ? status : undefined,
     statusOverride: undefined,
+    imageUrl: resolvedImageUrl,
     isHidden: hiddenIds.has(dto.id),
     updatedAt: dto.updated_at || dto.created_at,
   };
@@ -170,6 +232,7 @@ export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
 function buildCreateProductPayload(values: ProductFormValues, note?: string) {
   const isQuantity = values.trackingType === 'quantity';
   const cleanNote = note?.trim();
+  const cleanImageUrl = values.imageUrl?.trim();
   return {
     name: values.name.trim(),
     category: mapFrontendCategoryToApi(values.category, values.categoryLabel),
@@ -178,6 +241,7 @@ function buildCreateProductPayload(values: ProductFormValues, note?: string) {
     min_qty: isQuantity ? Math.max(0, Number(values.minStock) || 0) : null,
     unit: isQuantity ? values.unit.trim() || 'ชิ้น' : null,
     current_status: isQuantity ? null : mapFrontendStatusToApi(values.manualStatus),
+    ...(cleanImageUrl ? { image_url: cleanImageUrl } : {}),
     ...(cleanNote ? { note: cleanNote } : {}),
   };
 }
@@ -192,6 +256,12 @@ export async function createProductApi(
     method: 'POST',
     body,
   });
+
+  if (!Object.prototype.hasOwnProperty.call(created, 'image_url') && values.imageUrl) {
+    setLocalProductImage(created.id, values.imageUrl);
+  } else if (Object.prototype.hasOwnProperty.call(created, 'image_url')) {
+    removeLocalProductImages([created.id]);
+  }
 
   const mapped = mapBackendProduct(created);
   syncUnitsFromProducts([mapped]);
@@ -215,7 +285,17 @@ export async function createProductsBulkApi(
     },
   });
 
-  const mapped = (Array.isArray(createdRows) ? createdRows : []).map(mapBackendProduct);
+  const rows = Array.isArray(createdRows) ? createdRows : [];
+  rows.forEach((row, index) => {
+    const sourceImage = items[index]?.imageUrl;
+    if (!Object.prototype.hasOwnProperty.call(row, 'image_url') && sourceImage) {
+      setLocalProductImage(row.id, sourceImage);
+    } else if (Object.prototype.hasOwnProperty.call(row, 'image_url')) {
+      removeLocalProductImages([row.id]);
+    }
+  });
+
+  const mapped = rows.map(mapBackendProduct);
   syncUnitsFromProducts(mapped);
   return mapped;
 }
@@ -232,6 +312,10 @@ export async function updateProductApi(
     name: values.name.trim(),
     category: mapFrontendCategoryToApi(values.category, values.categoryLabel),
   };
+
+  if (values.imageUrl !== undefined) {
+    body.image_url = values.imageUrl ? values.imageUrl.trim() : null;
+  }
 
   if (isAdmin) {
     body.count_method = isQuantity ? 'QUANTITY' : 'STATUS';
@@ -251,6 +335,14 @@ export async function updateProductApi(
     method: 'PATCH',
     body,
   });
+
+  if (values.imageUrl !== undefined) {
+    if (Object.prototype.hasOwnProperty.call(updated, 'image_url')) {
+      removeLocalProductImages([productId]);
+    } else {
+      setLocalProductImage(productId, values.imageUrl);
+    }
+  }
 
   const mapped = mapBackendProduct(updated);
   syncUnitsFromProducts([mapped]);
@@ -298,6 +390,7 @@ export async function deleteProductApi(productId: string): Promise<void> {
   if (hiddenIds.delete(productId)) {
     saveHiddenProductIds(hiddenIds);
   }
+  removeLocalProductImages([productId]);
 }
 
 export async function deleteProductsApi(productIds: string[]): Promise<{ deleted: number }> {
@@ -315,5 +408,6 @@ export async function deleteProductsApi(productIds: string[]): Promise<{ deleted
   if (changed) {
     saveHiddenProductIds(hiddenIds);
   }
+  removeLocalProductImages(ids);
   return result;
 }

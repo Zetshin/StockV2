@@ -61,6 +61,9 @@ function buildEditDetails(before: ProductRow, after: ProductRow): string[] {
       `ขั้นต่ำ: ${before.minQty ?? '-'} → ${after.minQty ?? '-'}${unitSuffix}`,
     );
   }
+  if ((before.imageUrl ?? null) !== (after.imageUrl ?? null)) {
+    changes.push(after.imageUrl ? 'อัปเดตรูปสินค้า' : 'ลบรูปสินค้า');
+  }
   return changes;
 }
 
@@ -118,6 +121,7 @@ export class ProductsService {
         minQty,
         unit,
         currentStatus,
+        imageUrl: normalizeOptionalText(dto.image_url),
         createdAt: now,
         updatedAt: now,
       },
@@ -292,6 +296,9 @@ export class ProductsService {
       if (dto.name !== undefined) patch.name = dto.name;
       if (dto.category !== undefined) {
         patch.category = normalizeOptionalText(dto.category);
+      }
+      if (dto.image_url !== undefined) {
+        patch.imageUrl = normalizeOptionalText(dto.image_url);
       }
 
       const [updated] = await tx

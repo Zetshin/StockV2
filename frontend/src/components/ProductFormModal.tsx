@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   incrementUnitUsage,
   loadUnits,
@@ -75,6 +75,76 @@ function EditPencilIcon() {
   );
 }
 
+function ImagePlaceholderIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="18" x="3" y="3" rx="3" ry="3" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </svg>
+  );
+}
+
+function CameraSmallIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
+  );
+}
+
+/** Resize product image proportionally (max 480px edge) so it stays crisp and compact */
+function resizeProductImageToDataUrl(file: File, maxDimension = 480): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
+      img.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function stripLocalId({ localId: _localId, ...rest }: DraftProductItem): ProductFormValues {
   return rest;
 }
@@ -99,6 +169,9 @@ export default function ProductFormModal({
   const [unit, setUnit] = useState('');
   const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [manualStatus, setManualStatus] = useState<StockStatus>('in_stock');
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [draftItems, setDraftItems] = useState<DraftProductItem[]>([]);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
@@ -107,10 +180,12 @@ export default function ProductFormModal({
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const draftListRef = useRef<HTMLUListElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
+    setImageError(null);
     setFieldErrors({});
     setDraftItems([]);
     setEditingDraftId(null);
@@ -124,6 +199,7 @@ export default function ProductFormModal({
       setMinStock(String(editingProduct.minStock));
       setUnit(editingProduct.unit || '');
       setManualStatus(editingProduct.manualStatus ?? 'in_stock');
+      setImageUrl(editingProduct.imageUrl ?? null);
     } else {
       const initialTracking: TrackingType =
         defaultCategory === 'supply' ? 'status' : 'quantity';
@@ -134,6 +210,7 @@ export default function ProductFormModal({
       setMinStock('');
       setUnit('');
       setManualStatus('in_stock');
+      setImageUrl(null);
     }
   }, [isOpen, editingProduct, defaultCategory]);
 
@@ -242,7 +319,34 @@ export default function ProductFormModal({
       minStock: trackingType === 'quantity' ? parsedMin : 0,
       unit: trackingType === 'quantity' ? trimmedUnit : 'ชิ้น',
       manualStatus,
+      imageUrl,
     };
+  };
+
+  const handleSelectImageFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setImageError('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WebP)');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setImageError('ขนาดไฟล์รูปต้องไม่เกิน 8 MB');
+      return;
+    }
+
+    setImageError(null);
+    setIsProcessingImage(true);
+    try {
+      const dataUrl = await resizeProductImageToDataUrl(file, 480);
+      setImageUrl(dataUrl);
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'ไม่สามารถประมวลผลรูปภาพได้');
+    } finally {
+      setIsProcessingImage(false);
+    }
   };
 
   const resetFormForNextItem = () => {
@@ -250,6 +354,8 @@ export default function ProductFormModal({
     setQuantity('');
     setMinStock('');
     setManualStatus('in_stock');
+    setImageUrl(null);
+    setImageError(null);
     setFieldErrors({});
     setError(null);
     window.requestAnimationFrame(() => {
@@ -306,6 +412,8 @@ export default function ProductFormModal({
     setMinStock(String(item.minStock));
     setUnit(item.unit || '');
     setManualStatus(item.manualStatus);
+    setImageUrl(item.imageUrl ?? null);
+    setImageError(null);
     setFieldErrors({});
     setError(null);
     window.requestAnimationFrame(() => {
@@ -514,6 +622,85 @@ export default function ProductFormModal({
               </button>
             </div>
           )}
+
+          {/* รูปสินค้าประกอบ (ไม่บังคับ) */}
+          <div className="modal-field">
+            <label>รูปสินค้าประกอบ (ไม่บังคับ)</label>
+            <div className="modal-image-picker">
+              <button
+                type="button"
+                className={`modal-image-picker__preview ${
+                  imageUrl ? 'modal-image-picker__preview--filled' : ''
+                }`}
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isSubmitting || isProcessingImage}
+                aria-label={imageUrl ? 'เปลี่ยนรูปสินค้า' : 'เลือกรูปสินค้า'}
+              >
+                {imageUrl ? (
+                  <img
+                    src={imageUrl}
+                    alt={name.trim() || 'ตัวอย่างรูปสินค้า'}
+                    className="modal-image-picker__img"
+                  />
+                ) : (
+                  <span className="modal-image-picker__empty">
+                    <ImagePlaceholderIcon size={24} />
+                  </span>
+                )}
+              </button>
+
+              <div className="modal-image-picker__body">
+                <div className="modal-image-picker__btns">
+                  <button
+                    type="button"
+                    className="modal-image-picker__btn modal-image-picker__btn--upload"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isSubmitting || isProcessingImage}
+                  >
+                    <CameraSmallIcon />
+                    <span>
+                      {isProcessingImage
+                        ? 'กำลังย่อรูป...'
+                        : imageUrl
+                          ? 'เปลี่ยนรูปสินค้า'
+                          : 'เลือกรูปสินค้า'}
+                    </span>
+                  </button>
+
+                  {imageUrl && (
+                    <button
+                      type="button"
+                      className="modal-image-picker__btn modal-image-picker__btn--remove"
+                      onClick={() => {
+                        setImageUrl(null);
+                        setImageError(null);
+                      }}
+                      disabled={isSubmitting || isProcessingImage}
+                    >
+                      ลบรูป
+                    </button>
+                  )}
+                </div>
+                <span className="modal-image-picker__hint">
+                  รองรับ JPG, PNG, WebP (ย่อขนาดให้อัตโนมัติ)
+                </span>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="modal-image-picker__input"
+                onChange={(e) => void handleSelectImageFile(e)}
+                disabled={isSubmitting || isProcessingImage}
+              />
+            </div>
+            {imageError && (
+              <span className="modal-field-error" role="alert">
+                {imageError}
+              </span>
+            )}
+          </div>
 
           {/* ชื่อสินค้า */}
           <div className="modal-field">
@@ -760,19 +947,28 @@ export default function ProductFormModal({
                         isBeingEdited ? 'modal-draft-item--editing' : ''
                       }`}
                     >
-                      <div className="modal-draft-item__info">
-                        <div className="modal-draft-item__title">
-                          <span className="modal-draft-item__num">{index + 1}.</span>
-                          <strong>{item.name}</strong>
-                          <span className="modal-draft-cat-pill">
-                            {CATEGORY_LABELS[item.category]}
+                      <div className="modal-draft-item__main">
+                        {item.imageUrl && (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            className="modal-draft-item__thumb"
+                          />
+                        )}
+                        <div className="modal-draft-item__info">
+                          <div className="modal-draft-item__title">
+                            <span className="modal-draft-item__num">{index + 1}.</span>
+                            <strong>{item.name}</strong>
+                            <span className="modal-draft-cat-pill">
+                              {CATEGORY_LABELS[item.category]}
+                            </span>
+                          </div>
+                          <span className="modal-draft-item__meta">
+                            {item.trackingType === 'quantity'
+                              ? `คงเหลือ ${item.quantity} ${item.unit} · ขั้นต่ำ ${item.minStock}`
+                              : `เลือกสถานะ · ${STATUS_DETAIL_LABELS[item.manualStatus]}`}
                           </span>
                         </div>
-                        <span className="modal-draft-item__meta">
-                          {item.trackingType === 'quantity'
-                            ? `คงเหลือ ${item.quantity} ${item.unit} · ขั้นต่ำ ${item.minStock}`
-                            : `เลือกสถานะ · ${STATUS_DETAIL_LABELS[item.manualStatus]}`}
-                        </span>
                       </div>
 
                       <div className="modal-draft-item__actions">

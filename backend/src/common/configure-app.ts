@@ -22,7 +22,7 @@ export function configureApp(app: NestExpressApplication): void {
     app.set('trust proxy', trustProxy);
   }
 
-  app.useBodyParser('json', { limit: '512kb' });
+  app.useBodyParser('json', { limit: '4mb' });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
 
   const corsOrigins = (process.env.CORS_ORIGIN ?? '')

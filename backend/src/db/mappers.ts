@@ -41,6 +41,7 @@ export function toProductDto(row: ProductRow) {
     min_qty: row.minQty,
     unit: row.unit,
     current_status: row.currentStatus,
+    image_url: row.imageUrl ?? null,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
   };
