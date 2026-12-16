@@ -294,7 +294,7 @@ export default function ReceivePurchaseModal({
           ) : !isRestock && existingProduct ? (
             <div className="receive-modal__banner receive-modal__banner--existing">
               พบสินค้าเดิมในคลัง <strong>"{existingProduct.name}"</strong>
-              {existingProduct.isHidden ? ' (รายการที่ซ่อนอยู่ — จะนำกลับมาแสดงให้อัตโนมัติ)' : ''}{' '}
+              {existingProduct.isHidden ? ' (รายการที่ไม่ใช้งาน — จะนำกลับมาใช้งานให้อัตโนมัติ)' : ''}{' '}
               · ระบบจะอัปเดตสต๊อกและปิดคำขอเป็น <strong>จัดซื้อแล้ว</strong>
             </div>
           ) : isCreatingNewProduct && syncToInventory ? (

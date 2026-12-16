@@ -480,7 +480,7 @@ export default function ProductFormModal({
               onClick={() => onToggleHide(editingProduct.id, !editingProduct.isHidden)}
               disabled={isSubmitting}
             >
-              {editingProduct.isHidden ? 'นำกลับมาแสดง' : 'ซ่อนรายการ'}
+              {editingProduct.isHidden ? 'นำกลับมาใช้งาน' : 'ไม่ใช้งาน'}
             </button>
           ) : (
             isEditMode &&

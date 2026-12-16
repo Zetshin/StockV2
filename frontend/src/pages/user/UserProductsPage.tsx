@@ -459,7 +459,7 @@ export default function UserProductsPage() {
     setSelectedIds([]);
     setBulkConfirmOpen(false);
     setSelectMode(false);
-    showToast(`ซ่อนสินค้า ${count} รายการแล้ว (ดูได้ที่ "ที่ซ่อนไว้")`);
+    showToast(`ตั้งสินค้าไม่ใช้งาน ${count} รายการแล้ว (ดูได้ที่ "รายการที่ไม่ใช้งาน")`);
   };
 
   const handleBulkRestore = () => {
@@ -473,7 +473,7 @@ export default function UserProductsPage() {
     if (!updated.some((item) => item.isHidden)) {
       setShowHiddenOnly(false);
     }
-    showToast(`นำสินค้า ${count} รายการกลับมาแสดงแล้ว`);
+    showToast(`นำสินค้า ${count} รายการกลับมาใช้งานแล้ว`);
   };
 
   const handleToggleHideSingle = (productId: string, nextHidden: boolean) => {
@@ -485,13 +485,13 @@ export default function UserProductsPage() {
     setEditingProduct(null);
     if (target) {
       if (nextHidden) {
-        showToast(`ซ่อนสินค้า "${target.name}" แล้ว (ดูได้ที่ "ที่ซ่อนไว้")`);
+        showToast(`ตั้งสินค้า "${target.name}" เป็นไม่ใช้งานแล้ว (ดูได้ที่ "รายการที่ไม่ใช้งาน")`);
       } else {
         if (showHiddenOnly && !updated.some((item) => item.isHidden)) {
           setShowHiddenOnly(false);
           setSelectMode(false);
         }
-        showToast(`นำสินค้า "${target.name}" กลับมาแสดงแล้ว`);
+        showToast(`นำสินค้า "${target.name}" กลับมาใช้งานแล้ว`);
       }
     }
   };
@@ -558,10 +558,10 @@ export default function UserProductsPage() {
                 type="search"
                 className="search-box__input"
                 placeholder={
-                  canManageStock && showHiddenOnly ? 'ค้นหารายการที่ซ่อนไว้' : 'ค้นหาสินค้า'
+                  canManageStock && showHiddenOnly ? 'ค้นหารายการที่ไม่ใช้งาน' : 'ค้นหาสินค้า'
                 }
                 aria-label={
-                  canManageStock && showHiddenOnly ? 'ค้นหารายการที่ซ่อนไว้' : 'ค้นหาสินค้า'
+                  canManageStock && showHiddenOnly ? 'ค้นหารายการที่ไม่ใช้งาน' : 'ค้นหาสินค้า'
                 }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -648,7 +648,7 @@ export default function UserProductsPage() {
                       aria-pressed={showHiddenOnly}
                     >
                       <EyeIcon size={16} />
-                      <span>ที่ซ่อนไว้ ({hiddenProducts.length})</span>
+                      <span>รายการที่ไม่ใช้งาน ({hiddenProducts.length})</span>
                     </button>
                   )}
 
@@ -660,18 +660,18 @@ export default function UserProductsPage() {
                     aria-label={
                       showHiddenOnly
                         ? selectMode
-                          ? 'ออกจากโหมดเลือกแสดงหลายรายการ'
-                          : 'เลือกนำกลับมาแสดงหลายรายการ'
+                          ? 'ออกจากโหมดเลือกนำกลับมาใช้งานหลายรายการ'
+                          : 'เลือกนำกลับมาใช้งานหลายรายการ'
                         : selectMode
-                          ? 'ออกจากโหมดซ่อนรายการ'
-                          : 'เข้าสู่โหมดซ่อนรายการ'
+                          ? 'ออกจากโหมดไม่ใช้งาน'
+                          : 'เข้าสู่โหมดตั้งสินค้าไม่ใช้งาน'
                     }
                     title={
                       showHiddenOnly
-                        ? 'เลือกนำกลับมาแสดงหลายรายการ'
+                        ? 'เลือกนำกลับมาใช้งานหลายรายการ'
                         : selectMode
-                          ? 'ออกจากโหมดซ่อนรายการ'
-                          : 'ซ่อนสินค้าหลายรายการ'
+                          ? 'ออกจากโหมดไม่ใช้งาน'
+                          : 'ตั้งสินค้าไม่ใช้งานหลายรายการ'
                     }
                   >
                     {showHiddenOnly ? <EyeIcon size={17} /> : <EyeOffIcon size={17} />}
@@ -680,7 +680,7 @@ export default function UserProductsPage() {
                         ? 'ยกเลิก'
                         : showHiddenOnly
                           ? 'เลือกหลายรายการ'
-                          : 'ซ่อนรายการ'}
+                          : 'ไม่ใช้งาน'}
                     </span>
                   </button>
                 </div>
@@ -745,14 +745,14 @@ export default function UserProductsPage() {
 
           {/* Hidden Items View Banner */}
           {canManageStock && showHiddenOnly && (
-            <div className="hidden-view-banner" role="region" aria-label="รายการที่ซ่อนไว้">
+            <div className="hidden-view-banner" role="region" aria-label="รายการที่ไม่ใช้งาน">
               <div className="hidden-view-banner__info">
                 <div className="hidden-view-banner__title-row">
                   <EyeOffIcon size={16} />
-                  <strong>รายการที่ซ่อนไว้ ({hiddenProducts.length} รายการ)</strong>
+                  <strong>รายการที่ไม่ใช้งาน ({hiddenProducts.length} รายการ)</strong>
                 </div>
                 <p className="hidden-view-banner__desc">
-                  รายการเหล่านี้จะไม่แสดงในหน้าหลักและหน้าผู้ใช้ ข้อมูลยังคงอยู่ครบและนำกลับมาแสดงได้ตลอด
+                  รายการเหล่านี้จะไม่แสดงในหน้าหลักและหน้าผู้ใช้ ข้อมูลยังคงอยู่ครบและนำกลับมาใช้งานได้ตลอด
                 </p>
               </div>
               <button
@@ -770,7 +770,9 @@ export default function UserProductsPage() {
             <div
               className="bulk-hide-bar"
               role="region"
-              aria-label={showHiddenOnly ? 'แถบเลือกแสดงสินค้า' : 'แถบเลือกซ่อนสินค้า'}
+              aria-label={
+                showHiddenOnly ? 'แถบเลือกนำสินค้ากลับมาใช้งาน' : 'แถบเลือกตั้งสินค้าไม่ใช้งาน'
+              }
             >
               <button
                 type="button"
@@ -805,7 +807,7 @@ export default function UserProductsPage() {
                   onClick={handleBulkRestore}
                 >
                   <EyeIcon size={16} />
-                  <span>แสดงที่เลือก ({selectedIds.length})</span>
+                  <span>นำกลับมาใช้งาน ({selectedIds.length})</span>
                 </button>
               ) : (
                 <button
@@ -815,7 +817,7 @@ export default function UserProductsPage() {
                   onClick={() => setBulkConfirmOpen(true)}
                 >
                   <EyeOffIcon size={16} />
-                  <span>ซ่อนที่เลือก ({selectedIds.length})</span>
+                  <span>ไม่ใช้งานที่เลือก ({selectedIds.length})</span>
                 </button>
               )}
             </div>
@@ -836,12 +838,12 @@ export default function UserProductsPage() {
               <div className="empty-state">
                 <p className="empty-state__title">
                   {canManageStock && showHiddenOnly
-                    ? 'ไม่มีรายการสินค้าที่ซ่อนไว้'
+                    ? 'ไม่มีรายการสินค้าที่ไม่ใช้งาน'
                     : 'ไม่พบรายการสินค้า'}
                 </p>
                 <p className="empty-state__desc">
                   {canManageStock && showHiddenOnly
-                    ? 'หากคุณซ่อนสินค้าไว้ รายการจะมาแสดงที่นี่เพื่อให้สามารถนำกลับมาใช้ใหม่ได้'
+                    ? 'หากคุณตั้งสินค้าเป็นไม่ใช้งาน รายการจะมาแสดงที่นี่เพื่อให้สามารถนำกลับมาใช้งานใหม่ได้'
                     : isReadOnly
                       ? 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือตัวกรองสถานะ'
                       : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"'}
@@ -883,10 +885,10 @@ export default function UserProductsPage() {
         >
           <div className="bulk-confirm-dialog">
             <h2 id="bulk-hide-title">
-              ยืนยันการซ่อนสินค้า {selectedIds.length} รายการ?
+              ยืนยันตั้งสินค้าไม่ใช้งาน {selectedIds.length} รายการ?
             </h2>
             <p className="bulk-confirm-dialog__desc">
-              รายการที่เลือกจะถูกซ่อนจากหน้าหลักและหน้าผู้ใช้ ข้อมูลสินค้าจะยังคงอยู่และนำกลับมาแสดงได้ตลอดเวลา:
+              รายการที่เลือกจะถูกย้ายไปยังรายการที่ไม่ใช้งานและไม่แสดงในหน้าหลัก ข้อมูลสินค้าจะยังคงอยู่และนำกลับมาใช้งานได้ตลอดเวลา:
             </p>
             <ul className="bulk-confirm-dialog__list">
               {selectedProductNames.slice(0, 5).map((name) => (
@@ -909,7 +911,7 @@ export default function UserProductsPage() {
                 className="bulk-confirm-dialog__btn bulk-confirm-dialog__btn--hide"
                 onClick={handleConfirmBulkHide}
               >
-                ยืนยันซ่อน ({selectedIds.length})
+                ยืนยันไม่ใช้งาน ({selectedIds.length})
               </button>
             </div>
           </div>

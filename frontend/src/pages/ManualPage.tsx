@@ -490,7 +490,7 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
           <input
             type="search"
             className="manual-search__input"
-            placeholder="ค้นหาวิธีใช้งาน เช่น รับเข้าคลัง, ขอสินค้า, ซ่อนสินค้า, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
+            placeholder="ค้นหาวิธีใช้งาน เช่น รับเข้าคลัง, ขอสินค้า, ไม่ใช้งาน, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
             aria-label="ค้นหาหัวข้อในคู่มือการใช้งาน"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

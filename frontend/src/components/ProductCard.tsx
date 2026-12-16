@@ -177,7 +177,7 @@ export default function ProductCard({
 
         <div className="product-card__side">
           {isHidden ? (
-            <span className="status-badge status-badge--hidden">ซ่อนอยู่</span>
+            <span className="status-badge status-badge--hidden">ไม่ใช้งาน</span>
           ) : readOnly ? (
             <span className={`status-badge status-badge--${status}`}>
               {STATUS_LABELS[status]}
@@ -249,7 +249,7 @@ export default function ProductCard({
             className="product-card__restore-btn"
             onClick={() => onRestore(product.id)}
           >
-            นำกลับมาแสดงในรายการ
+            นำกลับมาใช้งานในรายการ
           </button>
         ) : product.trackingType === 'quantity' ? (
           <div className="product-card__quantity-row">
