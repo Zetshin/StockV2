@@ -284,7 +284,7 @@ export default function UserRequestsPage() {
 
   const existingProductOptions = useMemo<CustomSelectOption<string>[]>(
     () => [
-      { value: '', label: 'เลือกสินค้าที่มีอยู่ในคลัง' },
+      { value: '', label: 'เลือกสินค้าที่มีอยู่ในคลัง', isPlaceholder: true },
       ...visibleProducts.map((prod) => {
         const st = getProductStatus(prod);
         const stockText =
@@ -294,6 +294,7 @@ export default function UserRequestsPage() {
         return {
           value: prod.id,
           label: `${prod.name} (${stockText})`,
+          searchText: `${prod.name} ${getDisplayCategoryLabel(prod)} ${prod.unit} ${STATUS_LABELS[st]}`,
         };
       }),
     ],
@@ -710,6 +711,9 @@ export default function UserRequestsPage() {
                           ariaLabel="เลือกสินค้าที่มีในคลัง"
                           variant="outlined"
                           hasError={Boolean(formErrors.existingProductId)}
+                          searchable
+                          searchPlaceholder="พิมพ์ค้นหาชื่อสินค้า..."
+                          emptySearchText="ไม่พบสินค้าที่ค้นหา"
                         />
                         {formErrors.existingProductId && (
                           <span className="req-field-error" role="alert">

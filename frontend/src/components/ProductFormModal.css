@@ -144,6 +144,10 @@
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
+.modal-input::placeholder {
+  color: #94a3b8;
+}
+
 .modal-input--highlight {
   background-color: #f4f7fc;
   border: 1.5px solid #2563eb;
@@ -164,6 +168,24 @@
   background-color: #ffffff;
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.modal-input.modal-input--error {
+  border: 1.5px solid #dc2626;
+  background-color: #fffafa;
+}
+
+.modal-input.modal-input--error:focus {
+  border-color: #dc2626;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.modal-field-error {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #dc2626;
+  line-height: 1.35;
 }
 
 .modal-grid-2 {

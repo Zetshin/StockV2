@@ -24,6 +24,14 @@ interface DraftProductItem extends ProductFormValues {
   localId: string;
 }
 
+interface ProductFormErrors {
+  name?: string;
+  quantity?: string;
+  minStock?: string;
+  unit?: string;
+  category?: string;
+}
+
 interface ProductFormModalProps {
   isOpen: boolean;
   editingProduct: Product | null;
@@ -86,13 +94,14 @@ export default function ProductFormModal({
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ProductCategory>(defaultCategory);
   const [trackingType, setTrackingType] = useState<TrackingType>('quantity');
-  const [quantity, setQuantity] = useState('0');
-  const [minStock, setMinStock] = useState('0');
-  const [unit, setUnit] = useState('ชิ้น');
+  const [quantity, setQuantity] = useState('');
+  const [minStock, setMinStock] = useState('');
+  const [unit, setUnit] = useState('');
   const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [manualStatus, setManualStatus] = useState<StockStatus>('in_stock');
   const [draftItems, setDraftItems] = useState<DraftProductItem[]>([]);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -102,6 +111,7 @@ export default function ProductFormModal({
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
+    setFieldErrors({});
     setDraftItems([]);
     setEditingDraftId(null);
     setUnitOptions(loadUnits());
@@ -112,7 +122,7 @@ export default function ProductFormModal({
       setTrackingType(editingProduct.trackingType);
       setQuantity(String(editingProduct.quantity));
       setMinStock(String(editingProduct.minStock));
-      setUnit(editingProduct.unit || 'ชิ้น');
+      setUnit(editingProduct.unit || '');
       setManualStatus(editingProduct.manualStatus ?? 'in_stock');
     } else {
       const initialTracking: TrackingType =
@@ -120,9 +130,9 @@ export default function ProductFormModal({
       setName('');
       setCategory(defaultCategory);
       setTrackingType(initialTracking);
-      setQuantity('0');
-      setMinStock('0');
-      setUnit('ชิ้น');
+      setQuantity('');
+      setMinStock('');
+      setUnit('');
       setManualStatus('in_stock');
     }
   }, [isOpen, editingProduct, defaultCategory]);
@@ -161,23 +171,19 @@ export default function ProductFormModal({
     })),
   ];
 
+  const clearFieldError = (field: keyof ProductFormErrors) => {
+    setFieldErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
+
   const validateCurrentForm = (checkDuplicateInDrafts: boolean): ProductFormValues | null => {
+    const nextErrors: ProductFormErrors = {};
     const trimmedName = name.trim();
+
     if (!trimmedName) {
-      setError('กรุณากรอกชื่อสินค้า');
-      return null;
-    }
-
-    const existingCustomLabel =
-      editingProduct && category === 'uncategorized'
-        ? editingProduct.categoryLabel
-        : undefined;
-    if (category === 'uncategorized' && !existingCustomLabel) {
-      setError('กรุณาเลือกประเภทสินค้า');
-      return null;
-    }
-
-    if (checkDuplicateInDrafts) {
+      nextErrors.name = 'กรุณากรอกชื่อสินค้า';
+    } else if (checkDuplicateInDrafts) {
       const normalized = trimmedName.toLowerCase();
       const duplicate = draftItems.find(
         (item) =>
@@ -185,29 +191,66 @@ export default function ProductFormModal({
           item.name.trim().toLowerCase() === normalized,
       );
       if (duplicate) {
-        setError(`มีสินค้า "${trimmedName}" อยู่ในรายการที่เตรียมเพิ่มแล้ว`);
-        return null;
+        nextErrors.name = `มีสินค้า "${trimmedName}" อยู่ในรายการที่เตรียมเพิ่มแล้ว`;
       }
     }
 
-    const finalUnit = unit.trim() || 'ชิ้น';
+    let parsedQty = 0;
+    let parsedMin = 0;
+    const trimmedUnit = unit.trim();
+
+    if (trackingType === 'quantity') {
+      const trimmedQty = quantity.trim();
+      if (!trimmedQty || !/^\d+$/.test(trimmedQty)) {
+        nextErrors.quantity = 'กรุณากรอกจำนวนที่มีอยู่ (ตั้งแต่ 0 ขึ้นไป)';
+      } else {
+        parsedQty = Number.parseInt(trimmedQty, 10);
+      }
+
+      const trimmedMin = minStock.trim();
+      if (!trimmedMin || !/^\d+$/.test(trimmedMin)) {
+        nextErrors.minStock = 'กรุณากรอกขั้นต่ำที่ต้องมี (ตั้งแต่ 0 ขึ้นไป)';
+      } else {
+        parsedMin = Number.parseInt(trimmedMin, 10);
+      }
+
+      if (!trimmedUnit) {
+        nextErrors.unit = 'กรุณาเลือกหรือเพิ่มหน่วยนับ';
+      }
+    }
+
+    const existingCustomLabel =
+      editingProduct && category === 'uncategorized'
+        ? editingProduct.categoryLabel
+        : undefined;
+    if (category === 'uncategorized' && !existingCustomLabel) {
+      nextErrors.category = 'กรุณาเลือกประเภทสินค้า';
+    }
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setError(null);
+      return null;
+    }
+
     return {
       name: trimmedName,
       category,
       categoryLabel: existingCustomLabel,
       trackingType,
-      quantity: Math.max(0, Number.parseInt(quantity || '0', 10) || 0),
-      minStock: Math.max(0, Number.parseInt(minStock || '0', 10) || 0),
-      unit: finalUnit,
+      quantity: trackingType === 'quantity' ? parsedQty : 0,
+      minStock: trackingType === 'quantity' ? parsedMin : 0,
+      unit: trackingType === 'quantity' ? trimmedUnit : 'ชิ้น',
       manualStatus,
     };
   };
 
   const resetFormForNextItem = () => {
     setName('');
-    setQuantity('0');
-    setMinStock('0');
+    setQuantity('');
+    setMinStock('');
     setManualStatus('in_stock');
+    setFieldErrors({});
     setError(null);
     window.requestAnimationFrame(() => {
       nameInputRef.current?.focus();
@@ -261,8 +304,9 @@ export default function ProductFormModal({
     setTrackingType(item.trackingType);
     setQuantity(String(item.quantity));
     setMinStock(String(item.minStock));
-    setUnit(item.unit || 'ชิ้น');
+    setUnit(item.unit || '');
     setManualStatus(item.manualStatus);
+    setFieldErrors({});
     setError(null);
     window.requestAnimationFrame(() => {
       nameInputRef.current?.focus();
@@ -289,8 +333,16 @@ export default function ProductFormModal({
     if (isSubmitting) return;
     setDraftItems([]);
     setEditingDraftId(null);
+    setFieldErrors({});
     setError(null);
   };
+
+  const hasPendingFormItem =
+    isMultiAddEnabled &&
+    !editingDraftId &&
+    (name.trim().length > 0 ||
+      (trackingType === 'quantity' &&
+        (quantity.trim().length > 0 || minStock.trim().length > 0)));
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -330,7 +382,7 @@ export default function ProductFormModal({
       const validValues = validateCurrentForm(false);
       if (!validValues) return;
       finalItems = [validValues];
-    } else if (name.trim().length > 0) {
+    } else if (hasPendingFormItem) {
       if (draftItems.length >= MAX_BULK_ITEMS) {
         setError(`เพิ่มสินค้าได้สูงสุดครั้งละ ${MAX_BULK_ITEMS} รายการ`);
         return;
@@ -384,8 +436,6 @@ export default function ProductFormModal({
     }
   };
 
-  const hasPendingFormItem =
-    isMultiAddEnabled && !editingDraftId && name.trim().length > 0;
   const totalToSave = draftItems.length + (hasPendingFormItem ? 1 : 0);
 
   const saveButtonLabel = (() => {
@@ -448,7 +498,7 @@ export default function ProductFormModal({
           )}
         </div>
 
-        <form className="modal-form" onSubmit={handleSubmit}>
+        <form className="modal-form" onSubmit={handleSubmit} noValidate>
           {editingDraftItem && (
             <div className="modal-draft-editing-banner" role="status">
               <span>
@@ -467,21 +517,32 @@ export default function ProductFormModal({
 
           {/* ชื่อสินค้า */}
           <div className="modal-field">
-            <label htmlFor="product-name">ชื่อสินค้า</label>
+            <label htmlFor="product-name">
+              ชื่อสินค้า <span className="modal-required">*</span>
+            </label>
             <input
               ref={nameInputRef}
               id="product-name"
               type="text"
-              className="modal-input modal-input--highlight"
-              placeholder="กรอกชื่อสินค้า"
+              className={`modal-input modal-input--highlight ${
+                fieldErrors.name ? 'modal-input--error' : ''
+              }`}
+              placeholder="เช่น น้ำดื่ม 600 มล."
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
+                clearFieldError('name');
                 if (error) setError(null);
               }}
+              aria-invalid={Boolean(fieldErrors.name)}
               disabled={isSubmitting}
               autoFocus
             />
+            {fieldErrors.name && (
+              <span className="modal-field-error" role="alert">
+                {fieldErrors.name}
+              </span>
+            )}
           </div>
 
           {/* วิธีนับสินค้า */}
@@ -491,7 +552,17 @@ export default function ProductFormModal({
               id="product-tracking-type"
               value={trackingType}
               options={TRACKING_TYPE_OPTIONS}
-              onChange={(next) => setTrackingType(next)}
+              onChange={(next) => {
+                setTrackingType(next);
+                if (next === 'status') {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    quantity: undefined,
+                    minStock: undefined,
+                    unit: undefined,
+                  }));
+                }
+              }}
               ariaLabel="วิธีนับสินค้า"
               variant="soft"
               disabled={lockAdminFields || isSubmitting}
@@ -504,45 +575,86 @@ export default function ProductFormModal({
             <>
               <div className="modal-grid-2">
                 <div className="modal-field">
-                  <label htmlFor="product-qty">จำนวนที่มีอยู่</label>
+                  <label htmlFor="product-qty">
+                    จำนวนที่มีอยู่ <span className="modal-required">*</span>
+                  </label>
                   <input
                     id="product-qty"
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    className="modal-input modal-input--soft"
+                    placeholder="เช่น 10"
+                    className={`modal-input modal-input--soft ${
+                      fieldErrors.quantity ? 'modal-input--error' : ''
+                    }`}
                     value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
+                    onChange={(e) => {
+                      setQuantity(e.target.value);
+                      clearFieldError('quantity');
+                      if (error) setError(null);
+                    }}
+                    aria-invalid={Boolean(fieldErrors.quantity)}
                     disabled={isSubmitting}
                   />
+                  {fieldErrors.quantity && (
+                    <span className="modal-field-error" role="alert">
+                      {fieldErrors.quantity}
+                    </span>
+                  )}
                 </div>
 
                 <div className="modal-field">
-                  <label htmlFor="product-min">ขั้นต่ำที่ต้องมี</label>
+                  <label htmlFor="product-min">
+                    ขั้นต่ำที่ต้องมี <span className="modal-required">*</span>
+                  </label>
                   <input
                     id="product-min"
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    className="modal-input modal-input--soft"
+                    placeholder="เช่น 5"
+                    className={`modal-input modal-input--soft ${
+                      fieldErrors.minStock ? 'modal-input--error' : ''
+                    }`}
                     value={minStock}
-                    onChange={(e) => setMinStock(e.target.value)}
+                    onChange={(e) => {
+                      setMinStock(e.target.value);
+                      clearFieldError('minStock');
+                      if (error) setError(null);
+                    }}
+                    aria-invalid={Boolean(fieldErrors.minStock)}
                     disabled={lockAdminFields || isSubmitting}
                   />
+                  {fieldErrors.minStock && (
+                    <span className="modal-field-error" role="alert">
+                      {fieldErrors.minStock}
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className="modal-field">
                 <label htmlFor="product-unit">
-                  {isEditMode ? 'หน่วยบรรจุภัณฑ์' : 'หน่วยของสินค้า (หน่วยย่อย)'}
+                  {isEditMode ? 'หน่วยบรรจุภัณฑ์' : 'หน่วยของสินค้า (หน่วยย่อย)'}{' '}
+                  <span className="modal-required">*</span>
                 </label>
                 <UnitCombobox
                   id="product-unit"
                   value={unit}
                   units={unitOptions}
-                  onChange={(nextUnit) => setUnit(nextUnit)}
+                  hasError={Boolean(fieldErrors.unit)}
+                  onChange={(nextUnit) => {
+                    setUnit(nextUnit);
+                    clearFieldError('unit');
+                    if (error) setError(null);
+                  }}
                   onUnitsChange={setUnitOptions}
                 />
+                {fieldErrors.unit && (
+                  <span className="modal-field-error" role="alert">
+                    {fieldErrors.unit}
+                  </span>
+                )}
               </div>
             </>
           ) : (
@@ -572,13 +684,20 @@ export default function ProductFormModal({
               options={categorySelectOptions}
               onChange={(nextCat) => {
                 setCategory(nextCat);
+                clearFieldError('category');
                 if (error) setError(null);
               }}
               ariaLabel="ประเภทสินค้า"
               variant="soft"
+              hasError={Boolean(fieldErrors.category)}
               disabled={isSubmitting}
               preferredPlacement="top"
             />
+            {fieldErrors.category && (
+              <span className="modal-field-error" role="alert">
+                {fieldErrors.category}
+              </span>
+            )}
           </div>
 
           {/* Add to Multi-Item Queue Button (Add Mode only) */}

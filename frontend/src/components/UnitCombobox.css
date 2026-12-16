@@ -37,9 +37,15 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
-.unit-combo__trigger--error {
+.unit-combo__trigger.unit-combo__trigger--error,
+.unit-combo__trigger.unit-combo__trigger--error:hover {
   border-color: #dc2626;
   background-color: #fffafa;
+}
+
+.unit-combo__trigger.unit-combo__trigger--error.unit-combo__trigger--open {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
 }
 
 .unit-combo__value {
