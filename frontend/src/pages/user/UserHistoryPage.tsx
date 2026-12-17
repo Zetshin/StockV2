@@ -252,7 +252,7 @@ export default function UserHistoryPage() {
           </section>
 
           {/* Date Range + Search Controls */}
-          <section className="history-filters" aria-label="ตัวกรองประวัติ">
+          <section className="history-filters" aria-label="ตัวกรองประวัติ" data-tour="history-filters">
             <div className="history-date-group" ref={dateMenuRef}>
               <span className="history-filter-label">ช่วงวันที่</span>
               <button
@@ -362,7 +362,7 @@ export default function UserHistoryPage() {
           </section>
 
           {/* Date-Grouped History List */}
-          <section className="history-groups" aria-label="รายการประวัติย้อนหลัง">
+          <section className="history-groups" aria-label="รายการประวัติย้อนหลัง" data-tour="history-groups">
             {isLoading ? (
               <div className="empty-state">
                 <p className="empty-state__title">กำลังโหลดประวัติ...</p>

@@ -593,11 +593,12 @@ export default function UserRequestsPage() {
         <main className="requests-content">
           {/* Segmented Tab Switcher */}
           <div className="requests-tabs-wrap">
-            <div className="requests-tabs" role="tablist" aria-label="เมนูคำขอสินค้า">
+            <div className="requests-tabs" role="tablist" aria-label="เมนูคำขอสินค้า" data-tour="user-req-tabs">
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'new'}
+                data-tour="user-req-tab-new"
                 className={`requests-tab ${
                   activeTab === 'new' ? 'requests-tab--active' : ''
                 }`}
@@ -611,6 +612,7 @@ export default function UserRequestsPage() {
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'mine'}
+                data-tour="user-req-tab-mine"
                 className={`requests-tab ${
                   activeTab === 'mine' ? 'requests-tab--active' : ''
                 }`}
@@ -656,6 +658,7 @@ export default function UserRequestsPage() {
                   className="req-mode-switch"
                   role="tablist"
                   aria-label="เลือกประเภทที่มาของสินค้า"
+                  data-tour="user-req-mode"
                 >
                   <button
                     type="button"
@@ -993,7 +996,7 @@ export default function UserRequestsPage() {
                 </div>
               </div>
 
-              <button type="submit" className="submit-request-btn" disabled={isSubmitting}>
+              <button type="submit" className="submit-request-btn" data-tour="user-req-submit-area" disabled={isSubmitting}>
                 {isSubmitting
                   ? 'กำลังส่งคำขอ...'
                   : draftItems.length > 0
@@ -1005,7 +1008,7 @@ export default function UserRequestsPage() {
             </form>
           ) : (
             /* Tab 2: คำขอของฉัน */
-            <div className="my-requests-section">
+            <div className="my-requests-section" data-tour="user-req-mine-area">
               <div className="requests-toolbar">
                 {/* Search Input */}
                 <div className="req-search-box">

@@ -114,7 +114,7 @@ export default function UserSidebar({ user }: UserSidebarProps) {
         : 'พนักงาน';
 
   return (
-    <aside className="pc-sidebar" aria-label="แถบเมนูด้านข้าง">
+    <aside className="pc-sidebar" aria-label="แถบเมนูด้านข้าง" data-tour="nav-sidebar">
       <div className="pc-sidebar__header">
         <div className="pc-sidebar__brand">
           <img

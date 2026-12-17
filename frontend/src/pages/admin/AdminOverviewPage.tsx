@@ -220,7 +220,7 @@ export default function AdminOverviewPage() {
     <AdminLayout restockCount={stats.restockCount}>
       <main className="overview-page">
         {/* Top 3 KPI Filter Cards */}
-        <section className="overview-kpi-grid" aria-label="ตัวกรองภาพรวมสินค้า">
+        <section className="overview-kpi-grid" aria-label="ตัวกรองภาพรวมสินค้า" data-tour="overview-kpi">
           <button
             type="button"
             className={`kpi-card ${statusFilter === 'all' ? 'kpi-card--active' : ''}`}
@@ -296,7 +296,7 @@ export default function AdminOverviewPage() {
           </div>
 
           {/* Category Summary Card */}
-          <section className="category-summary-card" aria-labelledby="cat-summary-heading">
+          <section className="category-summary-card" aria-labelledby="cat-summary-heading" data-tour="overview-categories">
             <h2 id="cat-summary-heading" className="category-summary-card__title">
               สรุปตามหมวดหมู่
             </h2>
@@ -368,7 +368,7 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* Filtered Products List */}
-        <section className="overview-product-list" aria-label="รายการสินค้าตามตัวกรอง">
+        <section className="overview-product-list" aria-label="รายการสินค้าตามตัวกรอง" data-tour="overview-products">
           {isLoading ? (
             <div className="overview-empty">
               <p className="overview-empty__title">กำลังโหลดข้อมูลสินค้า...</p>

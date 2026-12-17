@@ -528,7 +528,7 @@ export default function UserProductsPage() {
       <div className="user-shell__container">
         <main className="products-content">
           {/* Top Overview + Primary Action */}
-          <div className="products-top-row">
+          <div className="products-top-row" data-tour="products-top">
             <div className="restock-card restock-card--static">
               <span className="restock-card__count">{stats.restockCount}</span>
               <div className="restock-card__text">
@@ -544,6 +544,7 @@ export default function UserProductsPage() {
               <button
                 type="button"
                 className="add-product-btn"
+                data-tour="products-add-btn"
                 onClick={handleOpenAddModal}
               >
                 + เพิ่มสินค้าใหม่
@@ -552,7 +553,7 @@ export default function UserProductsPage() {
           </div>
 
           {/* Search & Category Filter Toolbar */}
-          <div className={canManageStock ? 'admin-products-toolbar' : 'products-toolbar'}>
+          <div className={canManageStock ? 'admin-products-toolbar' : 'products-toolbar'} data-tour="products-toolbar">
             <div className="search-box">
               <input
                 type="search"
@@ -637,7 +638,7 @@ export default function UserProductsPage() {
                   )}
                 </div>
 
-                <div className="admin-products-action-btns">
+                <div className="admin-products-action-btns" data-tour="products-hide-controls">
                   {(hiddenProducts.length > 0 || showHiddenOnly) && (
                     <button
                       type="button"
@@ -824,7 +825,7 @@ export default function UserProductsPage() {
           )}
 
           {/* Product Cards Responsive Grid */}
-          <section className="product-list" aria-label="รายการสินค้า">
+          <section className="product-list" aria-label="รายการสินค้า" data-tour="products-grid">
             {isLoading ? (
               <div className="empty-state">
                 <p className="empty-state__title">กำลังโหลดรายการสินค้า...</p>

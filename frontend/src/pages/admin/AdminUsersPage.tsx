@@ -339,7 +339,7 @@ export default function AdminUsersPage() {
   return (
     <AdminLayout>
       <main className="admin-users-page">
-        <div className="admin-users-topbar">
+        <div className="admin-users-topbar" data-tour="users-topbar">
           <div className="admin-users-topbar__heading">
             <h1>จัดการพนักงาน</h1>
             <p>
@@ -352,6 +352,7 @@ export default function AdminUsersPage() {
           <button
             type="button"
             className="add-user-cta"
+            data-tour="users-add-btn"
             onClick={() => setAddModalOpen(true)}
           >
             เพิ่มผู้ใช้
@@ -371,7 +372,7 @@ export default function AdminUsersPage() {
             <p>ยังไม่มีข้อมูลผู้ใช้ในระบบ</p>
           </section>
         ) : (
-          <section className="admin-users-grid" aria-label="รายชื่อผู้ใช้งาน">
+          <section className="admin-users-grid" aria-label="รายชื่อผู้ใช้งาน" data-tour="users-grid">
             {users.map((item) => {
               const isSelf =
                 currentUser?.id !== undefined &&

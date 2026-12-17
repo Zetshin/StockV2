@@ -50,7 +50,7 @@ export default function ExportDropdown({
   }, [open]);
 
   return (
-    <div className="reports-export-dropdown" ref={menuRef}>
+    <div className="reports-export-dropdown" ref={menuRef} data-tour="reports-export">
       <button
         type="button"
         className={`export-trigger-btn ${open ? 'export-trigger-btn--open' : ''}`}

@@ -310,7 +310,7 @@ export default function AdminLayout({
       className={`admin-layout ${sidebarOpen ? 'admin-layout--sidebar-open' : 'admin-layout--sidebar-collapsed'}`}
     >
       {/* PC Left Sidebar */}
-      <aside className="admin-sidebar" aria-label="แถบเมนูผู้ดูแลระบบ">
+      <aside className="admin-sidebar" aria-label="แถบเมนูผู้ดูแลระบบ" data-tour="nav-sidebar">
         <SidebarBrand />
 
         <div className="admin-sidebar__scroll">
@@ -371,6 +371,7 @@ export default function AdminLayout({
               <button
                 type="button"
                 className="admin-header__toggle"
+                data-tour="header-hamburger"
                 onClick={() => setSidebarOpen((prev) => !prev)}
                 aria-label={sidebarOpen ? 'ซ่อนเมนูด้านข้าง' : 'แสดงเมนูด้านข้าง'}
                 aria-expanded={sidebarOpen}
@@ -390,7 +391,7 @@ export default function AdminLayout({
               </Link>
             </div>
 
-            <div className="admin-header__right">
+            <div className="admin-header__right" data-tour="header-profile-theme">
               <ProfileMenu
                 align="responsive"
                 onRequestLogout={() => setLogoutConfirmOpen(true)}
@@ -401,6 +402,7 @@ export default function AdminLayout({
                 <button
                   type="button"
                   className="admin-header__icon-btn admin-header__bell"
+                  data-tour="header-bell"
                   onClick={() => setNotifOpen((prev) => !prev)}
                   aria-label="การแจ้งเตือนคำขอสินค้า"
                   aria-expanded={notifOpen}
@@ -432,7 +434,7 @@ export default function AdminLayout({
       {/* Mobile Bottom Navbar (4 slots: ภาพรวม, สินค้า, คำขอสินค้า, ☰ เพิ่มเติม) */}
       {!hideMobileBottomNav && (
         <div className="admin-bottom-nav-wrap">
-        <nav className="admin-bottom-nav" aria-label="เมนูหลักผู้ดูแลระบบ">
+        <nav className="admin-bottom-nav" aria-label="เมนูหลักผู้ดูแลระบบ" data-tour="nav-bottom">
           <NavLink
             to="/admin/overview"
             className={({ isActive }) =>

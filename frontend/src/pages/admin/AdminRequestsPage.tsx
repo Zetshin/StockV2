@@ -260,7 +260,7 @@ export default function AdminRequestsPage() {
     <AdminLayout pendingRequestCount={pendingRequests.length}>
       <main className="admin-requests-page">
         {/* Top Search + Main Tabs Toolbar */}
-        <div className="admin-req-controls">
+        <div className="admin-req-controls" data-tour="admin-req-controls">
           <div className="admin-req-search">
             <span className="admin-req-search__icon">
               <SearchIcon />
@@ -290,6 +290,7 @@ export default function AdminRequestsPage() {
               type="button"
               role="tab"
               aria-selected={activeTab === 'pending'}
+              data-tour="admin-req-tab-pending"
               className={`admin-req-tab ${
                 activeTab === 'pending' ? 'admin-req-tab--active' : ''
               }`}
@@ -302,6 +303,7 @@ export default function AdminRequestsPage() {
               type="button"
               role="tab"
               aria-selected={activeTab === 'history'}
+              data-tour="admin-req-tab-history"
               className={`admin-req-tab ${
                 activeTab === 'history' ? 'admin-req-tab--active' : ''
               }`}
@@ -348,6 +350,7 @@ export default function AdminRequestsPage() {
         )}
 
         {/* Cards List / Empty State */}
+        <div data-tour="admin-req-content">
         {isLoading ? (
           <div className="admin-req-empty">
             <p>กำลังโหลดคำขอสินค้า...</p>
@@ -396,6 +399,7 @@ export default function AdminRequestsPage() {
             ))}
           </section>
         )}
+        </div>
       </main>
 
       <AdminReviewModal

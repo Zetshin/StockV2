@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { TourProvider } from './context/TourContext';
+import GameTourOverlay from './components/tour/GameTourOverlay';
 import LoginPage from './pages/LoginPage';
 import ManualPage from './pages/ManualPage';
 import AdminOverviewPage from './pages/admin/AdminOverviewPage';
@@ -84,7 +86,8 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          <TourProvider>
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
 
             {/* User & Assigned Staff Routes */}
@@ -211,9 +214,11 @@ export default function App() {
             }
           />
 
-          <Route path="/" element={<HomeRedirect />} />
-          <Route path="*" element={<HomeRedirect />} />
-          </Routes>
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="*" element={<HomeRedirect />} />
+            </Routes>
+            <GameTourOverlay />
+          </TourProvider>
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

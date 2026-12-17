@@ -466,7 +466,7 @@ export default function AdminProductsPage() {
     <AdminLayout restockCount={stats.restockCount}>
       <main className="admin-products-content">
         {/* Top Overview + Add New Product CTA */}
-        <div className="products-top-row">
+        <div className="products-top-row" data-tour="products-top">
           <div className="restock-card restock-card--static">
             <span className="restock-card__count">{stats.restockCount}</span>
             <div className="restock-card__text">
@@ -481,6 +481,7 @@ export default function AdminProductsPage() {
           <button
             type="button"
             className="add-product-btn"
+            data-tour="products-add-btn"
             onClick={() => {
               setEditingProduct(null);
               setModalOpen(true);
@@ -491,7 +492,7 @@ export default function AdminProductsPage() {
         </div>
 
         {/* Search + Category Dropdown + Hide Mode & Hidden View Controls */}
-        <div className="admin-products-toolbar">
+        <div className="admin-products-toolbar" data-tour="products-toolbar">
           <div className="search-box">
             <input
               type="search"
@@ -571,7 +572,7 @@ export default function AdminProductsPage() {
               )}
             </div>
 
-            <div className="admin-products-action-btns">
+            <div className="admin-products-action-btns" data-tour="products-hide-controls">
               {(hiddenProducts.length > 0 || showHiddenOnly) && (
                 <button
                   type="button"
@@ -700,7 +701,7 @@ export default function AdminProductsPage() {
         )}
 
         {/* Product List Grid */}
-        <section className="admin-products-grid" aria-label="รายการสินค้า">
+        <section className="admin-products-grid" aria-label="รายการสินค้า" data-tour="products-grid">
           {isLoading ? (
             <div className="empty-state">
               <p className="empty-state__title">กำลังโหลดรายการสินค้า...</p>

@@ -49,7 +49,7 @@ export default function StockDonutChart({
   };
 
   return (
-    <section className="donut-card" aria-labelledby="stock-status-heading">
+    <section className="donut-card" aria-labelledby="stock-status-heading" data-tour="overview-donut">
       <h2 id="stock-status-heading" className="donut-card__title">
         สถานะสต๊อก
       </h2>

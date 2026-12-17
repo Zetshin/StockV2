@@ -163,6 +163,7 @@ export default function UserHeader({
             <button
               type="button"
               className="webapp-header__hamburger"
+              data-tour="header-hamburger"
               onClick={() => onToggleSidebar?.()}
               aria-label={sidebarOpen ? 'ซ่อนเมนูด้านข้าง' : 'แสดงเมนูด้านข้าง'}
               aria-expanded={sidebarOpen}
@@ -183,7 +184,7 @@ export default function UserHeader({
           </div>
 
           {/* Profile & Utility Actions */}
-          <div className="webapp-header__right">
+          <div className="webapp-header__right" data-tour="header-profile-theme">
             <ProfileMenu
               align="responsive"
               onRequestLogout={() => setLogoutConfirmOpen(true)}
@@ -194,6 +195,7 @@ export default function UserHeader({
               <button
                 type="button"
                 className="user-header__icon-btn user-header__bell-btn"
+                data-tour="header-bell"
                 onClick={() => setNotifOpen((prev) => !prev)}
                 aria-label="การแจ้งเตือนสินค้า"
                 aria-expanded={notifOpen}

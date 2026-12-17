@@ -113,6 +113,7 @@ export default function BottomNav() {
       <nav
         className={`bottom-nav ${canReceive ? 'bottom-nav--five' : 'bottom-nav--four'}`}
         aria-label="เมนูหลักพนักงาน"
+        data-tour="nav-bottom"
       >
         <NavLink
           to="/user/products"

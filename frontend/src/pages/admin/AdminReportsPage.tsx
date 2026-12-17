@@ -733,11 +733,12 @@ export default function AdminReportsPage() {
         </header>
 
         {/* Main 2-Tab Switcher */}
-        <div className="reports-tabs" role="tablist" aria-label="ประเภทรายงาน">
+        <div className="reports-tabs" role="tablist" aria-label="ประเภทรายงาน" data-tour="reports-tabs">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'purchase'}
+            data-tour="reports-tab-purchase"
             className={`reports-tab ${
               activeTab === 'purchase' ? 'reports-tab--active' : ''
             }`}
@@ -750,6 +751,7 @@ export default function AdminReportsPage() {
             type="button"
             role="tab"
             aria-selected={activeTab === 'changes'}
+            data-tour="reports-tab-changes"
             className={`reports-tab ${
               activeTab === 'changes' ? 'reports-tab--active' : ''
             }`}
@@ -842,7 +844,7 @@ export default function AdminReportsPage() {
         ) : (
           /* Tab 2: ประวัติการเปลี่ยนแปลง */
           <section className="changes-section" aria-label="ประวัติการเปลี่ยนแปลงสต๊อก">
-            <div className="changes-filter-grid">
+            <div className="changes-filter-grid" data-tour="reports-changes-filters">
               <div className="changes-filter-col">
                 <span className="changes-filter-label">ช่วงวันที่</span>
                 <button

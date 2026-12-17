@@ -419,6 +419,7 @@ export default function StaffReceivePage({
       <section
         className="staff-receive-summary"
         aria-label="สรุปรายการรอรับเข้าคลัง"
+        data-tour="receive-summary"
       >
         <div className="staff-receive-summary__main">
           <span className="staff-receive-summary__icon" aria-hidden="true">
@@ -540,7 +541,7 @@ export default function StaffReceivePage({
       )}
 
           {/* Search & Source Filter */}
-          <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง">
+          <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง" data-tour="receive-controls">
             <div className="staff-receive-search">
               <span className="staff-receive-search__icon" aria-hidden="true">
                 <SearchIcon />
@@ -597,7 +598,7 @@ export default function StaffReceivePage({
           </section>
 
           {/* Purchase / Receive List Card */}
-          <section className="staff-receive-card" aria-label="รายการรอรับเข้าคลัง">
+          <section className="staff-receive-card" aria-label="รายการรอรับเข้าคลัง" data-tour="receive-list">
             <div className="staff-receive-card__head">
               <span>สินค้า</span>
               <span>จำนวน / รับเข้าคลัง</span>
