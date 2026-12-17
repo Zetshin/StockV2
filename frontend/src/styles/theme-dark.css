@@ -3526,8 +3526,24 @@
 }
 
 /* ==========================================================================
-   Game Tutorial Hub & Stage Cards Dark Theme
+   Executive Guided Walkthrough Hub Dark Theme
    ========================================================================== */
+
+:root[data-theme='dark'] .manual-hero-tour-btn {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .manual-hero-tour-btn:hover {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+:root[data-theme='dark'] .manual-tour-banner {
+  background: linear-gradient(135deg, #132342 0%, #0e192f 100%);
+  border-color: #24385c;
+}
 
 :root[data-theme='dark'] .manual-stage-card {
   background-color: #162033;
@@ -3540,11 +3556,17 @@
 }
 
 :root[data-theme='dark'] .manual-stage-card--done {
-  border-color: rgba(74, 222, 128, 0.5);
+  border-color: rgba(74, 222, 128, 0.45);
 }
 
 :root[data-theme='dark'] .manual-stage-card__preview {
   background: linear-gradient(180deg, #111b2e 0%, #162033 100%);
+}
+
+:root[data-theme='dark'] .manual-stage-steps-pill {
+  background-color: rgba(15, 23, 42, 0.9);
+  border-color: #334155;
+  color: #e2e8f0;
 }
 
 :root[data-theme='dark'] .manual-stage-card__title {
@@ -3555,25 +3577,26 @@
   color: #94a3b8;
 }
 
-:root[data-theme='dark'] .manual-stage-btn--live {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+:root[data-theme='dark'] .manual-stage-btn--primary {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
 }
 
-:root[data-theme='dark'] .manual-stage-btn--visual,
-:root[data-theme='dark'] .manual-tour-inline-btn {
-  background-color: rgba(245, 158, 11, 0.16);
-  border-color: rgba(251, 191, 36, 0.36);
-  color: #fcd34d;
-}
-
-:root[data-theme='dark'] .manual-stage-btn--visual:hover,
-:root[data-theme='dark'] .manual-tour-inline-btn:hover {
-  background-color: rgba(245, 158, 11, 0.28);
-  border-color: #fbbf24;
-}
-
-:root[data-theme='dark'] .manual-tour-inline-btn--live {
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
-  border: none;
+:root[data-theme='dark'] .manual-stage-card:hover .manual-stage-btn--primary,
+:root[data-theme='dark'] .manual-stage-btn--primary:hover {
+  background-color: #2563eb;
+  border-color: #2563eb;
   color: #ffffff;
+}
+
+:root[data-theme='dark'] .manual-tour-inline-btn {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .manual-tour-inline-btn:hover {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
 }

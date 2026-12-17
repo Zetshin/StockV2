@@ -395,7 +395,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           {/* Search + Category + Status + Hide Toolbar */}
           <rect x="166" y="120" width="170" height="30" rx="9" fill="#ffffff" stroke="#d7e2f1" />
           <text x="178" y="138" fill="#94a3b8" fontSize="8.6">
-            🔍 ค้นหาสินค้า...
+            ค้นหาสินค้า...
           </text>
           <rect x="344" y="120" width="76" height="30" rx="9" fill="#ffffff" stroke="#d7e2f1" />
           <text x="382" y="138" textAnchor="middle" fill="#334155" fontSize="8.2" fontWeight="700">
@@ -523,7 +523,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           {/* Top Search & Tabs */}
           <rect x="166" y="60" width="210" height="34" rx="10" fill="#ffffff" stroke="#d7e2f1" />
           <text x="180" y="81" fill="#94a3b8" fontSize="8.6">
-            🔍 ค้นหาชื่อพนักงาน หรือสินค้า...
+            ค้นหาชื่อพนักงาน หรือสินค้า...
           </text>
           <rect x="388" y="60" width="106" height="34" rx="10" fill="#122b58" />
           <text x="441" y="81" textAnchor="middle" fill="#ffffff" fontSize="8.8" fontWeight="800">
@@ -597,7 +597,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           {/* Search & Source Filter Chips */}
           <rect x="166" y="142" width="180" height="30" rx="9" fill="#ffffff" stroke="#d7e2f1" />
           <text x="178" y="160" fill="#94a3b8" fontSize="8.4">
-            🔍 ค้นหาชื่อสินค้า...
+            ค้นหาชื่อสินค้า...
           </text>
           {[
             { x: 356, w: 68, text: 'ทั้งหมด (5)', active: true },
@@ -729,21 +729,21 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           {/* Search + Export Dropdown */}
           <rect x="166" y="110" width="318" height="34" rx="10" fill="#ffffff" stroke="#d7e2f1" />
           <text x="180" y="131" fill="#94a3b8" fontSize="8.6">
-            🔍 ค้นหาชื่อสินค้า หรือชื่อผู้ขอ...
+            ค้นหาชื่อสินค้า หรือชื่อผู้ขอ...
           </text>
-          <rect x="494" y="110" width="112" height="34" rx="10" fill="#2563eb" />
+          <rect x="494" y="110" width="112" height="34" rx="10" fill="#122b58" />
           <text x="550" y="131" textAnchor="middle" fill="#ffffff" fontSize="9.2" fontWeight="800">
-            ⬇ ส่งออก ▾
+            ส่งออก ▾
           </text>
 
           {/* Filter Strip (Date + Staff + Clear Logs) */}
           <rect x="166" y="158" width="152" height="36" rx="10" fill="#ffffff" stroke="#dbe6f4" />
           <text x="180" y="180" fill="#334155" fontSize="8.4" fontWeight="700">
-            📅 ช่วงวันที่ (พ.ศ.) ▾
+            ช่วงวันที่ (พ.ศ.) ▾
           </text>
           <rect x="328" y="158" width="156" height="36" rx="10" fill="#ffffff" stroke="#dbe6f4" />
           <text x="342" y="180" fill="#334155" fontSize="8.4" fontWeight="700">
-            👤 พนักงานทั้งหมด ▾
+            พนักงานทั้งหมด ▾
           </text>
           <rect x="494" y="158" width="112" height="36" rx="10" fill="#fef2f2" stroke="#fecaca" />
           <text x="550" y="180" textAnchor="middle" fill="#dc2626" fontSize="8.4" fontWeight="800">
@@ -789,7 +789,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           <rect x="224" y="56" width="328" height="36" rx="18" fill="#e2e8f0" />
           <rect x="228" y="60" width="158" height="28" rx="14" fill="#122b58" />
           <text x="307" y="78" textAnchor="middle" fill="#ffffff" fontSize="9.2" fontWeight="800">
-            ✈ ขอสินค้า
+            ขอสินค้า
           </text>
           <text x="468" y="78" textAnchor="middle" fill="#475569" fontSize="9.2" fontWeight="700">
             คำขอของฉัน
@@ -849,7 +849,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           {/* Segmented Tab Switcher (Active = คำขอของฉัน) */}
           <rect x="224" y="56" width="328" height="36" rx="18" fill="#e2e8f0" />
           <text x="307" y="78" textAnchor="middle" fill="#475569" fontSize="9.2" fontWeight="700">
-            ✈ ขอสินค้า
+            ขอสินค้า
           </text>
           <rect x="390" y="60" width="158" height="28" rx="14" fill="#122b58" />
           <text x="469" y="78" textAnchor="middle" fill="#ffffff" fontSize="9.2" fontWeight="800">
@@ -859,7 +859,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           {/* Search + Status Filter Toolbar */}
           <rect x="166" y="104" width="254" height="32" rx="10" fill="#ffffff" stroke="#d7e2f1" />
           <text x="180" y="124" fill="#94a3b8" fontSize="8.5">
-            🔍 ค้นหาชื่อสินค้า หรือหมายเหตุแอดมิน...
+            ค้นหาชื่อสินค้า หรือหมายเหตุแอดมิน...
           </text>
           <rect x="430" y="104" width="176" height="32" rx="10" fill="#ffffff" stroke="#d7e2f1" />
           <text x="444" y="124" fill="#334155" fontSize="8.5" fontWeight="700">
@@ -928,11 +928,11 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           {/* Date Range + Search Bar */}
           <rect x="166" y="126" width="214" height="36" rx="10" fill="#ffffff" stroke="#d7e2f1" />
           <text x="182" y="148" fill="#0b224b" fontSize="8.8" fontWeight="700">
-            📅 7 วันล่าสุด ▾
+            ช่วงวันที่: 7 วันล่าสุด ▾
           </text>
           <rect x="392" y="126" width="214" height="36" rx="10" fill="#ffffff" stroke="#d7e2f1" />
           <text x="408" y="148" fill="#94a3b8" fontSize="8.8">
-            🔍 ค้นหาชื่อสินค้า...
+            ค้นหาชื่อสินค้า...
           </text>
 
           {/* Date-Grouped Log Card */}
@@ -1072,15 +1072,11 @@ export default function VisualScreenScene({
       >
         <defs>
           <linearGradient id={arrowGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#fbbf24" />
-            <stop offset="100%" stopColor="#f97316" />
+            <stop offset="0%" stopColor="#1e40af" />
+            <stop offset="100%" stopColor="#2563eb" />
           </linearGradient>
-          <filter id={glowFilterId} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="3.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id={glowFilterId} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0b1e40" floodOpacity="0.32" />
           </filter>
           {hotspot && (
             <mask id={maskId}>
@@ -1090,7 +1086,7 @@ export default function VisualScreenScene({
                 y={Math.max(2, hy - 4)}
                 width={Math.min(W - 4, hw + 8)}
                 height={Math.min(H - 4, hh + 8)}
-                rx="13"
+                rx="12"
                 fill="#000000"
               />
             </mask>
@@ -1101,77 +1097,67 @@ export default function VisualScreenScene({
         <AppShellIllustration sceneKey={sceneKey} />
         <SceneBody sceneKey={sceneKey} />
 
-        {/* Interactive Mode: Dark Spotlight Cutout + Glowing Reticle + Curved Arrow */}
+        {/* Interactive Fallback Mode: Refined Spotlight Cutout + Crisp Pointing Arrow */}
         {mode === 'interactive' && hotspot && arrow && (
           <g>
-            {/* Dimmed backdrop with glowing hole */}
+            {/* Subtle dimmed backdrop with clear cutout */}
             <rect
               x="0"
               y="0"
               width={W}
               height={H}
-              fill="rgba(7, 15, 34, 0.62)"
+              fill="rgba(11, 24, 48, 0.52)"
               mask={`url(#${maskId})`}
               className="vscene__scrim"
             />
 
-            {/* Pulsing spotlight frame */}
+            {/* Crisp Double-Line Executive Focus Frame */}
             <rect
               x={hx - 4}
               y={hy - 4}
               width={hw + 8}
               height={hh + 8}
-              rx="13"
+              rx="12"
               fill="none"
-              stroke="#fbbf24"
-              strokeWidth="2.8"
-              filter={`url(#${glowFilterId})`}
+              stroke="#ffffff"
+              strokeWidth="4"
+              strokeOpacity="0.92"
+            />
+            <rect
+              x={hx - 4}
+              y={hy - 4}
+              width={hw + 8}
+              height={hh + 8}
+              rx="12"
+              fill="none"
+              stroke="#1d4ed8"
+              strokeWidth="2.2"
               className="vscene__reticle"
             />
 
-            {/* Game HUD corner L-brackets */}
-            {[
-              `M ${hx - 8} ${hy + 10} L ${hx - 8} ${hy - 8} L ${hx + 10} ${hy - 8}`,
-              `M ${hx + hw - 10} ${hy - 8} L ${hx + hw + 8} ${hy - 8} L ${hx + hw + 8} ${hy + 10}`,
-              `M ${hx - 8} ${hy + hh - 10} L ${hx - 8} ${hy + hh + 8} L ${hx + 10} ${hy + hh + 8}`,
-              `M ${hx + hw - 10} ${hy + hh + 8} L ${hx + hw + 8} ${hy + hh + 8} L ${hx + hw + 8} ${hy + hh - 10}`,
-            ].map((d, idx) => (
-              <path
-                key={idx}
-                d={d}
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
-
-            {/* Animated Curved Pointing Arrow */}
+            {/* Refined Architectural Pointing Arrow */}
             <g className="vscene__arrow-group" filter={`url(#${glowFilterId})`}>
               <path
                 d={arrow.pathD}
                 fill="none"
-                stroke="#0f172a"
-                strokeWidth="7.5"
+                stroke="#ffffff"
+                strokeWidth="6.2"
                 strokeLinecap="round"
-                strokeOpacity="0.45"
+                strokeOpacity="0.92"
               />
               <path
                 d={arrow.pathD}
                 fill="none"
                 stroke={`url(#${arrowGradId})`}
-                strokeWidth="4.2"
+                strokeWidth="3.4"
                 strokeLinecap="round"
-                strokeDasharray="9 6"
-                className="vscene__arrow-line"
               />
               <g transform={`translate(${arrow.tipX}, ${arrow.tipY}) rotate(${arrow.angleDeg})`}>
                 <path
-                  d="M -13 -8 L 3 0 L -13 8 L -9 0 Z"
-                  fill="#fbbf24"
+                  d="M -12 -7 L 3 0 L -12 7 L -8.5 0 Z"
+                  fill="#1d4ed8"
                   stroke="#ffffff"
-                  strokeWidth="1.2"
+                  strokeWidth="1.4"
                   strokeLinejoin="round"
                 />
               </g>
@@ -1179,7 +1165,7 @@ export default function VisualScreenScene({
           </g>
         )}
 
-        {/* Thumbnail Mode: Subtle Highlight Box + Mini Bouncing Arrow */}
+        {/* Thumbnail Mode: Subtle Sapphire Highlight Box + Clean Mini Arrow */}
         {mode === 'thumbnail' && hotspot && arrow && (
           <g>
             <rect
@@ -1187,26 +1173,33 @@ export default function VisualScreenScene({
               y={hy - 3}
               width={hw + 6}
               height={hh + 6}
-              rx="11"
-              fill="rgba(251, 191, 36, 0.14)"
-              stroke="#f59e0b"
-              strokeWidth="2.4"
-              strokeDasharray="6 4"
+              rx="10"
+              fill="rgba(29, 78, 216, 0.08)"
+              stroke="#1d4ed8"
+              strokeWidth="2"
             />
             <g className="vscene__thumb-arrow" filter={`url(#${glowFilterId})`}>
               <path
                 d={arrow.pathD}
                 fill="none"
-                stroke="#f59e0b"
-                strokeWidth="3.6"
+                stroke="#ffffff"
+                strokeWidth="5.2"
+                strokeLinecap="round"
+                strokeOpacity="0.9"
+              />
+              <path
+                d={arrow.pathD}
+                fill="none"
+                stroke="#122b58"
+                strokeWidth="2.8"
                 strokeLinecap="round"
               />
               <g transform={`translate(${arrow.tipX}, ${arrow.tipY}) rotate(${arrow.angleDeg})`}>
                 <path
-                  d="M -11 -7 L 3 0 L -11 7 L -7.5 0 Z"
-                  fill="#fbbf24"
+                  d="M -10 -6 L 3 0 L -10 6 L -7 0 Z"
+                  fill="#122b58"
                   stroke="#ffffff"
-                  strokeWidth="1.1"
+                  strokeWidth="1.2"
                 />
               </g>
             </g>

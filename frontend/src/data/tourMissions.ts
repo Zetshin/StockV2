@@ -15,10 +15,8 @@ export type TourSceneKey =
   | 'user-history'
   | 'common-basics';
 
-export type TourAccent = 'blue' | 'emerald' | 'amber' | 'violet' | 'cyan' | 'rose';
-
 export interface TourHotspot {
-  /** Normalized percentages (0–100) relative to the 640×380 illustrated screen */
+  /** Normalized percentages (0–100) relative to the 640×380 screen preview */
   x: number;
   y: number;
   w: number;
@@ -36,23 +34,22 @@ export interface TourStep {
   pointerSide?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
   calloutLabel: string;
   title: string;
-  dialogue: string;
+  description: string;
   tip?: string;
   sceneKey: TourSceneKey;
   hotspot: TourHotspot;
 }
 
-export interface TourMission {
+export interface TourSectionGuide {
   id: string;
   /** Matching ManualSection id (for linking from accordion cards) */
   sectionId: string;
-  stageNumber: number;
+  orderNumber: number;
   shortTitle: string;
   title: string;
   subtitle: string;
   routePath: string;
   sceneKey: TourSceneKey;
-  accent: TourAccent;
   steps: TourStep[];
 }
 
@@ -66,11 +63,11 @@ const ADMIN_COMMON_STEPS: TourStep[] = [
       '[data-tour="header-hamburger"]',
     ],
     pointerSide: 'right',
-    calloutLabel: 'แถบเมนูหลัก',
-    title: 'สลับหน้าต่างๆ จากแถบเมนู',
-    dialogue:
-      'ตรงนี้คือแผนที่หลักของระบบ! บนคอมจะอยู่ด้านซ้าย (กดปุ่ม ☰ เพื่อย่อ-ขยายได้) ส่วนบนมือถือจะอยู่ด้านล่าง สังเกตตัวเลขสีแดง-น้ำเงิน-เขียวที่บอกจำนวนงานด่วนแต่ละหน้าได้เลย',
-    tip: 'ตัวเลขบนเมนูอัปเดตอัตโนมัติแบบเรียลไทม์ ไม่ต้องรีเฟรชหน้าเว็บ',
+    calloutLabel: 'แถบเมนูนำทางหลัก',
+    title: 'สลับหน้าการทำงานผ่านแถบเมนูหลัก',
+    description:
+      'ใช้แถบเมนูนี้เพื่อสลับไปยังทุกส่วนงานของระบบ บนหน้าจอคอมพิวเตอร์สามารถย่อ-ขยายเมนูได้จากปุ่มมุมซ้ายบน พร้อมตัวเลขสรุปรายการเร่งด่วนที่อัปเดตอัตโนมัติ',
+    tip: 'ตัวเลขสีแดงคือสินค้าต้องเติม สีน้ำเงินคือคำขอรออนุมัติ และสีเขียวคือรายการรอรับเข้าคลัง',
     sceneKey: 'common-basics',
     hotspot: { x: 2, y: 12, w: 22, h: 84, arrowFrom: 'right' },
   },
@@ -79,11 +76,11 @@ const ADMIN_COMMON_STEPS: TourStep[] = [
     routePath: '/admin/overview',
     targetSelectors: ['[data-tour="header-bell"]'],
     pointerSide: 'bottom',
-    calloutLabel: 'กระดิ่งแจ้งเตือน',
-    title: 'เช็กแจ้งเตือนด่วนที่ไอคอนกระดิ่ง',
-    dialogue:
-      'เมื่อมีสินค้าหมด ใกล้หมด หรือพนักงานส่งคำขอใหม่ จุดสีแดงจะเด้งขึ้นที่นี่ กดเพื่อเปิดดูรายการและกระโดดไปยังหน้าที่เกี่ยวข้องได้ทันที!',
-    tip: 'กด "อ่านทั้งหมด" ด้านในกระดิ่งเพื่อเคลียร์ตัวเลขแจ้งเตือน',
+    calloutLabel: 'ศูนย์การแจ้งเตือน',
+    title: 'ตรวจสอบการแจ้งเตือนสถานะสำคัญ',
+    description:
+      'เมื่อมีสินค้าหมด ใกล้หมด หรือมีคำขอสินค้าใหม่จากพนักงาน ระบบจะแสดงตัวเลขแจ้งเตือนที่ไอคอนกระดิ่ง สามารถกดเพื่อเปิดดูรายละเอียดและไปยังหน้าที่เกี่ยวข้องได้ทันที',
+    tip: 'กดปุ่ม "อ่านทั้งหมด" ภายในรายการแจ้งเตือนเพื่อล้างตัวเลขค้างอ่าน',
     sceneKey: 'common-basics',
     hotspot: { x: 89, y: 2, w: 8, h: 12, arrowFrom: 'bottom' },
   },
@@ -92,11 +89,11 @@ const ADMIN_COMMON_STEPS: TourStep[] = [
     routePath: '/admin/overview',
     targetSelectors: ['[data-tour="header-profile-theme"]'],
     pointerSide: 'bottom',
-    calloutLabel: 'โปรไฟล์ & โหมดมืด',
-    title: 'เปลี่ยนโหมดสว่าง/มืด และแก้ไขโปรไฟล์',
-    dialogue:
-      'กดปุ่มพระจันทร์/ดวงอาทิตย์เพื่อสลับโหมดสว่าง-มืดได้ตามสบาย และกดที่ชื่อโปรไฟล์เพื่ออัปโหลดรูป แก้ชื่อ เปลี่ยนรหัสผ่าน หรือออกจากระบบ',
-    tip: 'ระบบจะจำธีมสีที่คุณเลือกไว้ให้โดยอัตโนมัติในครั้งถัดไป',
+    calloutLabel: 'โปรไฟล์และการแสดงผล',
+    title: 'จัดการบัญชีส่วนตัวและสลับโหมดการแสดงผล',
+    description:
+      'กดที่ชื่อบัญชีผู้ใช้เพื่อแก้ไขข้อมูลส่วนตัว เปลี่ยนรูปโปรไฟล์ เปลี่ยนรหัสผ่าน หรือออกจากระบบ และสามารถสลับโหมดสว่าง/โหมดมืดได้จากปุ่มไอคอนด้านข้าง',
+    tip: 'ระบบจะบันทึกค่าธีมการแสดงผลที่คุณเลือกไว้โดยอัตโนมัติ',
     sceneKey: 'common-basics',
     hotspot: { x: 64, y: 2, w: 24, h: 12, arrowFrom: 'bottom' },
   },
@@ -112,11 +109,11 @@ const USER_COMMON_STEPS = (routePath: string): TourStep[] => [
       '[data-tour="header-hamburger"]',
     ],
     pointerSide: 'right',
-    calloutLabel: 'เมนูหลักของคุณ',
-    title: 'สลับใช้งานแต่ละหน้าจากแถบเมนู',
-    dialogue:
-      'แถบเมนูนี้พาคุณไปได้ทุกหน้าตามสิทธิ์ของคุณ บนคอมพิวเตอร์จะอยู่ด้านซ้ายมือ (ซ่อน/แสดงได้จากปุ่ม ☰) และบนมือถือจะอยู่ด้านล่างให้กดถนัดมือ!',
-    tip: 'เมนู "คู่มือการใช้งาน" พร้อมให้กลับมาเปิดทัวร์ทบทวนได้ตลอดเวลา',
+    calloutLabel: 'แถบเมนูนำทางหลัก',
+    title: 'เลือกหน้าการทำงานตามสิทธิ์ของคุณ',
+    description:
+      'ใช้แถบเมนูหลักนี้ในการสลับหน้าการทำงานทั้งหมดที่บัญชีของคุณได้รับสิทธิ์ บนหน้าจอคอมพิวเตอร์แสดงด้านซ้าย (ย่อ-ขยายได้) และบนมือถือแสดงเป็นแถบด้านล่าง',
+    tip: 'สามารถกลับมาเปิดคู่มือการใช้งานและระบบนำชมซ้ำได้ทุกเมื่อ',
     sceneKey: 'common-basics',
     hotspot: { x: 2, y: 12, w: 22, h: 84, arrowFrom: 'right' },
   },
@@ -125,11 +122,11 @@ const USER_COMMON_STEPS = (routePath: string): TourStep[] => [
     routePath,
     targetSelectors: ['[data-tour="header-bell"]'],
     pointerSide: 'bottom',
-    calloutLabel: 'แจ้งเตือนสถานะ',
-    title: 'ติดตามข่าวสารผ่านกระดิ่งแจ้งเตือน',
-    dialogue:
-      'เมื่อแอดมินอนุมัติหรือไม่อนุมัติคำขอของคุณ หรือมีสินค้าใกล้หมด กระดิ่งตรงนี้จะขึ้นตัวเลขสีแดงทันที แตะดูแล้วกดไปยังรายการนั้นได้เลย',
-    tip: 'ระบบซิงค์แบบเรียลไทม์ เห็นผลอนุมัติทันทีไม่ต้องรอรีเฟรช',
+    calloutLabel: 'ศูนย์การแจ้งเตือน',
+    title: 'รับแจ้งเตือนผลการอนุมัติและสถานะสินค้า',
+    description:
+      'เมื่อผู้ดูแลระบบอนุมัติหรือไม่อนุมัติคำขอสินค้า หรือมีสินค้าใกล้หมดในคลัง จะมีจุดแจ้งเตือนแสดงที่ไอคอนกระดิ่ง กดเพื่อตรวจสอบและเข้าสู่รายการได้ทันที',
+    tip: 'ข้อมูลอัปเดตแบบเรียลไทม์โดยไม่จำเป็นต้องรีเฟรชหน้าเว็บ',
     sceneKey: 'common-basics',
     hotspot: { x: 89, y: 2, w: 8, h: 12, arrowFrom: 'bottom' },
   },
@@ -138,39 +135,38 @@ const USER_COMMON_STEPS = (routePath: string): TourStep[] => [
     routePath,
     targetSelectors: ['[data-tour="header-profile-theme"]'],
     pointerSide: 'bottom',
-    calloutLabel: 'โปรไฟล์ & ธีมสี',
-    title: 'ปรับแต่งโปรไฟล์ รหัสผ่าน และโหมดมืด',
-    dialogue:
-      'แตะปุ่มไอคอนพระจันทร์/ดวงอาทิตย์เพื่อสลับโหมดมืด-สว่าง หรือแตะชื่อของคุณเพื่อเปลี่ยนรูปโปรไฟล์ เปลี่ยนรหัสผ่าน และออกจากระบบ',
-    tip: 'รหัสผ่านใหม่ควรมีอย่างน้อย 8 ตัวอักษรเพื่อความปลอดภัย',
+    calloutLabel: 'โปรไฟล์และการแสดงผล',
+    title: 'แก้ไขโปรไฟล์ รหัสผ่าน และธีมสี',
+    description:
+      'กดที่ชื่อบัญชีของคุณเพื่อปรับปรุงชื่อที่แสดง รูปโปรไฟล์ หรือเปลี่ยนรหัสผ่านของตนเอง รวมถึงสามารถสลับโหมดสว่าง/โหมดมืดได้จากปุ่มไอคอนด้านข้าง',
+    tip: 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
     sceneKey: 'common-basics',
     hotspot: { x: 64, y: 2, w: 24, h: 12, arrowFrom: 'bottom' },
   },
 ];
 
-export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
+export const ROLE_TOUR_SECTIONS: Record<ManualAudience, TourSectionGuide[]> = {
   admin: [
     {
       id: 'tour-admin-overview',
       sectionId: 'admin-overview',
-      stageNumber: 1,
-      shortTitle: 'ภาพรวมคลัง',
-      title: 'ด่าน 1: ภาพรวมคลังสินค้า (Overview)',
-      subtitle: 'ดูตัวเลข KPI กราฟโดนัท และเจาะดูสินค้าต้องเติมแบบทันใจ',
+      orderNumber: 1,
+      shortTitle: 'ภาพรวมคลังสินค้า',
+      title: 'ส่วนที่ 1: ภาพรวมคลังสินค้า (Overview)',
+      subtitle: 'ติดตามตัวชี้วัด KPI กราฟสัดส่วนสต๊อก และสรุปรายหมวดหมู่แบบเรียลไทม์',
       routePath: '/admin/overview',
       sceneKey: 'admin-overview',
-      accent: 'blue',
       steps: [
         {
           id: 'admin-ov-kpi',
           routePath: '/admin/overview',
           targetSelectors: ['[data-tour="overview-kpi"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'แตะการ์ดเพื่อกรอง!',
-          title: 'การ์ด KPI สรุปสถานะทั้งคลัง',
-          dialogue:
-            'ยินดีต้อนรับสู่หน้าภาพรวม! การ์ด 3 ใบด้านบนนี้ไม่ใช่แค่ตัวเลขโชว์ แต่กดเพื่อกรองรายการสินค้าด้านล่างได้ทันที ลองแตะ "ต้องเติม" เพื่อดูเฉพาะของที่ใกล้หมดหรือหมดได้เลย',
-          tip: 'แตะการ์ดเดิมซ้ำอีกครั้งเพื่อยกเลิกตัวกรองและกลับมาดูทั้งหมด',
+          calloutLabel: 'การ์ดสรุปตัวเลข KPI',
+          title: 'กรองข้อมูลอย่างรวดเร็วจากการ์ดสรุปสถานะ',
+          description:
+            'การ์ดทั้ง 3 ใบด้านบนแสดงจำนวนสินค้าทั้งหมด สินค้าปกติ และสินค้าต้องเติม สามารถกดที่แต่ละการ์ดเพื่อกรองรายการสินค้าด้านล่างตามสถานะนั้นได้ทันที',
+          tip: 'กดซ้ำที่การ์ดเดิมเพื่อยกเลิกตัวกรองและแสดงสินค้าทั้งหมด',
           sceneKey: 'admin-overview',
           hotspot: { x: 26, y: 16, w: 70, h: 19, arrowFrom: 'bottom' },
         },
@@ -179,11 +175,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           routePath: '/admin/overview',
           targetSelectors: ['[data-tour="overview-donut"]'],
           pointerSide: 'right',
-          calloutLabel: 'กราฟโดนัทกดได้!',
-          title: 'กราฟโดนัทสัดส่วนสต๊อก',
-          dialogue:
-            'กราฟนี้แสดงสัดส่วนสินค้า "ปกติ / ใกล้หมด / หมด" แบบเรียลไทม์ คุณสามารถจิ้มที่วงกลมสีหรือปุ่มด้านข้าง (ปกติ, ใกล้หมด, หมด) เพื่อคัดเฉพาะกลุ่มนั้นออกมาดูได้ทันที!',
-          tip: 'สีเขียว = ปกติ, สีเหลือง = ใกล้หมด, สีแดง = หมดสต๊อก',
+          calloutLabel: 'กราฟสัดส่วนสต๊อก',
+          title: 'วิเคราะห์สัดส่วนสต๊อกด้วยกราฟโดนัท',
+          description:
+            'แสดงร้อยละของสินค้าที่อยู่ในเกณฑ์ปกติ ใกล้หมด และหมดสต๊อก สามารถกดเลือกบนส่วนของกราฟหรือรายการด้านข้างเพื่อคัดกรองรายการสินค้าเฉพาะสถานะได้',
+          tip: 'สีเขียวหมายถึงปกติ สีเหลืองหมายถึงใกล้หมด และสีแดงหมายถึงหมดสต๊อก',
           sceneKey: 'admin-overview',
           hotspot: { x: 26, y: 38, w: 34, h: 31, arrowFrom: 'right' },
         },
@@ -192,10 +188,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           routePath: '/admin/overview',
           targetSelectors: ['[data-tour="overview-categories"]'],
           pointerSide: 'left',
-          calloutLabel: 'เจาะรายหมวดหมู่',
-          title: 'สรุปสถานะแยกตามหมวดหมู่',
-          dialogue:
-            'อยากรู้ว่าหมวด "เครื่องดื่ม" หรือ "ของใช้" มีอะไรต้องเติมบ้าง? แตะแถบหมวดหมู่ตรงนี้เพื่อกรองเฉพาะหมวดนั้น แถบสีแดงจะช่วยเตือนหมวดที่ต้องรีบเติมก่อน!',
+          calloutLabel: 'สรุปตามหมวดหมู่',
+          title: 'ตรวจสอบความพร้อมของสต๊อกแยกตามหมวดหมู่',
+          description:
+            'แสดงสัดส่วนสินค้าพร้อมใช้งานในแต่ละหมวดหมู่ พร้อมระบุจำนวนรายการที่ต้องเติม กดที่ชื่อหมวดหมู่เพื่อเจาะดูรายการเฉพาะหมวดนั้นได้ทันที',
           sceneKey: 'admin-overview',
           hotspot: { x: 62, y: 38, w: 34, h: 31, arrowFrom: 'left' },
         },
@@ -207,10 +203,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="overview-products"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'แตะเพื่อปรับสต๊อกไว',
-          title: 'รายการสินค้าเรียงตามความเร่งด่วน',
-          dialogue:
-            'สินค้าที่ "หมด" และ "ใกล้หมด" จะถูกดันขึ้นมาอยู่ด้านบนเสมอ! แตะที่การ์ดสินค้าใบไหนก็ได้ ระบบจะพาไปหน้าอัปเดตสถานะของชิ้นนั้นทันที',
+          calloutLabel: 'รายการสินค้าเร่งด่วน',
+          title: 'เข้าสู่อัปเดตสถานะสินค้าได้โดยตรงจากการ์ดรายการ',
+          description:
+            'ระบบจัดเรียงสินค้าที่หมดและใกล้หมดไว้ด้านบนสุดโดยอัตโนมัติ เมื่อกดที่รายการใดๆ ระบบจะนำไปยังหน้าอัปเดตสถานะของสินค้านั้นทันที',
           sceneKey: 'admin-overview',
           hotspot: { x: 26, y: 73, w: 70, h: 22, arrowFrom: 'top' },
         },
@@ -219,13 +215,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-admin-products',
       sectionId: 'admin-products',
-      stageNumber: 2,
-      shortTitle: 'จัดการสินค้า',
-      title: 'ด่าน 2: จัดการสินค้าและสต๊อก (Products)',
-      subtitle: 'เพิ่มสินค้าใหม่ ปรับยอดคงเหลือด้วยปุ่ม +/− และตั้งไม่ใช้งาน',
+      orderNumber: 2,
+      shortTitle: 'จัดการสินค้าและสต๊อก',
+      title: 'ส่วนที่ 2: จัดการสินค้าและสต๊อก (Products)',
+      subtitle: 'เพิ่มสินค้าใหม่ ปรับยอดคงเหลือ แก้ไขข้อมูล และจัดการรายการไม่ใช้งาน',
       routePath: '/admin/products',
       sceneKey: 'admin-products',
-      accent: 'emerald',
       steps: [
         {
           id: 'admin-prod-add',
@@ -235,11 +230,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="products-top"]',
           ],
           pointerSide: 'bottom',
-          calloutLabel: 'เพิ่มสินค้าที่นี่!',
-          title: 'ปุ่ม "+ เพิ่มสินค้าใหม่" (เพิ่มหลายชิ้นรวดได้)',
-          dialogue:
-            'จะเพิ่มสินค้าเข้าคลัง กดปุ่มนี้เลย! เลือกได้ทั้งแบบ "นับเป็นจำนวน" และ "เลือกสถานะ" แถมกด "+ เพิ่มลงรายการ" เพื่อเพิ่มหลายสินค้าพร้อมกันในครั้งเดียวได้ด้วย',
-          tip: 'การ์ดด้านซ้ายจะคอยสรุปจำนวนสินค้าที่หมดและใกล้หมดให้เห็นตลอดเวลา',
+          calloutLabel: 'ปุ่มเพิ่มสินค้าใหม่',
+          title: 'เพิ่มสินค้าเข้าคลัง (รองรับทั้งรายชิ้นและหลายรายการ)',
+          description:
+            'กดปุ่ม "+ เพิ่มสินค้าใหม่" เพื่อกำหนดชื่อ หมวดหมู่ รูปภาพ และวิธีติดตามสต๊อก (แบบนับจำนวนหรือเลือกสถานะ) พร้อมรองรับการสะสมเพิ่มหลายรายการในครั้งเดียว',
+          tip: 'กล่องสรุปด้านซ้ายแสดงยอดสินค้าที่หมดและใกล้หมดแบบเรียลไทม์',
           sceneKey: 'admin-products',
           hotspot: { x: 69, y: 16, w: 27, h: 13, arrowFrom: 'left' },
         },
@@ -248,10 +243,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           routePath: '/admin/products',
           targetSelectors: ['[data-tour="products-toolbar"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'ค้นหา & ตัวกรอง',
-          title: 'ค้นหาและกรองสินค้าในพริบตา',
-          dialogue:
-            'พิมพ์ชื่อสินค้าในช่องค้นหา หรือใช้ปุ่มเลือกหมวดหมู่และปุ่มกรองสถานะ (หมด / ใกล้หมด / มีพอ) ร่วมกัน เพื่อหาของที่ต้องการได้ภายในไม่กี่วินาที',
+          calloutLabel: 'แถบค้นหาและตัวกรอง',
+          title: 'ค้นหาและคัดกรองสินค้าตามหมวดหมู่หรือสถานะ',
+          description:
+            'ใช้ช่องค้นหาร่วมกับตัวกรองหมวดหมู่และสถานะ (หมด / ใกล้หมด / มีพอ) เพื่อเข้าถึงรายการสินค้าที่ต้องการตรวจสอบหรือปรับปรุงยอดได้อย่างแม่นยำ',
           sceneKey: 'admin-products',
           hotspot: { x: 26, y: 31, w: 46, h: 14, arrowFrom: 'bottom' },
         },
@@ -263,10 +258,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="products-toolbar"]',
           ],
           pointerSide: 'bottom',
-          calloutLabel: 'ตั้งไม่ใช้งานโดยไม่ลบ',
-          title: 'ตั้งสินค้าเป็นไม่ใช้งาน & กู้คืนได้ทุกเมื่อ',
-          dialogue:
-            'สินค้าไหนพักใช้งานชั่วคราวไม่ต้องลบ! กดปุ่ม "ไม่ใช้งาน" เพื่อเลือกตั้งเป็นไม่ใช้งานหลายชิ้นพร้อมกัน ข้อมูลเดิมจะยังอยู่ครบและกดดู/กู้คืนได้ที่ปุ่ม "รายการที่ไม่ใช้งาน"',
+          calloutLabel: 'จัดการรายการไม่ใช้งาน',
+          title: 'ตั้งสินค้าเป็นไม่ใช้งานชั่วคราวโดยไม่สูญเสียประวัติ',
+          description:
+            'สำหรับสินค้าที่พักการใช้งานชั่วคราว สามารถกดปุ่ม "ไม่ใช้งาน" เพื่อนำออกจากรายการหลักหลายรายการพร้อมกัน โดยข้อมูลและประวัติเดิมยังคงอยู่ครบและนำกลับมาใช้งานได้ตลอดเวลา',
           sceneKey: 'admin-products',
           hotspot: { x: 74, y: 31, w: 22, h: 14, arrowFrom: 'bottom' },
         },
@@ -278,11 +273,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="products-grid"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'ปรับยอดด้วย − / +',
-          title: 'อัปเดตยอดคงเหลือหรือสถานะบนการ์ด',
-          dialogue:
-            'บนการ์ดสินค้า กดปุ่ม − / + หรือพิมพ์เลขเพิ่ม-ลด ระบบจะโชว์ยอดใหม่ให้ดูก่อน (เช่น 5 → 10) แล้วกด "บันทึกยอด" ส่วนปุ่ม "แก้ไข" และ "สถานะ" มุมขวาบนเอาไว้ปรับรายละเอียดเพิ่มเติม',
-          tip: 'สินค้าแบบเลือกสถานะสามารถแตะปุ่ม มีพอ / ใกล้หมด / หมด ได้ทันทีโดยไม่ต้องนับชิ้น',
+          calloutLabel: 'การ์ดควบคุมยอดสต๊อก',
+          title: 'ปรับยอดคงเหลือ เปลี่ยนสถานะ และแก้ไขข้อมูลบนการ์ด',
+          description:
+            'ใช้ปุ่ม − / + หรือระบุตัวเลขเพิ่ม-ลด เพื่อตรวจสอบยอดใหม่ก่อนกด "บันทึกยอด" ส่วนสินค้าแบบเลือกสถานะสามารถกดเปลี่ยนได้โดยตรง พร้อมปุ่ม "แก้ไข" และ "สถานะ" มุมขวาบน',
+          tip: 'ทุกการปรับยอดจะถูกบันทึกชื่อผู้ดำเนินการและเวลาลงในประวัติโดยอัตโนมัติ',
           sceneKey: 'admin-products',
           hotspot: { x: 26, y: 49, w: 34, h: 44, arrowFrom: 'right' },
         },
@@ -291,13 +286,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-admin-requests',
       sectionId: 'admin-requests',
-      stageNumber: 3,
-      shortTitle: 'คำขอสินค้า',
-      title: 'ด่าน 3: อนุมัติคำขอสินค้า (Requests)',
-      subtitle: 'ตรวจคำขอจากพนักงาน กดอนุมัติ/ไม่อนุมัติ และดูประวัติย้อนหลัง',
+      orderNumber: 3,
+      shortTitle: 'อนุมัติคำขอสินค้า',
+      title: 'ส่วนที่ 3: ตรวจสอบและอนุมัติคำขอสินค้า (Requests)',
+      subtitle: 'พิจารณาอนุมัติหรือไม่อนุมัติคำขอจากพนักงาน พร้อมตรวจสอบประวัติย้อนหลัง',
       routePath: '/admin/requests',
       sceneKey: 'admin-requests',
-      accent: 'amber',
       steps: [
         {
           id: 'admin-req-tabs',
@@ -305,10 +299,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="admin-req-tab-pending"]',
           targetSelectors: ['[data-tour="admin-req-controls"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'ค้นหา & สลับแท็บ',
-          title: 'แท็บคำขอรออนุมัติ vs ประวัติคำขอ',
-          dialogue:
-            'ด้านบนนี้ใช้ค้นหาคำขอตามชื่อพนักงานหรือชื่อสินค้า และสลับดูระหว่าง "คำขอสินค้า" ที่รอคุณพิจารณา กับ "ประวัติคำขอสินค้า" ที่เคยจัดการไปแล้ว',
+          calloutLabel: 'แถบค้นหาและสลับแท็บ',
+          title: 'สลับดูคำขอรออนุมัติและประวัติคำขอทั้งหมด',
+          description:
+            'ใช้ช่องค้นหาเพื่อค้นหาตามชื่อพนักงานหรือชื่อสินค้า และเลือกแท็บ "คำขอสินค้า" เพื่อจัดการคำขอที่รอพิจารณา หรือแท็บ "ประวัติคำขอสินค้า" เพื่อตรวจสอบรายการย้อนหลัง',
           sceneKey: 'admin-requests',
           hotspot: { x: 26, y: 16, w: 70, h: 14, arrowFrom: 'bottom' },
         },
@@ -321,11 +315,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="admin-req-content"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'อนุมัติ / ไม่อนุมัติ',
-          title: 'พิจารณาคำขอและเพิ่มสินค้าใหม่ในคลิกเดียว',
-          dialogue:
-            'เมื่อกด "อนุมัติ" หากเป็นสินค้าใหม่ ระบบจะให้ตั้งค่าหมวดหมู่และขั้นต่ำในหน้าต่างเดียวกัน แล้วส่งเข้าหน้า "รับเข้าคลัง" และ "รายการซื้อ" ให้อัตโนมัติ! หรือกด "ไม่อนุมัติ" เพื่อส่งเหตุผลกลับหาพนักงาน',
-          tip: 'พนักงานผู้ขอจะได้รับแจ้งเตือนที่รูปกระดิ่งทันทีที่คุณกดยืนยัน',
+          calloutLabel: 'ส่วนพิจารณาอนุมัติ',
+          title: 'อนุมัติคำขอ (พร้อมตั้งค่าสินค้าใหม่) หรือไม่อนุมัติพร้อมเหตุผล',
+          description:
+            'เมื่อกด "อนุมัติ" หากมีรายการสินค้าใหม่ ระบบจะให้กำหนดหมวดหมู่และจำนวนขั้นต่ำทันทีแล้วส่งต่อเข้ารายการสั่งซื้อและหน้ารับเข้าคลังอัตโนมัติ หากไม่อนุมัติสามารถระบุเหตุผลเพื่อแจ้งพนักงานได้',
+          tip: 'พนักงานผู้ส่งคำขอจะได้รับแจ้งเตือนผลการพิจารณาผ่านไอคอนกระดิ่งทันที',
           sceneKey: 'admin-requests',
           hotspot: { x: 26, y: 34, w: 70, h: 56, arrowFrom: 'top' },
         },
@@ -335,10 +329,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="admin-req-tab-history"]',
           targetSelectors: ['[data-tour="admin-req-tab-history"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'ดูประวัติย้อนหลัง',
-          title: 'ตรวจสอบประวัติคำขอที่อนุมัติหรือปฏิเสธแล้ว',
-          dialogue:
-            'ในแท็บ "ประวัติคำขอสินค้า" คุณกรองดูเฉพาะที่ "อนุมัติแล้ว" หรือ "ไม่อนุมัติ" ได้ และคำขอที่อนุมัติแล้วจะมีปุ่มลัดพาไปยังหน้ารายการซื้อทันที!',
+          calloutLabel: 'แท็บประวัติคำขอ',
+          title: 'ติดตามประวัติคำขอที่ดำเนินการแล้ว',
+          description:
+            'ในแท็บ "ประวัติคำขอสินค้า" สามารถกรองดูตามสถานะ "ทั้งหมด", "อนุมัติแล้ว" หรือ "ไม่อนุมัติ" และเชื่อมต่อไปยังรายการจัดซื้อในหน้ารายงานสรุปได้โดยตรง',
           sceneKey: 'admin-requests',
           hotspot: { x: 64, y: 16, w: 32, h: 13, arrowFrom: 'bottom' },
         },
@@ -347,24 +341,23 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-admin-receive',
       sectionId: 'admin-receive',
-      stageNumber: 4,
-      shortTitle: 'รับเข้าคลัง',
-      title: 'ด่าน 4: รับสินค้าเข้าคลัง (Receive)',
-      subtitle: 'บันทึกรับของที่ซื้อมาเข้าสต๊อกจริง ทั้งทีละชิ้นและรับหลายรายการรวด',
+      orderNumber: 4,
+      shortTitle: 'รับสินค้าเข้าคลัง',
+      title: 'ส่วนที่ 4: รับสินค้าเข้าคลัง (Receive)',
+      subtitle: 'บันทึกรับสินค้าที่จัดซื้อเข้ามาสู่คลังจริง รองรับทั้งรายชิ้นและหลายรายการ',
       routePath: '/admin/receive',
       sceneKey: 'admin-receive',
-      accent: 'emerald',
       steps: [
         {
           id: 'admin-rcv-summary',
           routePath: '/admin/receive',
           targetSelectors: ['[data-tour="receive-summary"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'รับหลายรายการรวด!',
-          title: 'สรุปรายการรอรับของ & โหมดรับหลายรายการ',
-          dialogue:
-            'หน้านี้รวมสินค้าที่ต้องเติมและคำขอที่อนุมัติแล้วไว้ที่เดียว! ถ้าของมาส่งทีเดียวหลายกล่อง กดปุ่ม "รับเข้าหลายรายการ" เพื่อติ๊กเลือกและรับเข้าคลังพร้อมกันได้ไวสุดๆ',
-          tip: 'หากรอบนี้ไม่ได้ซื้อบางรายการ กด "ยกเลิกหลายรายการ" เพื่อข้ามรอบไว้ก่อนได้',
+          calloutLabel: 'สรุปและโหมดรับหลายรายการ',
+          title: 'ตรวจสอบยอดรอรับเข้าคลังและรับเข้าพร้อมกันหลายรายการ',
+          description:
+            'รวบรวมทั้งรายการเติมสต๊อกและคำขอพนักงานที่อนุมัติแล้วไว้ในที่เดียว สามารถกด "รับเข้าหลายรายการ" เมื่อมีสินค้าส่งมอบพร้อมกันหลายชิ้น หรือ "ยกเลิกหลายรายการ" เพื่อข้ามรอบการจัดซื้อ',
+          tip: 'รายการที่ข้ามรอบสามารถกดคืนกลับเข้าสู่รายการรับเข้าคลังได้ภายหลัง',
           sceneKey: 'admin-receive',
           hotspot: { x: 26, y: 17, w: 70, h: 19, arrowFrom: 'bottom' },
         },
@@ -373,10 +366,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           routePath: '/admin/receive',
           targetSelectors: ['[data-tour="receive-controls"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'กรองตามที่มา',
-          title: 'ค้นหาและแยกดู เติมสต๊อก / คำขอพนักงาน',
-          dialogue:
-            'ใช้ช่องค้นหาหรือแตะปุ่ม "เติมสต๊อก" / "คำขอพนักงาน" เพื่อแยกตรวจรับสินค้าที่มาส่งได้สะดวก ไม่สับสน',
+          calloutLabel: 'ตัวกรองที่มาของรายการ',
+          title: 'ค้นหาและคัดแยกตามที่มาของรายการจัดซื้อ',
+          description:
+            'ใช้ช่องค้นหาและตัวเลือกกรอง "ทั้งหมด", "เติมสต๊อก" หรือ "คำขอพนักงาน" เพื่อตรวจนับและตรวจสอบสินค้าที่มาส่งได้อย่างเป็นระบบ',
           sceneKey: 'admin-receive',
           hotspot: { x: 26, y: 39, w: 70, h: 14, arrowFrom: 'bottom' },
         },
@@ -388,10 +381,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="receive-list"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'กดรับเข้าคลังตรงนี้',
-          title: 'กด "รับเข้าคลัง" เพื่อบวกสต๊อกอัตโนมัติ',
-          dialogue:
-            'เมื่อของถึงคลัง กดปุ่มสีเขียว "รับเข้าคลัง" แล้วตรวจจำนวนจริงที่ได้รับ ระบบจะบวกยอดเข้าคลัง บันทึกประวัติ และปิดรายการคำขอให้อัตโนมัติทันที!',
+          calloutLabel: 'ปุ่มบันทึกรับเข้าคลัง',
+          title: 'ยืนยันจำนวนรับจริงเพื่อปรับเพิ่มยอดสต๊อกอัตโนมัติ',
+          description:
+            'กดปุ่ม "รับเข้าคลัง" บนรายการที่ได้รับสินค้าแล้ว จากนั้นยืนยันจำนวนจริงและหมายเหตุ ระบบจะบวกยอดเข้าสต๊อกและปิดสถานะคำขอที่เชื่อมโยงให้โดยอัตโนมัติ',
           sceneKey: 'admin-receive',
           hotspot: { x: 26, y: 56, w: 70, h: 36, arrowFrom: 'top' },
         },
@@ -400,13 +393,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-admin-users',
       sectionId: 'admin-users',
-      stageNumber: 5,
-      shortTitle: 'จัดการพนักงาน',
-      title: 'ด่าน 5: จัดการพนักงานและสิทธิ์ (Users)',
-      subtitle: 'สร้างบัญชีใหม่ มอบหมายสิทธิ์อัปเดตสต๊อก และรีเซ็ตรหัสผ่าน',
+      orderNumber: 5,
+      shortTitle: 'จัดการพนักงานและสิทธิ์',
+      title: 'ส่วนที่ 5: จัดการพนักงานและสิทธิ์การใช้งาน (Users)',
+      subtitle: 'สร้างบัญชีพนักงาน มอบหมายสิทธิ์อัปเดตสต๊อก รีเซ็ตรหัสผ่าน และระงับบัญชี',
       routePath: '/admin/users',
       sceneKey: 'admin-users',
-      accent: 'violet',
       steps: [
         {
           id: 'admin-users-add',
@@ -416,10 +408,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="users-topbar"]',
           ],
           pointerSide: 'bottom',
-          calloutLabel: 'สร้างบัญชีใหม่',
-          title: 'เพิ่มบัญชีพนักงานใหม่เข้าสู่ระบบ',
-          dialogue:
-            'กดปุ่ม "เพิ่มผู้ใช้" มุมขวาบนเพื่อสร้างบัญชีให้พนักงานใหม่ กำหนด Username รหัสผ่าน (8 ตัวขึ้นไป) และเลือกสิทธิ์ได้ทันที ทุกคนที่สร้างใหม่จะมีเมนูคู่มือใช้งานติดตัวอัตโนมัติ!',
+          calloutLabel: 'ปุ่มเพิ่มผู้ใช้งาน',
+          title: 'สร้างบัญชีผู้ใช้งานใหม่และกำหนดระดับสิทธิ์',
+          description:
+            'กดปุ่ม "เพิ่มผู้ใช้" เพื่อสร้างบัญชีให้พนักงานใหม่ โดยกำหนด Username ชื่อที่แสดง รหัสผ่าน (อย่างน้อย 8 ตัวอักษร) และเลือกสิทธิ์ที่เหมาะสมกับหน้าที่รับผิดชอบ',
           sceneKey: 'admin-users',
           hotspot: { x: 75, y: 16, w: 21, h: 12, arrowFrom: 'left' },
         },
@@ -431,11 +423,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="users-grid"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'กด "จัดการ" มอบสิทธิ์',
-          title: 'มอบหมายอัปเดตสต๊อก แก้รหัส หรือปิดบัญชี',
-          dialogue:
-            'กดปุ่ม "จัดการ" บนการ์ดพนักงานเพื่อ "มอบหมายอัปเดตสต๊อก" (อัปเกรดเป็นพนักงานรับมอบหมาย), รีเซ็ตรหัสผ่าน หรือ "ปิดการใช้งานบัญชี" เมื่อพนักงานลาออกโดยยังเก็บประวัติเดิมไว้ครบ',
-          tip: 'แนะนำใช้ "ปิดการใช้งานบัญชี" แทนการลบ เพื่อให้ประวัติการนับสต๊อกย้อนหลังยังอยู่สมบูรณ์',
+          calloutLabel: 'เมนูจัดการบัญชีพนักงาน',
+          title: 'มอบหมายสิทธิ์อัปเดตสต๊อก เปลี่ยนรหัสผ่าน หรือปิดการใช้งานบัญชี',
+          description:
+            'กดปุ่ม "จัดการ" บนการ์ดของพนักงานเพื่อมอบหมาย/ยกเลิกสิทธิ์อัปเดตสต๊อก แก้ไขข้อมูล รีเซ็ตรหัสผ่าน หรือปิดการใช้งานบัญชีชั่วคราวโดยยังคงรักษาประวัติการทำงานเดิมไว้ครบถ้วน',
+          tip: 'แนะนำให้ใช้ "ปิดการใช้งานบัญชี" แทนการลบ เพื่อให้ตรวจสอบประวัติย้อนหลังได้เสมอ',
           sceneKey: 'admin-users',
           hotspot: { x: 26, y: 33, w: 70, h: 55, arrowFrom: 'top' },
         },
@@ -444,13 +436,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-admin-reports',
       sectionId: 'admin-reports',
-      stageNumber: 6,
-      shortTitle: 'รายงานสรุป',
-      title: 'ด่าน 6: รายงานสรุปและส่งออก (Reports)',
-      subtitle: 'ดูใบรายการซื้อ ตรวจประวัติทั้งระบบ และส่งออก Text / Excel / PDF',
+      orderNumber: 6,
+      shortTitle: 'รายงานสรุปและส่งออก',
+      title: 'ส่วนที่ 6: รายงานสรุปและส่งออกข้อมูล (Reports)',
+      subtitle: 'สรุปรายการสั่งซื้อ ตรวจสอบประวัติสต๊อกทั้งระบบ และส่งออกเอกสาร',
       routePath: '/admin/reports',
       sceneKey: 'admin-reports',
-      accent: 'cyan',
       steps: [
         {
           id: 'admin-rep-tabs',
@@ -458,10 +449,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="reports-tab-purchase"]',
           targetSelectors: ['[data-tour="reports-tabs"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'เลือกประเภทรายงาน',
-          title: 'สลับดู "รายการซื้อ" และ "ประวัติการเปลี่ยนแปลง"',
-          dialogue:
-            'หน้ารายงานมี 2 แท็บหลัก: "รายการซื้อ" สำหรับสรุปของที่ต้องไปซื้อทั้งหมด และ "ประวัติการเปลี่ยนแปลง" สำหรับตรวจสอบย้อนหลังทุกการเคลื่อนไหวของสต๊อกทั้งระบบ',
+          calloutLabel: 'ตัวเลือกประเภทรายงาน',
+          title: 'เลือกดู "รายการซื้อ" หรือ "ประวัติการเปลี่ยนแปลง"',
+          description:
+            'แท็บ "รายการซื้อ" ใช้สรุปรายการที่ต้องดำเนินการจัดซื้อทั้งหมด ส่วนแท็บ "ประวัติการเปลี่ยนแปลง" ใช้ตรวจสอบบันทึกการปรับสต๊อกและการจัดการสินค้าของพนักงานทุกคนในระบบ',
           sceneKey: 'admin-reports',
           hotspot: { x: 26, y: 17, w: 70, h: 12, arrowFrom: 'bottom' },
         },
@@ -471,11 +462,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="reports-tab-purchase"]',
           targetSelectors: ['[data-tour="reports-export"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'ส่งออก 3 รูปแบบ!',
-          title: 'ส่งออกเป็น Text, Excel (.XLS) หรือ PDF',
-          dialogue:
-            'ปุ่ม "ส่งออก" ตรงนี้เด็ดมาก! เลือกส่งออกเป็น Text (คัดลอกส่งแชต LINE ได้เลย), Excel (.XLS) หรือ PDF พร้อมช่องติ๊กตรวจรับและช่องลงชื่อ ใช้ได้กับทั้ง 2 แท็บ!',
-          tip: 'ตัวกรองที่คุณเลือกอยู่ (เช่น ช่วงวันที่ หรือพนักงาน) จะติดไปกับไฟล์ที่ส่งออกทันที',
+          calloutLabel: 'เมนูส่งออกเอกสาร',
+          title: 'ส่งออกข้อมูลเป็น Text, Excel (.XLS) หรือ PDF',
+          description:
+            'กดปุ่ม "ส่งออก" เพื่อเลือกรูปแบบเอกสารที่ต้องการ ทั้งข้อความสำหรับคัดลอกส่งต่อ ไฟล์ตาราง Excel สำหรับคำนวณ หรือไฟล์ PDF สำหรับพิมพ์และลงนามตรวจรับ',
+          tip: 'เงื่อนไขตัวกรองที่เลือกอยู่จะถูกนำไปใช้กับไฟล์รายงานที่ส่งออกทันที',
           sceneKey: 'admin-reports',
           hotspot: { x: 76, y: 32, w: 20, h: 12, arrowFrom: 'left' },
         },
@@ -485,10 +476,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="reports-tab-changes"]',
           targetSelectors: ['[data-tour="reports-changes-filters"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'กรองวันที่ & พนักงาน',
-          title: 'เจาะดูประวัติละเอียดตามช่วงวันที่และพนักงาน',
-          dialogue:
-            'เมื่อสลับมาที่ "ประวัติการเปลี่ยนแปลง" คุณเลือกช่วงวันที่จากปฏิทิน พ.ศ. กรองเฉพาะพนักงานคนใดคนหนึ่ง หรือกด "ล้างประวัติ" เพื่อเคลียร์ข้อมูลเก่าตามช่วงวันที่ได้เลย',
+          calloutLabel: 'ตัวกรองช่วงวันที่และพนักงาน',
+          title: 'กรองประวัติอย่างละเอียดตามช่วงวันที่ พนักงาน และประเภทงาน',
+          description:
+            'ในแท็บประวัติการเปลี่ยนแปลง สามารถเลือกช่วงวันที่จากปฏิทิน พ.ศ. กรองเฉพาะผู้ดำเนินการที่ต้องการ รวมถึงใช้ปุ่ม "ล้างประวัติ" เพื่อจัดการข้อมูลเก่าตามช่วงวันที่ได้',
           sceneKey: 'admin-reports',
           hotspot: { x: 26, y: 47, w: 70, h: 24, arrowFrom: 'top' },
         },
@@ -497,13 +488,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-admin-basics',
       sectionId: 'common-basics',
-      stageNumber: 7,
-      shortTitle: 'เมนู & เครื่องมือ',
-      title: 'ด่าน 7: แถบนำทาง แจ้งเตือน และโปรไฟล์',
-      subtitle: 'รู้จักปุ่มนำทาง กระดิ่งแจ้งเตือน โหมดมืด และเมนูโปรไฟล์ด้านบน',
+      orderNumber: 7,
+      shortTitle: 'เมนูนำทางและโปรไฟล์',
+      title: 'ส่วนที่ 7: แถบนำทาง การแจ้งเตือน และโปรไฟล์',
+      subtitle: 'เครื่องมือพื้นฐานบนแถบด้านบนและการนำทางที่ใช้ร่วมกันทุกหน้า',
       routePath: '/admin/overview',
       sceneKey: 'common-basics',
-      accent: 'rose',
       steps: ADMIN_COMMON_STEPS,
     },
   ],
@@ -512,13 +502,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-staff-products',
       sectionId: 'staff-products',
-      stageNumber: 1,
-      shortTitle: 'อัปเดตสต๊อก',
-      title: 'ด่าน 1: จัดการและอัปเดตสต๊อกสินค้า',
-      subtitle: 'ตรวจนับสต๊อก ปรับยอดด้วยปุ่ม +/− เพิ่มสินค้า และตั้งไม่ใช้งาน',
+      orderNumber: 1,
+      shortTitle: 'จัดการและอัปเดตสต๊อก',
+      title: 'ส่วนที่ 1: จัดการและอัปเดตสต๊อกสินค้า',
+      subtitle: 'ตรวจนับสต๊อก ปรับยอดคงเหลือ เพิ่มสินค้าใหม่ และตั้งรายการไม่ใช้งาน',
       routePath: '/user/products',
       sceneKey: 'staff-products',
-      accent: 'blue',
       steps: [
         {
           id: 'staff-prod-top',
@@ -528,10 +517,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="products-top"]',
           ],
           pointerSide: 'bottom',
-          calloutLabel: 'เช็กยอด & เพิ่มสินค้า',
-          title: 'สรุปรายการต้องเติม & เพิ่มสินค้าใหม่',
-          dialogue:
-            'ในฐานะพนักงานรับมอบหมาย ด้านบนจะบอกจำนวนสินค้าที่ต้องเติม พร้อมปุ่ม "+ เพิ่มสินค้าใหม่" ให้คุณเพิ่มสินค้าเข้าคลังได้ทั้งทีละชิ้นและหลายชิ้นพร้อมกัน!',
+          calloutLabel: 'สรุปยอดและเพิ่มสินค้า',
+          title: 'ตรวจสอบสรุปรายการต้องเติมและเพิ่มสินค้าใหม่',
+          description:
+            'ด้านบนแสดงจำนวนสินค้าที่หมดและใกล้หมด พร้อมปุ่ม "+ เพิ่มสินค้าใหม่" สำหรับพนักงานรับมอบหมาย เพื่อบันทึกสินค้าใหม่เข้าคลังได้ทั้งทีละรายการและหลายรายการพร้อมกัน',
           sceneKey: 'staff-products',
           hotspot: { x: 69, y: 16, w: 27, h: 13, arrowFrom: 'left' },
         },
@@ -540,10 +529,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           routePath: '/user/products',
           targetSelectors: ['[data-tour="products-toolbar"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'ค้นหา & ตั้งไม่ใช้งาน',
-          title: 'ค้นหา กรองหมวดหมู่/สถานะ และตั้งไม่ใช้งาน',
-          dialogue:
-            'ใช้ช่องค้นหาคู่กับตัวกรองหมวดหมู่และสถานะเพื่อหาสินค้าได้รวดเร็ว และสามารถกด "ไม่ใช้งาน" เพื่อพักสินค้าที่ยังไม่ใช้งานโดยไม่ลบข้อมูลได้ด้วย',
+          calloutLabel: 'ค้นหาและตั้งไม่ใช้งาน',
+          title: 'ค้นหา กรองหมวดหมู่/สถานะ และจัดการรายการไม่ใช้งาน',
+          description:
+            'ใช้ช่องค้นหาร่วมกับตัวกรองหมวดหมู่และสถานะเพื่อค้นหาสินค้าอย่างรวดเร็ว และสามารถใช้ปุ่ม "ไม่ใช้งาน" เพื่อพักสินค้าที่ยังไม่ได้ใช้งานโดยไม่ลบข้อมูลเดิม',
           sceneKey: 'staff-products',
           hotspot: { x: 26, y: 31, w: 70, h: 14, arrowFrom: 'bottom' },
         },
@@ -555,11 +544,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="products-grid"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'ปรับยอดแล้วกดบันทึก!',
-          title: 'ปรับจำนวนคงเหลือหรือสถานะบนการ์ดทันที',
-          dialogue:
-            'กดปุ่ม − / + เพื่อเพิ่ม-ลดจำนวนตามที่นับจริง ระบบจะแสดงตัวอย่างยอดใหม่ให้เห็นก่อนกด "บันทึกยอด" และหากเป็นของแบบเลือกสถานะก็แตะ มีพอ / ใกล้หมด / หมด ได้เลย',
-          tip: 'เมื่อปรับสต๊อกลดลงจนใกล้หมดหรือหมด ระบบจะส่งแจ้งเตือนไปหาแอดมินทันที',
+          calloutLabel: 'ปรับยอดและบันทึก',
+          title: 'ปรับยอดคงเหลือหรือสถานะบนการ์ดสินค้า',
+          description:
+            'กดปุ่ม − / + เพื่อปรับจำนวนให้ตรงกับการตรวจนับจริง ตรวจสอบตัวอย่างยอดใหม่แล้วกด "บันทึกยอด" ส่วนสินค้าแบบเลือกสถานะสามารถกดเลือก มีพอ / ใกล้หมด / หมด ได้โดยตรง',
+          tip: 'เมื่อยอดคงเหลือลดลงถึงเกณฑ์ขั้นต่ำ ระบบจะแจ้งเตือนผู้ดูแลระบบโดยอัตโนมัติ',
           sceneKey: 'staff-products',
           hotspot: { x: 26, y: 49, w: 34, h: 44, arrowFrom: 'right' },
         },
@@ -568,23 +557,22 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-staff-receive',
       sectionId: 'staff-receive',
-      stageNumber: 2,
-      shortTitle: 'รับเข้าคลัง',
-      title: 'ด่าน 2: รับสินค้าเข้าคลัง (Receive)',
-      subtitle: 'บันทึกรับสินค้าที่มาส่งเข้าสต๊อกจริง ทั้งรายชิ้นและหลายรายการ',
+      orderNumber: 2,
+      shortTitle: 'รับสินค้าเข้าคลัง',
+      title: 'ส่วนที่ 2: รับสินค้าเข้าคลัง (Receive)',
+      subtitle: 'บันทึกรับสินค้าที่จัดซื้อเข้ามาสู่คลังจริงอย่างถูกต้องและครบถ้วน',
       routePath: '/user/receive',
       sceneKey: 'staff-receive',
-      accent: 'emerald',
       steps: [
         {
           id: 'staff-rcv-summary',
           routePath: '/user/receive',
           targetSelectors: ['[data-tour="receive-summary"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'รับทีเดียวหลายชิ้น!',
-          title: 'สรุปรายการรอรับของ & โหมดเลือกหลายรายการ',
-          dialogue:
-            'เมื่อของที่สั่งซื้อมาส่งที่คลัง เปิดหน้านี้เลย! ถ้ามาพร้อมกันหลายชิ้น กด "รับเข้าหลายรายการ" เพื่อติ๊กเลือกและบันทึกเข้าคลังทีเดียวได้ประหยัดเวลามาก',
+          calloutLabel: 'โหมดรับหลายรายการ',
+          title: 'สรุปรายการรอรับของและรับเข้าหลายรายการพร้อมกัน',
+          description:
+            'เมื่อสินค้าที่สั่งซื้อถูกจัดส่งถึงคลัง สามารถกดปุ่ม "รับเข้าหลายรายการ" เพื่อเลือกรายการที่มาส่งพร้อมกันและยืนยันรับเข้าคลังในครั้งเดียว',
           sceneKey: 'staff-receive',
           hotspot: { x: 26, y: 17, w: 70, h: 19, arrowFrom: 'bottom' },
         },
@@ -593,10 +581,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           routePath: '/user/receive',
           targetSelectors: ['[data-tour="receive-controls"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'กรองรายการ',
-          title: 'ค้นหาและกรองดู เติมสต๊อก / คำขอพนักงาน',
-          dialogue:
-            'พิมพ์ชื่อสินค้าเพื่อหาของที่เพิ่งแกะกล่อง หรือกดชิปกรองเพื่อแยกดูระหว่างรายการเติมสต๊อกกับรายการจากคำขอพนักงาน',
+          calloutLabel: 'ตัวกรองรายการรับเข้า',
+          title: 'ค้นหาและคัดแยกตามประเภท เติมสต๊อก / คำขอพนักงาน',
+          description:
+            'พิมพ์ชื่อสินค้าเพื่อค้นหาหรือเลือกกรองตามที่มาของรายการ เพื่อให้การตรวจนับรับของเข้าคลังมีความถูกต้องแม่นยำ',
           sceneKey: 'staff-receive',
           hotspot: { x: 26, y: 39, w: 70, h: 14, arrowFrom: 'bottom' },
         },
@@ -608,11 +596,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="receive-list"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'กดรับเข้าคลังที่นี่',
-          title: 'ตรวจนับจริงแล้วกด "รับเข้าคลัง"',
-          dialogue:
-            'กดปุ่มสีเขียว "รับเข้าคลัง" กรอกจำนวนที่รับจริงและหมายเหตุ แล้วกดยืนยัน ยอดจะถูกบวกเข้าสต๊อกและบันทึกลงประวัติทันที',
-          tip: 'กรุณาตรวจนับจำนวนจริงก่อนกดยืนยันทุกครั้งนะ!',
+          calloutLabel: 'ปุ่มรับเข้าคลัง',
+          title: 'ตรวจนับจำนวนจริงแล้วกด "รับเข้าคลัง"',
+          description:
+            'กดปุ่ม "รับเข้าคลัง" บนรายการที่ได้รับ จากนั้นระบุจำนวนที่ตรวจนับได้จริงและหมายเหตุ ยอดคงเหลือในคลังและบันทึกประวัติจะอัปเดตทันที',
+          tip: 'กรุณาตรวจสอบจำนวนสินค้าจริงให้ครบถ้วนก่อนกดยืนยันทุกครั้ง',
           sceneKey: 'staff-receive',
           hotspot: { x: 26, y: 56, w: 70, h: 36, arrowFrom: 'top' },
         },
@@ -621,13 +609,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-staff-requests',
       sectionId: 'staff-requests',
-      stageNumber: 3,
+      orderNumber: 3,
       shortTitle: 'คำขอสินค้า',
-      title: 'ด่าน 3: ส่งคำขอสินค้าและติดตามผล',
-      subtitle: 'ขอเติมสินค้าเดิมหรือเสนอเพิ่มสินค้าใหม่หลายรายการในคำขอเดียว',
+      title: 'ส่วนที่ 3: ส่งคำขอสินค้าและติดตามผล',
+      subtitle: 'สร้างคำขอสั่งซื้อสินค้าใหม่หรือเติมสินค้าเดิมหลายรายการในคำขอเดียว',
       routePath: '/user/requests',
       sceneKey: 'user-requests',
-      accent: 'amber',
       steps: [
         {
           id: 'staff-req-tabs',
@@ -635,10 +622,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-new"]',
           targetSelectors: ['[data-tour="user-req-tabs"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'สลับแท็บตรงนี้',
+          calloutLabel: 'แถบสลับแท็บคำขอ',
           title: 'สลับระหว่าง "ขอสินค้า" และ "คำขอของฉัน"',
-          dialogue:
-            'อยากสั่งซื้อของใหม่หรือเติมของเดิม กดแท็บ "ขอสินค้า" และหากต้องการเช็กว่าแอดมินอนุมัติหรือยัง ให้กดแท็บ "คำขอของฉัน"',
+          description:
+            'เลือกแท็บ "ขอสินค้า" เพื่อสร้างใบคำขอสั่งซื้อส่งให้ผู้ดูแลระบบพิจารณา และเลือกแท็บ "คำขอของฉัน" เพื่อตรวจสอบสถานะการอนุมัติย้อนหลัง',
           sceneKey: 'user-requests',
           hotspot: { x: 34, y: 15, w: 54, h: 11, arrowFrom: 'bottom' },
         },
@@ -648,10 +635,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-new"]',
           targetSelectors: ['[data-tour="user-req-mode"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'เลือกสินค้าใหม่/เดิม',
-          title: 'เลือก "+ สินค้าใหม่" หรือ "เลือกจากคลังเดิม"',
-          dialogue:
-            'ถ้าเป็นของที่ยังไม่มีในระบบเลือก "+ สินค้าใหม่" แล้วกรอกชื่อ-หมวด-หน่วยนับ แต่ถ้ามีในคลังแล้วเลือก "เลือกจากคลังเดิม" เพื่อเลือกชื่อและดูยอดคงเหลือปัจจุบันได้เลย',
+          calloutLabel: 'เลือกที่มาของสินค้า',
+          title: 'เลือกรูปแบบ "+ สินค้าใหม่" หรือ "เลือกจากคลังเดิม"',
+          description:
+            'เลือก "+ สินค้าใหม่" สำหรับรายการที่ยังไม่มีในระบบ หรือเลือก "เลือกจากคลังเดิม" เพื่อค้นหาชื่อสินค้าที่มีอยู่แล้วพร้อมตรวจสอบยอดคงเหลือปัจจุบัน',
           sceneKey: 'user-requests',
           hotspot: { x: 30, y: 31, w: 62, h: 12, arrowFrom: 'bottom' },
         },
@@ -661,10 +648,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-new"]',
           targetSelectors: ['[data-tour="user-req-submit-area"]'],
           pointerSide: 'top',
-          calloutLabel: 'รวมหลายรายการแล้วส่ง!',
-          title: 'เพิ่มหลายรายการในคำขอเดียวแล้วกดส่ง',
-          dialogue:
-            'กดปุ่ม "+ เพิ่มลงรายการคำขอ" เพื่อสะสมของหลายอย่างในใบคำขอเดียว ใส่หมายเหตุเพิ่มเติม แล้วกด "ส่งคำขอสินค้า" ส่งตรงถึงแอดมินได้เลย!',
+          calloutLabel: 'รวมรายการและส่งคำขอ',
+          title: 'เพิ่มได้หลายรายการในคำขอเดียวแล้วกดส่งคำขอ',
+          description:
+            'ใช้ปุ่ม "+ เพิ่มลงรายการคำขอ" เพื่อรวมสินค้าหลายรายการไว้ในใบคำขอเดียวกัน ระบุเหตุผลหรือรายละเอียดเพิ่มเติม แล้วกด "ส่งคำขอสินค้า"',
           sceneKey: 'user-requests',
           hotspot: { x: 30, y: 74, w: 62, h: 20, arrowFrom: 'top' },
         },
@@ -674,10 +661,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-mine"]',
           targetSelectors: ['[data-tour="user-req-mine-area"]'],
           pointerSide: 'top',
-          calloutLabel: 'ติดตามผลอนุมัติ',
-          title: 'เช็กสถานะ ยกเลิก หรือส่งคำขอใหม่อีกครั้ง',
-          dialogue:
-            'ในแท็บ "คำขอของฉัน" ดูสถานะได้ครบ (รออนุมัติ / อนุมัติแล้ว / ไม่อนุมัติ) ถ้าถูกปฏิเสธก็อ่านเหตุผลจากแอดมินแล้วกดส่งคำขอใหม่โดยไม่ต้องพิมพ์ซ้ำทั้งหมด!',
+          calloutLabel: 'ติดตามสถานะคำขอ',
+          title: 'ตรวจสอบสถานะ ยกเลิก หรือส่งคำขอใหม่อีกครั้ง',
+          description:
+            'ในแท็บ "คำขอของฉัน" สามารถกรองดูตามสถานะ ยกเลิกคำขอที่รออนุมัติ และหากคำขอถูกปฏิเสธสามารถอ่านเหตุผลพร้อมกดส่งคำขอใหม่โดยดึงรายการเดิมมาแก้ไขได้ทันที',
           sceneKey: 'user-requests-mine',
           hotspot: { x: 26, y: 38, w: 70, h: 55, arrowFrom: 'top' },
         },
@@ -686,23 +673,22 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-staff-history',
       sectionId: 'staff-history',
-      stageNumber: 4,
-      shortTitle: 'ประวัติของฉัน',
-      title: 'ด่าน 4: ประวัติการทำงานของฉัน (History)',
-      subtitle: 'ตรวจสอบบันทึกการอัปเดตสต๊อกและรับเข้าคลังย้อนหลังตามวันที่',
+      orderNumber: 4,
+      shortTitle: 'ประวัติการทำงาน',
+      title: 'ส่วนที่ 4: ประวัติการทำงานของฉัน (History)',
+      subtitle: 'ตรวจสอบบันทึกการนับสต๊อกและการรับสินค้าเข้าคลังย้อนหลังตามวันที่',
       routePath: '/user/history',
       sceneKey: 'user-history',
-      accent: 'violet',
       steps: [
         {
           id: 'staff-hist-filters',
           routePath: '/user/history',
           targetSelectors: ['[data-tour="history-filters"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'เลือกช่วงวันที่ & ค้นหา',
-          title: 'กรองประวัติตามช่วงวันที่และชื่อสินค้า',
-          dialogue:
-            'กดปุ่ม "เลือกช่วงวันที่" เพื่อดูเฉพาะวันนี้, 7 วันล่าสุด, 30 วันล่าสุด หรือกำหนดวันเอง และพิมพ์ชื่อสินค้าเพื่อค้นหารายการที่ต้องการได้ทันที',
+          calloutLabel: 'ตัวกรองช่วงวันที่และคำค้นหา',
+          title: 'กรองประวัติตามช่วงวันที่และค้นหาชื่อสินค้า',
+          description:
+            'กดปุ่ม "เลือกช่วงวันที่" เพื่อดูข้อมูลวันนี้ 7 วันล่าสุด 30 วันล่าสุด หรือกำหนดช่วงวันที่เอง ควบคู่กับการพิมพ์ค้นหาชื่อสินค้า',
           sceneKey: 'user-history',
           hotspot: { x: 26, y: 34, w: 70, h: 15, arrowFrom: 'bottom' },
         },
@@ -715,9 +701,9 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           ],
           pointerSide: 'top',
           calloutLabel: 'บันทึกจัดกลุ่มตามวัน',
-          title: 'รายการประวัติย้อนหลังแยกตามวันที่',
-          dialogue:
-            'ทุกครั้งที่คุณปรับจำนวน (+/−), เปลี่ยนสถานะ หรือรับของเข้าคลัง ระบบจะบันทึกไว้เรียงจากใหม่ไปเก่าพร้อมเวลาที่ดำเนินการ ตรวจสอบย้อนหลังได้เสมอ',
+          title: 'ตรวจสอบรายการเปลี่ยนแปลงย้อนหลังรายวัน',
+          description:
+            'ระบบจัดกลุ่มทุกการปรับยอด การเปลี่ยนสถานะ และการรับเข้าคลังตามวันที่จากใหม่ไปเก่า พร้อมแสดงเวลาและรายละเอียดอย่างชัดเจน',
           sceneKey: 'user-history',
           hotspot: { x: 26, y: 53, w: 70, h: 40, arrowFrom: 'top' },
         },
@@ -726,13 +712,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-staff-basics',
       sectionId: 'common-basics',
-      stageNumber: 5,
-      shortTitle: 'เมนู & เครื่องมือ',
-      title: 'ด่าน 5: แถบนำทาง แจ้งเตือน และโปรไฟล์',
-      subtitle: 'รู้จักแถบเมนู กระดิ่งแจ้งเตือน โหมดมืด และการแก้ไขโปรไฟล์',
+      orderNumber: 5,
+      shortTitle: 'เมนูนำทางและโปรไฟล์',
+      title: 'ส่วนที่ 5: แถบนำทาง การแจ้งเตือน และโปรไฟล์',
+      subtitle: 'เครื่องมือพื้นฐานบนแถบด้านบนและการนำทางที่ใช้ร่วมกันทุกหน้า',
       routePath: '/user/products',
       sceneKey: 'common-basics',
-      accent: 'rose',
       steps: USER_COMMON_STEPS('/user/products'),
     },
   ],
@@ -741,23 +726,22 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-user-products',
       sectionId: 'user-products',
-      stageNumber: 1,
-      shortTitle: 'เช็กสินค้าในคลัง',
-      title: 'ด่าน 1: ตรวจสอบรายการสินค้าในคลัง',
-      subtitle: 'ดูยอดคงเหลือและสถานะสินค้าทุกหมวดหมู่แบบเรียลไทม์',
+      orderNumber: 1,
+      shortTitle: 'ตรวจสอบสินค้าในคลัง',
+      title: 'ส่วนที่ 1: ตรวจสอบรายการสินค้าในคลัง',
+      subtitle: 'ตรวจสอบยอดคงเหลือและสถานะสินค้าทุกหมวดหมู่แบบเรียลไทม์',
       routePath: '/user/products',
       sceneKey: 'user-products',
-      accent: 'blue',
       steps: [
         {
           id: 'user-prod-top',
           routePath: '/user/products',
           targetSelectors: ['[data-tour="products-top"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'สรุปของต้องเติม',
-          title: 'การ์ดสรุปสถานะคลังสินค้า',
-          dialogue:
-            'ยินดีต้อนรับสู่หน้าสินค้า! กล่องด้านบนนี้บอกทันทีว่าตอนนี้มีของหมดกี่รายการ ใกล้หมดกี่รายการ จากสินค้าทั้งหมดในคลัง',
+          calloutLabel: 'สรุปสถานะคลังสินค้า',
+          title: 'ดูภาพรวมจำนวนสินค้าที่ต้องเติมในคลัง',
+          description:
+            'กล่องสรุปด้านบนแสดงจำนวนสินค้าที่หมด ใกล้หมด และจำนวนรายการสินค้าทั้งหมดในคลังขณะนั้นแบบเรียลไทม์',
           sceneKey: 'user-products',
           hotspot: { x: 26, y: 16, w: 70, h: 14, arrowFrom: 'bottom' },
         },
@@ -766,10 +750,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           routePath: '/user/products',
           targetSelectors: ['[data-tour="products-toolbar"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'ค้นหา & กรองง่ายๆ',
-          title: 'ค้นหาชื่อสินค้าและกรองตามหมวดหมู่/สถานะ',
-          dialogue:
-            'พิมพ์ชื่อสินค้าในช่องค้นหา หรือกดเลือกหมวดหมู่ (เครื่องดื่ม, ของใช้, ขนม, อาหาร) และสถานะ (หมด / ใกล้หมด / มีพอ) เพื่อเช็กของที่ต้องการในไม่กี่วินาที!',
+          calloutLabel: 'ค้นหาและกรองสินค้า',
+          title: 'ค้นหาชื่อสินค้าและกรองตามหมวดหมู่หรือสถานะ',
+          description:
+            'พิมพ์ชื่อสินค้าในช่องค้นหา หรือใช้ตัวกรองหมวดหมู่และสถานะ (หมด / ใกล้หมด / มีพอ) เพื่อตรวจสอบความพร้อมของสินค้าที่ต้องการได้อย่างรวดเร็ว',
           sceneKey: 'user-products',
           hotspot: { x: 26, y: 33, w: 70, h: 13, arrowFrom: 'bottom' },
         },
@@ -781,11 +765,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="products-grid"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'ดูยอดคงเหลือจริง',
-          title: 'การ์ดแสดงจำนวนคงเหลือและป้ายสีสถานะ',
-          dialogue:
-            'การ์ดแต่ละใบจะโชว์จำนวนคงเหลือพร้อมหน่วยนับและป้ายสี (เขียว = มีพอ, เหลือง = ใกล้หมด, แดง = หมด) ถ้าเห็นว่าของหมดหรืออยากเบิกเพิ่ม ไปส่งคำขอที่ด่านถัดไปได้เลย!',
-          tip: 'สินค้าที่หมดและใกล้หมดจะถูกเรียงขึ้นมาด้านบนสุดเสมอ',
+          calloutLabel: 'ข้อมูลยอดคงเหลือ',
+          title: 'ตรวจสอบจำนวนคงเหลือและป้ายสถานะบนการ์ดสินค้า',
+          description:
+            'การ์ดแต่ละใบแสดงจำนวนคงเหลือพร้อมหน่วยนับและป้ายสีสถานะ (เขียว = มีพอ, เหลือง = ใกล้หมด, แดง = หมด) หากต้องการเบิกหรือสั่งซื้อเพิ่มเติมสามารถส่งคำขอได้ที่เมนูคำขอสินค้า',
+          tip: 'รายการที่หมดและใกล้หมดจะถูกจัดเรียงไว้ด้านบนสุดเสมอ',
           sceneKey: 'user-products',
           hotspot: { x: 26, y: 50, w: 34, h: 40, arrowFrom: 'right' },
         },
@@ -794,13 +778,12 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-user-requests',
       sectionId: 'user-requests',
-      stageNumber: 2,
+      orderNumber: 2,
       shortTitle: 'ส่งคำขอสินค้า',
-      title: 'ด่าน 2: ส่งคำขอสินค้าและติดตามผล',
-      subtitle: 'ขอเติมสินค้าเดิมหรือเสนอเพิ่มสินค้าใหม่หลายอย่างในครั้งเดียว',
+      title: 'ส่วนที่ 2: ส่งคำขอสินค้าและติดตามผล',
+      subtitle: 'ขอเติมสินค้าเดิมในคลังหรือขอเพิ่มสินค้าใหม่หลายรายการในคำขอเดียว',
       routePath: '/user/requests',
       sceneKey: 'user-requests',
-      accent: 'amber',
       steps: [
         {
           id: 'user-req-tabs',
@@ -808,10 +791,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-new"]',
           targetSelectors: ['[data-tour="user-req-tabs"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'สลับ 2 แท็บหลัก',
-          title: 'แท็บ "ขอสินค้า" และ "คำขอของฉัน"',
-          dialogue:
-            'หน้านี้แบ่งเป็น 2 ส่วนง่ายๆ: แท็บซ้าย "ขอสินค้า" เอาไว้สร้างใบคำขอส่งแอดมิน ส่วนแท็บขวา "คำขอของฉัน" เอาไว้เช็กผลอนุมัติทั้งหมดของคุณ',
+          calloutLabel: 'แถบสลับแท็บคำขอ',
+          title: 'สลับระหว่าง "ขอสินค้า" และ "คำขอของฉัน"',
+          description:
+            'ใช้แท็บ "ขอสินค้า" สำหรับกรอกและส่งคำขอใหม่ให้ผู้ดูแลระบบพิจารณา และใช้แท็บ "คำขอของฉัน" สำหรับติดตามสถานะการอนุมัติทั้งหมดของคุณ',
           sceneKey: 'user-requests',
           hotspot: { x: 34, y: 15, w: 54, h: 11, arrowFrom: 'bottom' },
         },
@@ -821,10 +804,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-new"]',
           targetSelectors: ['[data-tour="user-req-mode"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'สินค้าใหม่ หรือ คลังเดิม',
-          title: 'เลือกที่มาของสินค้าที่ต้องการขอ',
-          dialogue:
-            'กด "+ สินค้าใหม่" ถ้าเป็นของที่ยังไม่มีในคลัง หรือกด "เลือกจากคลังเดิม" เพื่อเลือกจากรายชื่อของที่มีอยู่แล้วพร้อมเห็นยอดคงเหลือปัจจุบัน',
+          calloutLabel: 'เลือกที่มาของสินค้า',
+          title: 'เลือก "+ สินค้าใหม่" หรือ "เลือกจากคลังเดิม"',
+          description:
+            'เลือก "+ สินค้าใหม่" หากเป็นรายการที่ยังไม่มีในระบบ หรือเลือก "เลือกจากคลังเดิม" เพื่อเลือกจากรายชื่อสินค้าที่มีอยู่แล้วพร้อมดูยอดคงเหลือปัจจุบัน',
           sceneKey: 'user-requests',
           hotspot: { x: 30, y: 31, w: 62, h: 12, arrowFrom: 'bottom' },
         },
@@ -834,10 +817,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-new"]',
           targetSelectors: ['[data-tour="user-req-submit-area"]'],
           pointerSide: 'top',
-          calloutLabel: 'เพิ่มหลายชิ้นแล้วส่ง!',
-          title: 'รวมหลายสินค้าในคำขอเดียวแล้วกดส่ง',
-          dialogue:
-            'ต้องการขอหลายอย่างพร้อมกัน? กด "+ เพิ่มลงรายการคำขอ" เพื่อเก็บไว้ทีละชิ้น ใส่หมายเหตุ/ยี่ห้อที่อยากได้ แล้วกด "ส่งคำขอสินค้า" ให้แอดมินพิจารณาได้เลย!',
+          calloutLabel: 'รวมรายการและส่งคำขอ',
+          title: 'สะสมหลายรายการในคำขอเดียวแล้วกดส่งคำขอ',
+          description:
+            'กดปุ่ม "+ เพิ่มลงรายการคำขอ" เพื่อเพิ่มสินค้าได้หลายรายการในใบคำขอเดียว ระบุรายละเอียดหรือเหตุผลเพิ่มเติม แล้วกด "ส่งคำขอสินค้า" เพื่อส่งให้ผู้ดูแลระบบพิจารณา',
           sceneKey: 'user-requests',
           hotspot: { x: 30, y: 74, w: 62, h: 20, arrowFrom: 'top' },
         },
@@ -847,11 +830,11 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
           beforeStepClickSelector: '[data-tour="user-req-tab-mine"]',
           targetSelectors: ['[data-tour="user-req-mine-area"]'],
           pointerSide: 'top',
-          calloutLabel: 'เช็กสถานะอนุมัติ',
-          title: 'ติดตามผล ยกเลิก หรือส่งคำขอใหม่อีกครั้ง',
-          dialogue:
-            'ในแท็บ "คำขอของฉัน" กรองดูสถานะได้ทุกแบบ คำขอที่ยังรออนุมัติสามารถกดยกเลิกได้ และถ้าถูกไม่อนุมัติก็อ่านเหตุผลจากแอดมินแล้วกด "ส่งคำขอใหม่" เพื่อแก้ไขได้เลย!',
-          tip: 'เมื่อแอดมินตอบกลับ จะมีแจ้งเตือนเด้งที่รูปกระดิ่งมุมขวาบนทันที',
+          calloutLabel: 'ติดตามสถานะคำขอ',
+          title: 'ตรวจสอบผลอนุมัติ ยกเลิก หรือส่งคำขอใหม่อีกครั้ง',
+          description:
+            'ในแท็บ "คำขอของฉัน" สามารถกรองดูสถานะคำขอ ยกเลิกคำขอที่รออนุมัติ หรือกดส่งคำขอใหม่จากรายการที่ไม่ได้รับอนุมัติโดยดึงข้อมูลเดิมมาปรับแก้ไขได้ทันที',
+          tip: 'เมื่อผู้ดูแลระบบพิจารณาคำขอแล้ว จะมีการแจ้งเตือนที่ไอคอนกระดิ่งมุมขวาบนทันที',
           sceneKey: 'user-requests-mine',
           hotspot: { x: 26, y: 38, w: 70, h: 55, arrowFrom: 'top' },
         },
@@ -860,23 +843,22 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-user-history',
       sectionId: 'user-history',
-      stageNumber: 3,
+      orderNumber: 3,
       shortTitle: 'ประวัติของฉัน',
-      title: 'ด่าน 3: ประวัติของฉัน (History)',
-      subtitle: 'ตรวจสอบรายการย้อนหลังและกรองตามช่วงวันที่ได้สะดวก',
+      title: 'ส่วนที่ 3: ประวัติของฉัน (History)',
+      subtitle: 'ตรวจสอบบันทึกการดำเนินการย้อนหลังและกรองตามช่วงวันที่',
       routePath: '/user/history',
       sceneKey: 'user-history',
-      accent: 'violet',
       steps: [
         {
           id: 'user-hist-filters',
           routePath: '/user/history',
           targetSelectors: ['[data-tour="history-filters"]'],
           pointerSide: 'bottom',
-          calloutLabel: 'กรองช่วงวันที่',
-          title: 'เลือกช่วงวันที่และค้นหาชื่อสินค้า',
-          dialogue:
-            'กดปุ่ม "เลือกช่วงวันที่" เพื่อดูเฉพาะวันนี้, 7 วัน, 30 วัน หรือระบุช่วงวันเอง พร้อมช่องค้นหาชื่อสินค้าเพื่อเจอรายการที่ต้องการไวๆ',
+          calloutLabel: 'ตัวกรองช่วงวันที่และคำค้นหา',
+          title: 'กรองประวัติตามช่วงวันที่และค้นหาชื่อสินค้า',
+          description:
+            'กดปุ่ม "เลือกช่วงวันที่" เพื่อเลือกช่วงเวลาสำเร็จรูปหรือกำหนดวันที่เอง และพิมพ์ชื่อสินค้าในช่องค้นหาเพื่อตรวจสอบรายการเฉพาะเจาะจง',
           sceneKey: 'user-history',
           hotspot: { x: 26, y: 34, w: 70, h: 15, arrowFrom: 'bottom' },
         },
@@ -888,10 +870,10 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
             '[data-tour="history-groups"]',
           ],
           pointerSide: 'top',
-          calloutLabel: 'เรียงตามวันที่',
-          title: 'ดูประวัติย้อนหลังจัดกลุ่มตามวัน',
-          dialogue:
-            'รายการย้อนหลังทั้งหมดจะจัดกลุ่มแยกตามวันที่จากใหม่ไปเก่าให้ดูง่าย พร้อมแสดงเวลาและรายละเอียดของแต่ละรายการ',
+          calloutLabel: 'รายการประวัติรายวัน',
+          title: 'ดูรายการย้อนหลังจัดกลุ่มตามวันที่',
+          description:
+            'ระบบจัดกลุ่มรายการย้อนหลังแยกตามวันที่จากใหม่ไปเก่าโดยอัตโนมัติ พร้อมแสดงเวลาและรายละเอียดของแต่ละรายการ',
           sceneKey: 'user-history',
           hotspot: { x: 26, y: 53, w: 70, h: 40, arrowFrom: 'top' },
         },
@@ -900,25 +882,26 @@ export const ROLE_TOUR_MISSIONS: Record<ManualAudience, TourMission[]> = {
     {
       id: 'tour-user-basics',
       sectionId: 'common-basics',
-      stageNumber: 4,
-      shortTitle: 'เมนู & เครื่องมือ',
-      title: 'ด่าน 4: แถบนำทาง แจ้งเตือน และโปรไฟล์',
-      subtitle: 'รู้จักแถบเมนู กระดิ่งแจ้งเตือน โหมดมืด และเมนูโปรไฟล์',
+      orderNumber: 4,
+      shortTitle: 'เมนูนำทางและโปรไฟล์',
+      title: 'ส่วนที่ 4: แถบนำทาง การแจ้งเตือน และโปรไฟล์',
+      subtitle: 'เครื่องมือพื้นฐานบนแถบด้านบนและการนำทางที่ใช้ร่วมกันทุกหน้า',
       routePath: '/user/products',
       sceneKey: 'common-basics',
-      accent: 'rose',
       steps: USER_COMMON_STEPS('/user/products'),
     },
   ],
 };
 
-export function getMissionsForRole(role: ManualAudience): TourMission[] {
-  return ROLE_TOUR_MISSIONS[role] ?? ROLE_TOUR_MISSIONS.user;
+export function getTourSectionsForRole(role: ManualAudience): TourSectionGuide[] {
+  return ROLE_TOUR_SECTIONS[role] ?? ROLE_TOUR_SECTIONS.user;
 }
 
-export function findMissionBySectionId(
+export function findTourSectionByManualId(
   role: ManualAudience,
   sectionId: string,
-): TourMission | undefined {
-  return getMissionsForRole(role).find((mission) => mission.sectionId === sectionId);
+): TourSectionGuide | undefined {
+  return getTourSectionsForRole(role).find(
+    (section) => section.sectionId === sectionId,
+  );
 }

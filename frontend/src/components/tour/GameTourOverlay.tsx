@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTour } from '../../context/TourContext';
 import type { ManualAudience } from '../../data/manualContent';
-import { getMissionsForRole } from '../../data/tourMissions';
+import { getTourSectionsForRole } from '../../data/tourMissions';
 import TourMascot from './TourMascot';
 import VisualScreenScene from './VisualScreenScene';
 import './GameTourOverlay.css';
@@ -65,8 +65,8 @@ function computeCardPosition(
   vh: number,
   preferredSide: 'auto' | 'top' | 'bottom' | 'left' | 'right' = 'auto',
 ): { left: number; top: number; side: 'top' | 'bottom' | 'left' | 'right' | 'center' } {
-  const pad = 14;
-  const gap = 28;
+  const pad = 16;
+  const gap = 30;
 
   if (!target) {
     return {
@@ -76,14 +76,12 @@ function computeCardPosition(
     };
   }
 
-  // Mobile layout: dock cleanly top or bottom away from spotlight
+  // Mobile layout: dock cleanly at top or bottom away from the highlighted area
   if (vw < 720) {
     const targetCenterY = target.top + target.height / 2;
     const placeBottom = targetCenterY < vh * 0.52;
     const left = clamp(Math.round((vw - cardW) / 2), pad, vw - cardW - pad);
-    const top = placeBottom
-      ? Math.max(pad, vh - cardH - pad)
-      : pad;
+    const top = placeBottom ? Math.max(pad, vh - cardH - pad) : pad;
     return { left, top, side: placeBottom ? 'bottom' : 'top' };
   }
 
@@ -113,7 +111,6 @@ function computeCardPosition(
     if (firstFit) {
       chosen = firstFit;
     } else {
-      // Pick the direction with maximum available space
       const spaces: Array<['bottom' | 'top' | 'right' | 'left', number]> = [
         ['bottom', spaceBottom],
         ['top', spaceTop],
@@ -165,11 +162,9 @@ function computeCurvedArrow(
   const tCx = targetRect.left + targetRect.width / 2;
   const tCy = targetRect.top + targetRect.height / 2;
 
-  // Determine which side of card faces target
   const dx = tCx - cCx;
   const dy = tCy - cCy;
 
-  // Skip arrow if card overlaps the target significantly
   const overlapX =
     Math.min(cardRect.left + cardRect.width, targetRect.left + targetRect.width) -
     Math.max(cardRect.left, targetRect.left);
@@ -189,30 +184,26 @@ function computeCurvedArrow(
 
   if (Math.abs(dy) >= Math.abs(dx) * 0.65) {
     if (dy < 0) {
-      // Target is ABOVE card
-      startX = clamp(tCx, cardRect.left + 36, cardRect.left + cardRect.width - 36);
+      startX = clamp(tCx, cardRect.left + 40, cardRect.left + cardRect.width - 40);
       startY = cardRect.top - 2;
-      tipX = clamp(startX, targetRect.left + 20, targetRect.left + targetRect.width - 20);
+      tipX = clamp(startX, targetRect.left + 22, targetRect.left + targetRect.width - 22);
       tipY = targetRect.top + targetRect.height + targetPad;
     } else {
-      // Target is BELOW card
-      startX = clamp(tCx, cardRect.left + 36, cardRect.left + cardRect.width - 36);
+      startX = clamp(tCx, cardRect.left + 40, cardRect.left + cardRect.width - 40);
       startY = cardRect.top + cardRect.height + 2;
-      tipX = clamp(startX, targetRect.left + 20, targetRect.left + targetRect.width - 20);
+      tipX = clamp(startX, targetRect.left + 22, targetRect.left + targetRect.width - 22);
       tipY = targetRect.top - targetPad;
     }
   } else if (dx < 0) {
-    // Target is LEFT of card
     startX = cardRect.left - 2;
-    startY = clamp(tCy, cardRect.top + 36, cardRect.top + cardRect.height - 36);
+    startY = clamp(tCy, cardRect.top + 40, cardRect.top + cardRect.height - 40);
     tipX = targetRect.left + targetRect.width + targetPad;
-    tipY = clamp(startY, targetRect.top + 20, targetRect.top + targetRect.height - 20);
+    tipY = clamp(startY, targetRect.top + 22, targetRect.top + targetRect.height - 22);
   } else {
-    // Target is RIGHT of card
     startX = cardRect.left + cardRect.width + 2;
-    startY = clamp(tCy, cardRect.top + 36, cardRect.top + cardRect.height - 36);
+    startY = clamp(tCy, cardRect.top + 40, cardRect.top + cardRect.height - 40);
     tipX = targetRect.left - targetPad;
-    tipY = clamp(startY, targetRect.top + 20, targetRect.top + targetRect.height - 20);
+    tipY = clamp(startY, targetRect.top + 22, targetRect.top + targetRect.height - 22);
   }
 
   const dist = Math.hypot(tipX - startX, tipY - startY);
@@ -220,8 +211,7 @@ function computeCurvedArrow(
 
   const midX = (startX + tipX) / 2;
   const midY = (startY + tipY) / 2;
-  // Subtle organic curve perpendicular to vector
-  const bend = Math.min(34, dist * 0.22);
+  const bend = Math.min(28, dist * 0.18);
   const nx = -(tipY - startY) / dist;
   const ny = (tipX - startX) / dist;
   const ctrlX = midX + nx * bend;
@@ -237,16 +227,96 @@ function computeCurvedArrow(
   };
 }
 
-function LiveTourOverlayView() {
+function CloseIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
+function ArrowLeftIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+function LightbulbIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+      <path d="M9 18h6" />
+      <path d="M10 22h4" />
+    </svg>
+  );
+}
+
+export default function GameTourOverlay() {
+  const { user } = useAuth();
   const {
-    liveTour,
-    nextLiveStep,
-    prevLiveStep,
-    endLiveTour,
-    startMissionLiveTour,
+    activeTour,
+    nextStep,
+    prevStep,
+    goToStep,
+    endTour,
+    startSectionTour,
   } = useTour();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const currentUserRole: ManualAudience = user?.role ?? 'user';
 
   const [viewport, setViewport] = useState(() => ({
     w: window.innerWidth,
@@ -255,12 +325,20 @@ function LiveTourOverlayView() {
   const [targetRect, setTargetRect] = useState<BoxRect | null>(null);
   const [isSearchingTarget, setIsSearchingTarget] = useState(true);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [cardSize, setCardSize] = useState({ w: 400, h: 255 });
+  const [cardSize, setCardSize] = useState({ w: 416, h: 260 });
   const clickedStepKeyRef = useRef<string | null>(null);
   const scrolledStepKeyRef = useRef<string | null>(null);
 
-  const currentEntry = liveTour ? liveTour.flatSteps[liveTour.currentIndex] : null;
-  const stepKey = liveTour && currentEntry ? `${liveTour.currentIndex}:${currentEntry.step.id}` : '';
+  const currentEntry = activeTour
+    ? activeTour.flatSteps[activeTour.currentIndex]
+    : null;
+  const stepKey =
+    activeTour && currentEntry
+      ? `${activeTour.currentIndex}:${currentEntry.step.id}`
+      : '';
+  const canNavigateToStep = Boolean(
+    currentEntry && canVisitRoute(currentUserRole, currentEntry.step.routePath),
+  );
 
   // Reset per-step one-shot refs whenever active step changes
   useEffect(() => {
@@ -279,38 +357,43 @@ function LiveTourOverlayView() {
 
   // Keyboard shortcuts
   useEffect(() => {
-    if (!liveTour) return;
+    if (!activeTour) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        endLiveTour(false);
+        endTour(false);
       } else if (event.key === 'ArrowRight' || event.key === 'Enter') {
-        if (!liveTour.completed) {
+        if (!activeTour.completed) {
           event.preventDefault();
-          nextLiveStep();
+          nextStep();
         }
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        prevLiveStep();
+        prevStep();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [liveTour, nextLiveStep, prevLiveStep, endLiveTour]);
+  }, [activeTour, nextStep, prevStep, endTour]);
 
-  // Auto-navigate to the step's route if not already there
+  // Auto-navigate to the step's live page when permitted
   useEffect(() => {
-    if (!liveTour || liveTour.completed || !currentEntry) return;
+    if (!activeTour || activeTour.completed || !currentEntry) return;
+    if (!canNavigateToStep) {
+      setTargetRect(null);
+      setIsSearchingTarget(false);
+      return;
+    }
     if (location.pathname !== currentEntry.step.routePath) {
       setTargetRect(null);
       setIsSearchingTarget(true);
       navigate(currentEntry.step.routePath);
     }
-  }, [liveTour, currentEntry, location.pathname, navigate]);
+  }, [activeTour, currentEntry, canNavigateToStep, location.pathname, navigate]);
 
-  // Discover target element, auto-click tab if required, scroll into view, and track rect
+  // Discover target element on live page, switch tab if needed, scroll cleanly, and track rect
   useEffect(() => {
-    if (!liveTour || liveTour.completed || !currentEntry) {
+    if (!activeTour || activeTour.completed || !currentEntry || !canNavigateToStep) {
       setTargetRect(null);
       setIsSearchingTarget(false);
       return;
@@ -349,7 +432,6 @@ function LiveTourOverlayView() {
     const runDiscovery = () => {
       if (cancelled) return;
 
-      // Auto-switch tab / trigger preparatory click once per step
       if (
         currentEntry.step.beforeStepClickSelector &&
         clickedStepKeyRef.current !== stepKey
@@ -367,7 +449,6 @@ function LiveTourOverlayView() {
       if (found) {
         activeEl = found;
 
-        // Smooth scroll into comfortable viewport area once per step
         if (scrolledStepKeyRef.current !== stepKey) {
           scrolledStepKeyRef.current = stepKey;
           const rect = found.getBoundingClientRect();
@@ -389,7 +470,6 @@ function LiveTourOverlayView() {
           resizeObserver.observe(found);
         }
 
-        // Track smoothly for ~650ms while smooth scroll settles
         const startTs = performance.now();
         const settleTick = (now: number) => {
           if (cancelled) return;
@@ -405,7 +485,6 @@ function LiveTourOverlayView() {
     setIsSearchingTarget(true);
     runDiscovery();
 
-    // Retry briefly for async page loads / tab switches
     let attempts = 0;
     const pollId = window.setInterval(() => {
       attempts += 1;
@@ -434,9 +513,9 @@ function LiveTourOverlayView() {
       window.removeEventListener('scroll', onScrollOrResize, true);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [liveTour, currentEntry, location.pathname, stepKey]);
+  }, [activeTour, currentEntry, canNavigateToStep, location.pathname, stepKey]);
 
-  // Measure actual dialogue card dimensions for precise placement & arrow geometry
+  // Measure actual card dimensions for accurate placement & curved arrow vector
   useLayoutEffect(() => {
     if (!cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
@@ -449,95 +528,92 @@ function LiveTourOverlayView() {
     }
   }, [stepKey, targetRect, viewport.w, viewport.h]);
 
-  // Find next mission if in single-mission mode (for victory screen button)
-  const nextMissionAfterComplete = useMemo(() => {
-    if (!liveTour || !liveTour.completed || liveTour.mode !== 'mission') return null;
-    const allMissions = getMissionsForRole(liveTour.audience);
-    const currentId = liveTour.missions[0]?.id;
-    const idx = allMissions.findIndex((m) => m.id === currentId);
-    if (idx >= 0 && idx + 1 < allMissions.length) {
-      return allMissions[idx + 1];
+  // Find next section when finishing a single-section tour
+  const nextSectionAfterComplete = useMemo(() => {
+    if (!activeTour || !activeTour.completed || activeTour.mode !== 'section') {
+      return null;
+    }
+    const allSections = getTourSectionsForRole(activeTour.audience);
+    const currentId = activeTour.sections[0]?.id;
+    const idx = allSections.findIndex((s) => s.id === currentId);
+    if (idx >= 0 && idx + 1 < allSections.length) {
+      return allSections[idx + 1];
     }
     return null;
-  }, [liveTour]);
+  }, [activeTour]);
 
-  if (!liveTour) return null;
+  if (!activeTour) return null;
 
-  // Victory / Mission Complete Celebration Screen
-  if (liveTour.completed) {
-    const completedMission = liveTour.missions[0];
+  // Dignified Completion Dialog
+  if (activeTour.completed) {
+    const finishedSection = activeTour.sections[0];
     return createPortal(
       <div
-        className="game-tour-victory-backdrop"
+        className="guided-tour-complete-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="game-tour-victory-title"
+        aria-labelledby="guided-tour-complete-title"
       >
-        <div className="game-tour-victory-card">
-          <div className="game-tour-confetti" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
+        <div className="guided-tour-complete-card">
+          <div className="guided-tour-complete-seal">
+            <TourMascot size={60} mood="celebrate" />
           </div>
 
-          <div className="game-tour-victory-badge">
-            <TourMascot size={76} mood="celebrate" />
-          </div>
-
-          <span className="game-tour-victory-pill">
-            {liveTour.mode === 'full' ? '🏆 MISSION ALL CLEAR!' : '⭐ STAGE CLEAR!'}
+          <span className="guided-tour-complete-eyebrow">
+            {activeTour.mode === 'full'
+              ? 'เสร็จสิ้นการนำชมระบบครบทุกส่วน'
+              : 'เสร็จสิ้นการนำชมหัวข้อนี้'}
           </span>
 
-          <h2 id="game-tour-victory-title" className="game-tour-victory-title">
-            {liveTour.mode === 'full'
-              ? 'ผ่านการฝึกสอนครบทุกด่านแล้ว!'
-              : `ผ่าน${completedMission?.title ?? 'ด่านนี้'}สำเร็จ!`}
+          <h2
+            id="guided-tour-complete-title"
+            className="guided-tour-complete-title"
+          >
+            {activeTour.mode === 'full'
+              ? 'คุณได้เรียนรู้การใช้งานครบทุกหน้าแล้ว'
+              : `เสร็จสิ้น: ${finishedSection?.shortTitle ?? 'การนำชมหน้านี้'}`}
           </h2>
 
-          <p className="game-tour-victory-desc">
-            {liveTour.mode === 'full'
-              ? `เยี่ยมมาก! คุณได้ทัวร์ทำความรู้จักครบทั้ง ${liveTour.missions.length} ด่าน (${liveTour.flatSteps.length} จุดสำคัญ) พร้อมใช้งาน SiamIT Stock ได้อย่างคล่องแคล่วแล้ว`
-              : 'คุณได้รู้จักปุ่มและขั้นตอนสำคัญในหน้านี้ครบแล้ว สามารถลุยใช้งานจริง หรือไปต่อด่านถัดไปได้เลย!'}
+          <p className="guided-tour-complete-desc">
+            {activeTour.mode === 'full'
+              ? `ครอบคลุมครบทั้ง ${activeTour.sections.length} ส่วนงาน (${activeTour.flatSteps.length} จุดสำคัญ) สามารถเริ่มต้นปฏิบัติงานจริง หรือกลับมาทบทวนที่หน้าคู่มือได้ทุกเมื่อ`
+              : 'คุณได้ตรวจสอบตำแหน่งปุ่มและขั้นตอนสำคัญของหน้านี้ครบถ้วนแล้ว สามารถดำเนินการต่อในหัวข้อถัดไป หรือเริ่มใช้งานหน้านี้ได้ทันที'}
           </p>
 
-          <div className="game-tour-victory-actions">
-            {nextMissionAfterComplete && (
+          <div className="guided-tour-complete-actions">
+            {nextSectionAfterComplete && (
               <button
                 type="button"
-                className="game-tour-btn game-tour-btn--primary"
+                className="guided-tour-btn guided-tour-btn--primary"
                 onClick={() =>
-                  startMissionLiveTour(
-                    liveTour.audience,
-                    nextMissionAfterComplete.id,
-                    liveTour.returnPath,
+                  startSectionTour(
+                    activeTour.audience,
+                    nextSectionAfterComplete.id,
+                    activeTour.returnPath,
                   )
                 }
               >
-                ไปด่านถัดไป: {nextMissionAfterComplete.shortTitle} →
+                <span>นำชมส่วนถัดไป: {nextSectionAfterComplete.shortTitle}</span>
+                <ArrowRightIcon />
               </button>
             )}
 
             <button
               type="button"
-              className={`game-tour-btn ${
-                nextMissionAfterComplete
-                  ? 'game-tour-btn--secondary'
-                  : 'game-tour-btn--primary'
+              className={`guided-tour-btn ${
+                nextSectionAfterComplete
+                  ? 'guided-tour-btn--secondary'
+                  : 'guided-tour-btn--primary'
               }`}
-              onClick={() => endLiveTour(false)}
+              onClick={() => endTour(false)}
             >
-              เริ่มใช้งานหน้านี้เลย
+              เริ่มใช้งานหน้านี้
             </button>
 
             <button
               type="button"
-              className="game-tour-btn game-tour-btn--ghost"
-              onClick={() => endLiveTour(true)}
+              className="guided-tour-btn guided-tour-btn--ghost"
+              onClick={() => endTour(true)}
             >
               กลับไปหน้าคู่มือการใช้งาน
             </button>
@@ -550,14 +626,15 @@ function LiveTourOverlayView() {
 
   if (!currentEntry) return null;
 
-  const { mission, step, stepIndexInMission, totalStepsInMission } = currentEntry;
+  const { section, step, stepIndexInSection, totalStepsInSection } = currentEntry;
+  const sectionStartGlobalIdx = activeTour.currentIndex - stepIndexInSection;
   const progressPct = Math.round(
-    ((liveTour.currentIndex + 1) / liveTour.flatSteps.length) * 100,
+    ((activeTour.currentIndex + 1) / activeTour.flatSteps.length) * 100,
   );
-  const isFirst = liveTour.currentIndex === 0;
-  const isLast = liveTour.currentIndex === liveTour.flatSteps.length - 1;
+  const isFirst = activeTour.currentIndex === 0;
+  const isLast = activeTour.currentIndex === activeTour.flatSteps.length - 1;
 
-  // Compute spotlight padded hole clamped cleanly to visible viewport bounds
+  // Compute spotlight cutout clamped strictly inside visible viewport bounds
   const spotPad = 8;
   const spotRect: BoxRect | null = (() => {
     if (!targetRect) return null;
@@ -582,8 +659,12 @@ function LiveTourOverlayView() {
     };
   })();
 
-  const effectiveCardW =
-    viewport.w < 720 ? Math.min(440, viewport.w - 24) : Math.min(420, viewport.w - 32);
+  const showingInlineFallback = !spotRect && !isSearchingTarget;
+  const effectiveCardW = showingInlineFallback
+    ? Math.min(540, viewport.w - 28)
+    : viewport.w < 720
+      ? Math.min(440, viewport.w - 24)
+      : Math.min(430, viewport.w - 32);
 
   const placement = computeCardPosition(
     spotRect,
@@ -603,33 +684,32 @@ function LiveTourOverlayView() {
 
   const arrow = spotRect ? computeCurvedArrow(cardRect, spotRect) : null;
 
-  // Anchor bouncing callout badge near spotlight edge (away from card side)
   const badgeTop = spotRect
-    ? spotRect.top > 48
+    ? spotRect.top > 46
       ? spotRect.top - 16
-      : Math.min(viewport.h - 28, spotRect.top + spotRect.height + 16)
+      : Math.min(viewport.h - 26, spotRect.top + spotRect.height + 16)
     : 0;
   const badgeLeft = spotRect
-    ? clamp(spotRect.left + spotRect.width / 2, 92, viewport.w - 92)
+    ? clamp(spotRect.left + spotRect.width / 2, 98, viewport.w - 98)
     : 0;
 
   return createPortal(
     <div
-      className="game-tour-layer"
+      className="guided-tour-layer"
       role="dialog"
       aria-modal="true"
-      aria-label={`โหมดทัวร์แนะนำ: ${step.title}`}
+      aria-label={`ระบบนำชมการใช้งาน: ${step.title}`}
     >
-      {/* Full-screen SVG Backdrop with Spotlight Cutout + Dynamic Glowing Curved Arrow */}
+      {/* Full-screen SVG Backdrop with Precision Spotlight Cutout + Curved Pointing Arrow */}
       <svg
-        className="game-tour-svg"
+        className="guided-tour-svg"
         width={viewport.w}
         height={viewport.h}
         viewBox={`0 0 ${viewport.w} ${viewport.h}`}
         aria-hidden="true"
       >
         <defs>
-          <mask id="game-tour-spotlight-mask">
+          <mask id="guided-tour-spotlight-mask">
             <rect x="0" y="0" width={viewport.w} height={viewport.h} fill="#ffffff" />
             {spotRect && (
               <rect
@@ -637,97 +717,80 @@ function LiveTourOverlayView() {
                 y={spotRect.top}
                 width={spotRect.width}
                 height={spotRect.height}
-                rx="16"
+                rx="14"
                 fill="#000000"
-                className="game-tour-cutout"
+                className="guided-tour-cutout"
               />
             )}
           </mask>
-          <linearGradient id="game-tour-arrow-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#fde047" />
-            <stop offset="50%" stopColor="#fbbf24" />
-            <stop offset="100%" stopColor="#f97316" />
-          </linearGradient>
-          <filter id="game-tour-glow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
+          <filter id="guided-tour-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#09152b" floodOpacity="0.45" />
           </filter>
         </defs>
 
-        {/* Dimmed Scrim */}
+        {/* Refined Translucent Navy Scrim */}
         <rect
           x="0"
           y="0"
           width={viewport.w}
           height={viewport.h}
-          fill="rgba(6, 12, 28, 0.72)"
-          mask="url(#game-tour-spotlight-mask)"
+          fill="rgba(9, 17, 34, 0.58)"
+          mask="url(#guided-tour-spotlight-mask)"
         />
 
-        {/* Spotlight Reticle Ring & Game Corner Brackets */}
+        {/* Crisp Double-Line Executive Focus Frame */}
         {spotRect && (
-          <g className="game-tour-reticle-group">
+          <g className="guided-tour-frame-group">
             <rect
               x={spotRect.left}
               y={spotRect.top}
               width={spotRect.width}
               height={spotRect.height}
-              rx="16"
+              rx="14"
               fill="none"
-              stroke="#fbbf24"
-              strokeWidth="3"
-              filter="url(#game-tour-glow)"
-              className="game-tour-reticle-box"
+              stroke="rgba(255, 255, 255, 0.94)"
+              strokeWidth="4.5"
             />
-            {[
-              `M ${spotRect.left - 5} ${spotRect.top + 16} L ${spotRect.left - 5} ${spotRect.top - 5} L ${spotRect.left + 16} ${spotRect.top - 5}`,
-              `M ${spotRect.left + spotRect.width - 16} ${spotRect.top - 5} L ${spotRect.left + spotRect.width + 5} ${spotRect.top - 5} L ${spotRect.left + spotRect.width + 5} ${spotRect.top + 16}`,
-              `M ${spotRect.left - 5} ${spotRect.top + spotRect.height - 16} L ${spotRect.left - 5} ${spotRect.top + spotRect.height + 5} L ${spotRect.left + 16} ${spotRect.top + spotRect.height + 5}`,
-              `M ${spotRect.left + spotRect.width - 16} ${spotRect.top + spotRect.height + 5} L ${spotRect.left + spotRect.width + 5} ${spotRect.top + spotRect.height + 5} L ${spotRect.left + spotRect.width + 5} ${spotRect.top + spotRect.height - 16}`,
-            ].map((d, idx) => (
-              <path
-                key={idx}
-                d={d}
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
+            <rect
+              x={spotRect.left}
+              y={spotRect.top}
+              width={spotRect.width}
+              height={spotRect.height}
+              rx="14"
+              fill="none"
+              stroke="#2563eb"
+              strokeWidth="2.4"
+              className="guided-tour-frame-ring"
+            />
           </g>
         )}
 
-        {/* Dynamic Glowing Curved Arrow from Dialogue Card to Spotlighted Target */}
+        {/* Precision Curved Pointing Arrow from Guide Card to Highlighted Element */}
         {arrow && (
-          <g filter="url(#game-tour-glow)">
+          <g className="guided-tour-arrow-group" filter="url(#guided-tour-shadow)">
             <path
               d={arrow.pathD}
               fill="none"
-              stroke="rgba(2, 6, 23, 0.55)"
-              strokeWidth="9"
+              stroke="rgba(255, 255, 255, 0.96)"
+              strokeWidth="7"
               strokeLinecap="round"
             />
             <path
               d={arrow.pathD}
               fill="none"
-              stroke="url(#game-tour-arrow-grad)"
-              strokeWidth="4.8"
+              stroke="#1d4ed8"
+              strokeWidth="3.6"
               strokeLinecap="round"
-              strokeDasharray="11 7"
-              className="game-tour-arrow-path"
+              className="guided-tour-arrow-stroke"
             />
             <g
               transform={`translate(${arrow.tipX}, ${arrow.tipY}) rotate(${arrow.angleDeg})`}
             >
               <path
-                d="M -16 -10 L 4 0 L -16 10 L -11 0 Z"
-                fill="#fbbf24"
+                d="M -14 -8.5 L 4 0 L -14 8.5 L -10 0 Z"
+                fill="#1d4ed8"
                 stroke="#ffffff"
-                strokeWidth="1.4"
+                strokeWidth="1.6"
                 strokeLinejoin="round"
               />
             </g>
@@ -735,418 +798,156 @@ function LiveTourOverlayView() {
         )}
       </svg>
 
-      {/* Bouncing Target Callout Pill right beside the highlighted element */}
+      {/* Dignified Target Pointer Label anchored cleanly beside the spotlight */}
       {spotRect && (
         <div
-          className="game-tour-target-pill"
+          className="guided-tour-target-tag"
           style={{ left: `${badgeLeft}px`, top: `${badgeTop}px` }}
           aria-hidden="true"
         >
-          <span className="game-tour-target-pill__dot" />
+          <span className="guided-tour-target-tag__dot" />
           <span>{step.calloutLabel}</span>
         </div>
       )}
 
-      {/* Floating Game Tutorial Dialogue HUD Card */}
+      {/* Executive Guided Walkthrough Card */}
       <div
         ref={cardRef}
-        className="game-tour-card"
+        className="guided-tour-card"
         style={{
           left: `${placement.left}px`,
           top: `${placement.top}px`,
           width: `${effectiveCardW}px`,
         }}
       >
-        <div className="game-tour-card__top">
-          <div className="game-tour-card__badges">
-            <span className="game-tour-stage-badge">
-              ด่าน {mission.stageNumber} · {mission.shortTitle}
-            </span>
-            <span className="game-tour-step-counter">
-              จุดที่ {stepIndexInMission + 1}/{totalStepsInMission}
-              {liveTour.mode === 'full'
-                ? ` (รวม ${liveTour.currentIndex + 1}/${liveTour.flatSteps.length})`
-                : ''}
-            </span>
-          </div>
+        <div className="guided-tour-card__accent" aria-hidden="true" />
 
-          <div className="game-tour-card__win-btns">
-            <button
-              type="button"
-              className="game-tour-manual-back"
-              onClick={() => endLiveTour(true)}
-              title="กลับไปหน้าคู่มือการใช้งาน"
-            >
-              คู่มือ
-            </button>
-            <button
-              type="button"
-              className="game-tour-close"
-              onClick={() => endLiveTour(false)}
-              aria-label="ปิดทัวร์แนะนำการใช้งาน"
-              title="ปิดทัวร์ (Esc)"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
+        <div className="guided-tour-card__body">
+          <div className="guided-tour-card__top">
+            <div className="guided-tour-card__meta">
+              <span className="guided-tour-section-pill">
+                ส่วนที่ {section.orderNumber} · {section.shortTitle}
+              </span>
+              <span className="guided-tour-step-label">
+                ขั้นตอน {stepIndexInSection + 1}/{totalStepsInSection}
+                {activeTour.mode === 'full'
+                  ? ` (ทั้งหมด ${activeTour.currentIndex + 1}/${activeTour.flatSteps.length})`
+                  : ''}
+              </span>
+            </div>
 
-        {/* XP-style Progress Bar */}
-        <div
-          className="game-tour-xp-track"
-          role="progressbar"
-          aria-valuenow={progressPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div
-            className="game-tour-xp-fill"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-
-        {/* Mascot + Dialogue Speech Body */}
-        <div className="game-tour-dialogue-row">
-          <div className="game-tour-avatar-wrap">
-            <TourMascot size={50} mood={isLast ? 'excited' : 'happy'} />
-          </div>
-          <div className="game-tour-speech">
-            <h3 className="game-tour-speech__title">{step.title}</h3>
-            <p className="game-tour-speech__text">{step.dialogue}</p>
-          </div>
-        </div>
-
-        {/* Visual Illustrated Fallback Preview if element isn't rendered on current page */}
-        {!spotRect && !isSearchingTarget && (
-          <div className="game-tour-fallback-scene">
-            <VisualScreenScene
-              sceneKey={step.sceneKey}
-              mode="interactive"
-              activeHotspot={step.hotspot}
-              calloutLabel={step.calloutLabel}
-            />
-          </div>
-        )}
-
-        {/* Optional Pro-Tip Pill */}
-        {step.tip && (
-          <div className="game-tour-tip">
-            <span className="game-tour-tip__tag">💡 เคล็ดลับ</span>
-            <span>{step.tip}</span>
-          </div>
-        )}
-
-        {/* Controls Footer */}
-        <div className="game-tour-card__footer">
-          <button
-            type="button"
-            className="game-tour-nav-btn game-tour-nav-btn--prev"
-            disabled={isFirst}
-            onClick={prevLiveStep}
-          >
-            ← ก่อนหน้า
-          </button>
-
-          <span className="game-tour-kbd-hint" aria-hidden="true">
-            ใช้ปุ่ม ← / → ได้
-          </span>
-
-          <button
-            type="button"
-            className="game-tour-nav-btn game-tour-nav-btn--next"
-            onClick={nextLiveStep}
-          >
-            {isLast
-              ? liveTour.mode === 'full'
-                ? 'จบการฝึกสอน 🎉'
-                : 'ผ่านด่านนี้! ✓'
-              : 'ถัดไป →'}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-function VisualTourModalView() {
-  const { user } = useAuth();
-  const {
-    visualTour,
-    completedMissionIds,
-    selectVisualMission,
-    selectVisualStep,
-    nextVisualStep,
-    prevVisualStep,
-    closeVisualTour,
-    startMissionLiveTour,
-  } = useTour();
-
-  const currentUserRole: ManualAudience = user?.role ?? 'user';
-
-  useEffect(() => {
-    if (!visualTour) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeVisualTour();
-      } else if (event.key === 'ArrowRight') {
-        if (!visualTour.completed) {
-          event.preventDefault();
-          nextVisualStep();
-        }
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        prevVisualStep();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visualTour, nextVisualStep, prevVisualStep, closeVisualTour]);
-
-  const handleLaunchLive = useCallback(() => {
-    if (!visualTour) return;
-    const mission = visualTour.missions[visualTour.missionIndex];
-    if (!mission) return;
-    const returnPath = currentUserRole === 'admin' ? '/admin/manual' : '/user/manual';
-    startMissionLiveTour(
-      visualTour.audience,
-      mission.id,
-      returnPath,
-      visualTour.stepIndex,
-    );
-  }, [visualTour, currentUserRole, startMissionLiveTour]);
-
-  if (!visualTour) return null;
-
-  const mission = visualTour.missions[visualTour.missionIndex];
-  const step = mission?.steps[visualTour.stepIndex];
-  if (!mission || !step) return null;
-
-  const totalMissionSteps = mission.steps.length;
-  const progressPct = Math.round(
-    ((visualTour.stepIndex + 1) / totalMissionSteps) * 100,
-  );
-  const isFirstOverall =
-    visualTour.missionIndex === 0 && visualTour.stepIndex === 0;
-  const isLastStepInMission = visualTour.stepIndex === totalMissionSteps - 1;
-  const isLastMission = visualTour.missionIndex === visualTour.missions.length - 1;
-  const canLaunchLive = canVisitRoute(currentUserRole, mission.routePath);
-
-  return createPortal(
-    <div
-      className="visual-tour-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="visual-tour-heading"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) closeVisualTour();
-      }}
-    >
-      <div className="visual-tour-modal">
-        {/* Top Game HUD Header */}
-        <header className="visual-tour-head">
-          <div className="visual-tour-head__left">
-            <span className="visual-tour-mode-pill">🎮 โหมดภาพจำลองพร้อมลูกศร</span>
-            <h2 id="visual-tour-heading" className="visual-tour-head__title">
-              {mission.title}
-            </h2>
-          </div>
-
-          <div className="visual-tour-head__right">
-            {canLaunchLive && !visualTour.completed && (
+            <div className="guided-tour-card__win-btns">
               <button
                 type="button"
-                className="visual-tour-live-btn"
-                onClick={handleLaunchLive}
+                className="guided-tour-manual-link"
+                onClick={() => endTour(true)}
+                title="กลับไปหน้าคู่มือการใช้งาน"
               >
-                🚀 ทัวร์บนหน้าจริง
-              </button>
-            )}
-            <button
-              type="button"
-              className="game-tour-close"
-              onClick={closeVisualTour}
-              aria-label="ปิดหน้าต่างทัวร์ภาพแนะนำ"
-            >
-              ✕
-            </button>
-          </div>
-        </header>
-
-        {/* Stage Switcher Tabs */}
-        <div className="visual-tour-stages" role="tablist" aria-label="เลือกด่าน">
-          {visualTour.missions.map((m, idx) => {
-            const isSelected = idx === visualTour.missionIndex && !visualTour.completed;
-            const isDone = completedMissionIds.includes(m.id);
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                className={`visual-tour-stage-chip ${
-                  isSelected ? 'visual-tour-stage-chip--active' : ''
-                } ${isDone ? 'visual-tour-stage-chip--done' : ''}`}
-                onClick={() => selectVisualMission(idx)}
-              >
-                <span className="visual-tour-stage-chip__num">
-                  {isDone ? '✓' : m.stageNumber}
-                </span>
-                <span>{m.shortTitle}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {visualTour.completed ? (
-          <div className="visual-tour-victory">
-            <TourMascot size={78} mood="celebrate" />
-            <span className="game-tour-victory-pill">🏆 จบทัวร์ภาพครบทุกด่านแล้ว!</span>
-            <h3>เยี่ยมมาก! คุณเข้าใจภาพรวมครบทุกหน้าแล้ว</h3>
-            <p>
-              พร้อมลองลงสนามจริงแล้วหรือยัง? กดเริ่มทัวร์บนหน้าจริงเพื่อให้ลูกศรพาชมของจริงทีละปุ่มได้เลย!
-            </p>
-            <div className="visual-tour-victory__btns">
-              {canVisitRoute(currentUserRole, visualTour.missions[0].routePath) && (
-                <button
-                  type="button"
-                  className="game-tour-btn game-tour-btn--primary"
-                  onClick={() => {
-                    const returnPath =
-                      currentUserRole === 'admin' ? '/admin/manual' : '/user/manual';
-                    startMissionLiveTour(
-                      visualTour.audience,
-                      visualTour.missions[0].id,
-                      returnPath,
-                    );
-                  }}
-                >
-                  🚀 ลองทัวร์บนหน้าจริง
-                </button>
-              )}
-              <button
-                type="button"
-                className="game-tour-btn game-tour-btn--secondary"
-                onClick={() => selectVisualMission(0)}
-              >
-                ดูซ้ำตั้งแต่ด่าน 1
+                คู่มือ
               </button>
               <button
                 type="button"
-                className="game-tour-btn game-tour-btn--ghost"
-                onClick={closeVisualTour}
+                className="guided-tour-close"
+                onClick={() => endTour(false)}
+                aria-label="ปิดระบบนำชมการใช้งาน"
+                title="ปิด (Esc)"
               >
-                ปิดหน้าต่าง
+                <CloseIcon />
               </button>
             </div>
           </div>
-        ) : (
-          <div className="visual-tour-body">
-            {/* Big Illustrated Interactive Screen with Spotlight + Bouncing Curved Arrow + Pins */}
-            <div className="visual-tour-stage-frame">
+
+          {/* Clean Hairline Progress Bar */}
+          <div
+            className="guided-tour-progress-track"
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="guided-tour-progress-fill"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
+          {/* Guide Emblem + Formal Concise Guidance */}
+          <div className="guided-tour-content-row">
+            <div className="guided-tour-emblem-wrap">
+              <TourMascot size={42} mood="happy" />
+            </div>
+            <div className="guided-tour-text">
+              <h3 className="guided-tour-text__title">{step.title}</h3>
+              <p className="guided-tour-text__desc">{step.description}</p>
+            </div>
+          </div>
+
+          {/* Seamless Annotated Visual Preview Fallback (when element is unavailable / empty state) */}
+          {showingInlineFallback && (
+            <div className="guided-tour-inline-visual">
               <VisualScreenScene
                 sceneKey={step.sceneKey}
                 mode="interactive"
                 activeHotspot={step.hotspot}
                 calloutLabel={step.calloutLabel}
-                steps={mission.steps}
-                activeStepIndex={visualTour.stepIndex}
-                onSelectStep={selectVisualStep}
               />
-              <p className="visual-tour-pin-hint">
-                💡 แตะที่ตัวเลขสีน้ำเงินบนภาพเพื่อสลับดูจุดแนะนำแต่ละจุดได้ทันที
-              </p>
             </div>
+          )}
 
-            {/* Game Guide Dialogue Deck */}
-            <div className="visual-tour-dialogue-deck">
-              <div className="visual-tour-deck-top">
-                <span className="game-tour-stage-badge">
-                  จุดที่ {visualTour.stepIndex + 1} / {totalMissionSteps}
-                </span>
-                <div className="visual-tour-dots" aria-hidden="true">
-                  {mission.steps.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`visual-tour-dot ${
-                        idx === visualTour.stepIndex ? 'visual-tour-dot--active' : ''
-                      }`}
-                      onClick={() => selectVisualStep(idx)}
-                      aria-label={`ไปยังจุดที่ ${idx + 1}`}
-                    />
-                  ))}
-                </div>
-              </div>
+          {/* Subtle Formal Tip Callout */}
+          {step.tip && (
+            <div className="guided-tour-tip">
+              <span className="guided-tour-tip__icon" aria-hidden="true">
+                <LightbulbIcon />
+              </span>
+              <span className="guided-tour-tip__text">
+                <strong>ข้อแนะนำ:</strong> {step.tip}
+              </span>
+            </div>
+          )}
 
-              <div className="game-tour-xp-track">
-                <div
-                  className="game-tour-xp-fill"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
+          {/* Footer Controls */}
+          <div className="guided-tour-card__footer">
+            <button
+              type="button"
+              className="guided-tour-nav-btn guided-tour-nav-btn--prev"
+              disabled={isFirst}
+              onClick={prevStep}
+            >
+              <ArrowLeftIcon />
+              <span>ก่อนหน้า</span>
+            </button>
 
-              <div className="game-tour-dialogue-row">
-                <div className="game-tour-avatar-wrap">
-                  <TourMascot
-                    size={54}
-                    mood={isLastStepInMission ? 'excited' : 'happy'}
+            <div className="guided-tour-dots" aria-label="ข้ามไปยังขั้นตอนในส่วนนี้">
+              {section.steps.map((s, idx) => {
+                const isActive = idx === stepIndexInSection;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`guided-tour-dot ${
+                      isActive ? 'guided-tour-dot--active' : ''
+                    }`}
+                    onClick={() => goToStep(sectionStartGlobalIdx + idx)}
+                    aria-label={`ขั้นตอนที่ ${idx + 1}: ${s.title}`}
+                    aria-current={isActive ? 'step' : undefined}
                   />
-                </div>
-                <div className="game-tour-speech">
-                  <h3 className="game-tour-speech__title">{step.title}</h3>
-                  <p className="game-tour-speech__text">{step.dialogue}</p>
-                </div>
-              </div>
-
-              {step.tip && (
-                <div className="game-tour-tip">
-                  <span className="game-tour-tip__tag">💡 เคล็ดลับ</span>
-                  <span>{step.tip}</span>
-                </div>
-              )}
-
-              <div className="game-tour-card__footer">
-                <button
-                  type="button"
-                  className="game-tour-nav-btn game-tour-nav-btn--prev"
-                  disabled={isFirstOverall}
-                  onClick={prevVisualStep}
-                >
-                  ← ก่อนหน้า
-                </button>
-
-                <span className="game-tour-kbd-hint" aria-hidden="true">
-                  กด ← / → เพื่อเลื่อน
-                </span>
-
-                <button
-                  type="button"
-                  className="game-tour-nav-btn game-tour-nav-btn--next"
-                  onClick={nextVisualStep}
-                >
-                  {isLastStepInMission
-                    ? isLastMission
-                      ? 'จบครบทุกด่าน! 🎉'
-                      : 'ผ่านด่านนี้ · ไปด่านถัดไป →'
-                    : 'จุดถัดไป →'}
-                </button>
-              </div>
+                );
+              })}
             </div>
+
+            <button
+              type="button"
+              className="guided-tour-nav-btn guided-tour-nav-btn--next"
+              onClick={nextStep}
+            >
+              <span>{isLast ? 'เสร็จสิ้น' : 'ถัดไป'}</span>
+              {!isLast && <ArrowRightIcon />}
+            </button>
           </div>
-        )}
+        </div>
       </div>
     </div>,
     document.body,
-  );
-}
-
-export default function GameTourOverlay() {
-  return (
-    <>
-      <LiveTourOverlayView />
-      <VisualTourModalView />
-    </>
   );
 }

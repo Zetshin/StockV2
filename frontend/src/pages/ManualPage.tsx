@@ -17,8 +17,8 @@ import {
   type ManualSection,
 } from '../data/manualContent';
 import {
-  findMissionBySectionId,
-  getMissionsForRole,
+  findTourSectionByManualId,
+  getTourSectionsForRole,
 } from '../data/tourMissions';
 import { fetchProducts, filterVisibleProducts } from '../services/productService';
 import { useRealtimeSync } from '../services/realtimeService';
@@ -205,6 +205,25 @@ function ArrowRightIcon() {
   );
 }
 
+function CompassIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+    </svg>
+  );
+}
+
 function LightbulbIcon() {
   return (
     <svg
@@ -254,10 +273,9 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const {
-    completedMissionIds,
-    startFullLiveTour,
-    startMissionLiveTour,
-    openVisualTour,
+    completedSectionIds,
+    startFullTour,
+    startSectionTour,
     resetProgress,
   } = useTour();
   const isAdminLayout = mode === 'admin';
@@ -334,23 +352,20 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
   }, [products, isAdminLayout]);
 
   const activeGuide = AUDIENCE_GUIDES[selectedAudience];
-  const roleMissions = useMemo(
-    () => getMissionsForRole(selectedAudience),
+  const tourSections = useMemo(
+    () => getTourSectionsForRole(selectedAudience),
     [selectedAudience],
   );
   const completedCountForRole = useMemo(
     () =>
-      roleMissions.filter((mission) => completedMissionIds.includes(mission.id))
+      tourSections.filter((section) => completedSectionIds.includes(section.id))
         .length,
-    [roleMissions, completedMissionIds],
+    [tourSections, completedSectionIds],
   );
   const tourProgressPct =
-    roleMissions.length > 0
-      ? Math.round((completedCountForRole / roleMissions.length) * 100)
+    tourSections.length > 0
+      ? Math.round((completedCountForRole / tourSections.length) * 100)
       : 0;
-  const canRunFullLiveTour = roleMissions.every((mission) =>
-    canUserVisitRoute(currentUserRole, mission.routePath),
-  );
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const filteredSections = useMemo(
@@ -505,14 +520,10 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
             <button
               type="button"
               className="manual-hero-tour-btn"
-              onClick={() =>
-                canRunFullLiveTour
-                  ? startFullLiveTour(selectedAudience, returnManualPath)
-                  : openVisualTour(selectedAudience)
-              }
+              onClick={() => startFullTour(selectedAudience, returnManualPath)}
             >
-              <span aria-hidden="true">🎮</span>
-              <span>เริ่มทัวร์</span>
+              <CompassIcon />
+              <span>นำชมระบบ</span>
             </button>
             <button
               type="button"
@@ -583,40 +594,40 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
         )}
       </section>
 
-      {/* Role Summary, Game Interactive Tour Hub & Quick-Start Workflow (hidden while actively searching) */}
+      {/* Interactive Guided Walkthrough Hub, Role Summary & Quick-Start Workflow (hidden while actively searching) */}
       {!normalizedQuery && (
         <>
-          {/* Interactive Game-Style Guided Tour Hub */}
+          {/* Unified Executive Guided Tour Hub */}
           <section
             className="manual-tour-hub"
             aria-labelledby="manual-tour-hub-title"
           >
             <div className="manual-tour-banner">
               <div className="manual-tour-banner__left">
-                <div className="manual-tour-banner__mascot">
+                <div className="manual-tour-banner__emblem">
                   <TourMascot
-                    size={62}
+                    size={54}
                     mood={
-                      completedCountForRole === roleMissions.length &&
-                      roleMissions.length > 0
+                      completedCountForRole === tourSections.length &&
+                      tourSections.length > 0
                         ? 'celebrate'
-                        : 'excited'
+                        : 'happy'
                     }
                   />
                 </div>
                 <div className="manual-tour-banner__copy">
                   <span className="manual-tour-banner__eyebrow">
-                    🎮 โหมดฝึกสอนแบบเกม · INTERACTIVE GUIDE
+                    INTERACTIVE GUIDED TOUR · ระบบนำชมการใช้งาน
                   </span>
                   <h2
                     id="manual-tour-hub-title"
                     className="manual-tour-banner__title"
                   >
-                    ทัวร์แนะนำแต่ละหน้า พร้อมภาพและลูกศรชี้บอกทีละจุด
+                    นำชมหน้าการทำงานจริงพร้อมลูกศรชี้บอกทีละขั้นตอน
                   </h2>
                   <p className="manual-tour-banner__desc">
-                    เลือกเดินทัวร์บนหน้าจอจริงพร้อมสปอตไลต์และลูกศรเรืองแสงพาชมทีละปุ่ม
-                    หรือเปิดดูภาพจำลองพร้อมลูกศรชี้จุดสำคัญได้ทันทีเหมือนโหมดสอนเล่นในเกม!
+                    ระบบจะพาไปยังแต่ละหน้าจอจริงโดยอัตโนมัติ พร้อมเน้นกรอบพื้นที่สำคัญและลูกศรอธิบายหน้าที่ของทุกปุ่ม
+                    ช่วยให้ผู้ใช้งานใหม่เริ่มต้นปฏิบัติงานได้อย่างถูกต้องและมั่นใจ
                   </p>
 
                   <div className="manual-tour-progress">
@@ -624,7 +635,7 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                       <span>
                         ความคืบหน้า ({activeGuide.tabLabel}):{' '}
                         <strong>
-                          ผ่านแล้ว {completedCountForRole}/{roleMissions.length} ด่าน
+                          เรียนรู้แล้ว {completedCountForRole} จาก {tourSections.length} ส่วน
                         </strong>
                       </span>
                       {completedCountForRole > 0 && (
@@ -633,7 +644,7 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                           className="manual-tour-reset-btn"
                           onClick={resetProgress}
                         >
-                          รีเซ็ตด่าน
+                          เริ่มนับใหม่
                         </button>
                       )}
                     </div>
@@ -654,58 +665,44 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
               </div>
 
               <div className="manual-tour-banner__actions">
-                {canRunFullLiveTour && (
-                  <button
-                    type="button"
-                    className="manual-tour-cta manual-tour-cta--primary"
-                    onClick={() =>
-                      startFullLiveTour(selectedAudience, returnManualPath)
-                    }
-                  >
-                    <span>▶ เริ่มทัวร์หน้าจริงครบทุกด่าน</span>
-                  </button>
-                )}
                 <button
                   type="button"
-                  className={`manual-tour-cta ${
-                    canRunFullLiveTour
-                      ? 'manual-tour-cta--secondary'
-                      : 'manual-tour-cta--primary'
-                  }`}
-                  onClick={() => openVisualTour(selectedAudience)}
+                  className="manual-tour-cta manual-tour-cta--primary"
+                  onClick={() =>
+                    startFullTour(selectedAudience, returnManualPath)
+                  }
                 >
-                  <span>🖼️ ทัวร์ด้วยภาพพร้อมลูกศร</span>
+                  <CompassIcon />
+                  <span>เริ่มนำชมครบทุกหน้า</span>
+                  <ArrowRightIcon />
                 </button>
               </div>
             </div>
 
-            {/* Visual Stage Cards Grid */}
+            {/* Unified Visual Page Walkthrough Cards */}
             <div className="manual-stage-grid">
-              {roleMissions.map((mission) => {
-                const isDone = completedMissionIds.includes(mission.id);
-                const canVisit = canUserVisitRoute(
-                  currentUserRole,
-                  mission.routePath,
-                );
-                const firstHotspot = mission.steps[0]?.hotspot;
+              {tourSections.map((tourSection) => {
+                const isDone = completedSectionIds.includes(tourSection.id);
+                const firstHotspot = tourSection.steps[0]?.hotspot;
+                const orderText = String(tourSection.orderNumber).padStart(2, '0');
 
                 return (
                   <article
-                    key={mission.id}
+                    key={tourSection.id}
                     className={`manual-stage-card ${
                       isDone ? 'manual-stage-card--done' : ''
                     }`}
+                    onClick={() =>
+                      startSectionTour(
+                        selectedAudience,
+                        tourSection.id,
+                        returnManualPath,
+                      )
+                    }
                   >
-                    <button
-                      type="button"
-                      className="manual-stage-card__preview"
-                      onClick={() =>
-                        openVisualTour(selectedAudience, mission.id)
-                      }
-                      aria-label={`ดูภาพพร้อมลูกศร ${mission.title}`}
-                    >
+                    <div className="manual-stage-card__preview">
                       <VisualScreenScene
-                        sceneKey={mission.sceneKey}
+                        sceneKey={tourSection.sceneKey}
                         mode="thumbnail"
                         activeHotspot={firstHotspot}
                       />
@@ -714,47 +711,37 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                           isDone ? 'manual-stage-badge--done' : ''
                         }`}
                       >
-                        {isDone
-                          ? `✓ ผ่านด่าน ${mission.stageNumber}`
-                          : `ด่าน ${mission.stageNumber}`}
+                        {isDone ? '✓ เรียนรู้แล้ว' : `ส่วนที่ ${orderText}`}
                       </span>
                       <span className="manual-stage-steps-pill">
-                        {mission.steps.length} จุดชี้แนะ
+                        {tourSection.steps.length} จุดแนะนำ
                       </span>
-                    </button>
+                    </div>
 
                     <div className="manual-stage-card__body">
                       <h3 className="manual-stage-card__title">
-                        {mission.shortTitle}
+                        {tourSection.shortTitle}
                       </h3>
                       <p className="manual-stage-card__sub">
-                        {mission.subtitle}
+                        {tourSection.subtitle}
                       </p>
 
                       <div className="manual-stage-card__actions">
-                        {canVisit && (
-                          <button
-                            type="button"
-                            className="manual-stage-btn manual-stage-btn--live"
-                            onClick={() =>
-                              startMissionLiveTour(
-                                selectedAudience,
-                                mission.id,
-                                returnManualPath,
-                              )
-                            }
-                          >
-                            ▶ ทัวร์หน้าจริง
-                          </button>
-                        )}
                         <button
                           type="button"
-                          className="manual-stage-btn manual-stage-btn--visual"
-                          onClick={() =>
-                            openVisualTour(selectedAudience, mission.id)
-                          }
+                          className="manual-stage-btn manual-stage-btn--primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startSectionTour(
+                              selectedAudience,
+                              tourSection.id,
+                              returnManualPath,
+                            );
+                          }}
                         >
-                          🖼️ ดูภาพลูกศร
+                          <CompassIcon />
+                          <span>นำชมหน้านี้พร้อมลูกศร</span>
+                          <ArrowRightIcon />
                         </button>
                       </div>
                     </div>
@@ -895,7 +882,7 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                 currentUserRole,
                 section.routePath,
               );
-              const sectionMission = findMissionBySectionId(
+              const sectionTour = findTourSectionByManualId(
                 selectedAudience,
                 section.id,
               );
@@ -1001,38 +988,26 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                         </div>
                       )}
 
-                      {(sectionMission || (showRouteLink && section.routePath)) && (
+                      {(sectionTour || (showRouteLink && section.routePath)) && (
                         <div className="manual-acc-card__footer">
-                          {sectionMission && (
+                          {sectionTour && (
                             <button
                               type="button"
                               className="manual-tour-inline-btn"
                               onClick={() =>
-                                openVisualTour(selectedAudience, sectionMission.id)
+                                startSectionTour(
+                                  selectedAudience,
+                                  sectionTour.id,
+                                  returnManualPath,
+                                )
                               }
                             >
-                              🖼️ ดูภาพพร้อมลูกศร ({sectionMission.steps.length} จุด)
+                              <CompassIcon />
+                              <span>
+                                นำชมหน้านี้พร้อมลูกศร ({sectionTour.steps.length} จุด)
+                              </span>
                             </button>
                           )}
-                          {sectionMission &&
-                            canUserVisitRoute(
-                              currentUserRole,
-                              sectionMission.routePath,
-                            ) && (
-                              <button
-                                type="button"
-                                className="manual-tour-inline-btn manual-tour-inline-btn--live"
-                                onClick={() =>
-                                  startMissionLiveTour(
-                                    selectedAudience,
-                                    sectionMission.id,
-                                    returnManualPath,
-                                  )
-                                }
-                              >
-                                ▶ ทัวร์หน้าจริงแบบเกม
-                              </button>
-                            )}
                           {showRouteLink && section.routePath && (
                             <button
                               type="button"

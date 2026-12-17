@@ -11,65 +11,46 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import type { ManualAudience } from '../data/manualContent';
 import {
-  getMissionsForRole,
-  type TourMission,
+  getTourSectionsForRole,
+  type TourSectionGuide,
   type TourStep,
 } from '../data/tourMissions';
 
-const PROGRESS_STORAGE_KEY = 'siamit_game_tour_completed_v1';
+const PROGRESS_STORAGE_KEY = 'siamit_guided_tour_completed_v1';
 
-export interface FlattenedLiveStep {
-  mission: TourMission;
+export interface FlattenedTourStep {
+  section: TourSectionGuide;
   step: TourStep;
-  stepIndexInMission: number;
-  totalStepsInMission: number;
+  stepIndexInSection: number;
+  totalStepsInSection: number;
   globalIndex: number;
   totalGlobalSteps: number;
 }
 
-export interface LiveTourState {
-  mode: 'full' | 'mission';
+export interface ActiveTourState {
+  mode: 'full' | 'section';
   audience: ManualAudience;
-  missions: TourMission[];
-  flatSteps: FlattenedLiveStep[];
+  sections: TourSectionGuide[];
+  flatSteps: FlattenedTourStep[];
   currentIndex: number;
   returnPath: string;
   completed: boolean;
 }
 
-export interface VisualTourState {
-  audience: ManualAudience;
-  missions: TourMission[];
-  missionIndex: number;
-  stepIndex: number;
-  completed: boolean;
-}
-
 interface TourContextValue {
-  liveTour: LiveTourState | null;
-  visualTour: VisualTourState | null;
-  completedMissionIds: string[];
-  startFullLiveTour: (audience: ManualAudience, returnPath?: string) => void;
-  startMissionLiveTour: (
+  activeTour: ActiveTourState | null;
+  completedSectionIds: string[];
+  startFullTour: (audience: ManualAudience, returnPath?: string) => void;
+  startSectionTour: (
     audience: ManualAudience,
-    missionId: string,
+    sectionTourId: string,
     returnPath?: string,
     initialStepIndex?: number,
   ) => void;
-  nextLiveStep: () => void;
-  prevLiveStep: () => void;
-  goToLiveStep: (index: number) => void;
-  endLiveTour: (goBackToManual?: boolean) => void;
-  openVisualTour: (
-    audience: ManualAudience,
-    missionId?: string,
-    initialStepIndex?: number,
-  ) => void;
-  selectVisualMission: (missionIndex: number) => void;
-  selectVisualStep: (stepIndex: number) => void;
-  nextVisualStep: () => void;
-  prevVisualStep: () => void;
-  closeVisualTour: () => void;
+  nextStep: () => void;
+  prevStep: () => void;
+  goToStep: (index: number) => void;
+  endTour: (goBackToManual?: boolean) => void;
   resetProgress: () => void;
 }
 
@@ -97,18 +78,18 @@ function saveCompletedMap(map: Record<string, string[]>): void {
   }
 }
 
-function flattenMissions(missions: TourMission[]): FlattenedLiveStep[] {
-  const flat: FlattenedLiveStep[] = [];
+function flattenSections(sections: TourSectionGuide[]): FlattenedTourStep[] {
+  const flat: FlattenedTourStep[] = [];
   let globalIndex = 0;
-  const totalGlobalSteps = missions.reduce((sum, m) => sum + m.steps.length, 0);
+  const totalGlobalSteps = sections.reduce((sum, s) => sum + s.steps.length, 0);
 
-  for (const mission of missions) {
-    mission.steps.forEach((step, idx) => {
+  for (const section of sections) {
+    section.steps.forEach((step, idx) => {
       flat.push({
-        mission,
+        section,
         step,
-        stepIndexInMission: idx,
-        totalStepsInMission: mission.steps.length,
+        stepIndexInSection: idx,
+        totalStepsInSection: section.steps.length,
         globalIndex,
         totalGlobalSteps,
       });
@@ -127,29 +108,27 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [completedMap, setCompletedMap] = useState<Record<string, string[]>>(
     () => loadCompletedMap(),
   );
-  const [liveTour, setLiveTour] = useState<LiveTourState | null>(null);
-  const [visualTour, setVisualTour] = useState<VisualTourState | null>(null);
+  const [activeTour, setActiveTour] = useState<ActiveTourState | null>(null);
 
-  const completedMissionIds = useMemo(
+  const completedSectionIds = useMemo(
     () => completedMap[userKey] ?? [],
     [completedMap, userKey],
   );
 
-  // Stop active tours if user signs out or hits /login
+  // Stop active tour cleanly if user logs out or navigates to /login
   useEffect(() => {
     if (!user || location.pathname === '/login') {
-      setLiveTour(null);
-      setVisualTour(null);
+      setActiveTour(null);
     }
   }, [user, location.pathname]);
 
-  const markMissionsDone = useCallback(
-    (missionIds: string[]) => {
-      if (missionIds.length === 0) return;
+  const markSectionsDone = useCallback(
+    (sectionIds: string[]) => {
+      if (sectionIds.length === 0) return;
       setCompletedMap((prev) => {
         const existing = new Set(prev[userKey] ?? []);
         let changed = false;
-        for (const id of missionIds) {
+        for (const id of sectionIds) {
           if (!existing.has(id)) {
             existing.add(id);
             changed = true;
@@ -164,16 +143,15 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [userKey],
   );
 
-  const startFullLiveTour = useCallback(
+  const startFullTour = useCallback(
     (audience: ManualAudience, returnPath?: string) => {
-      const missions = getMissionsForRole(audience);
-      const flatSteps = flattenMissions(missions);
+      const sections = getTourSectionsForRole(audience);
+      const flatSteps = flattenSections(sections);
       if (flatSteps.length === 0) return;
-      setVisualTour(null);
-      setLiveTour({
+      setActiveTour({
         mode: 'full',
         audience,
-        missions,
+        sections,
         flatSteps,
         currentIndex: 0,
         returnPath:
@@ -185,27 +163,27 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [user?.role],
   );
 
-  const startMissionLiveTour = useCallback(
+  const startSectionTour = useCallback(
     (
       audience: ManualAudience,
-      missionId: string,
+      sectionTourId: string,
       returnPath?: string,
       initialStepIndex = 0,
     ) => {
-      const allMissions = getMissionsForRole(audience);
-      const target = allMissions.find((m) => m.id === missionId) ?? allMissions[0];
+      const allSections = getTourSectionsForRole(audience);
+      const target =
+        allSections.find((s) => s.id === sectionTourId) ?? allSections[0];
       if (!target) return;
-      const flatSteps = flattenMissions([target]);
+      const flatSteps = flattenSections([target]);
       if (flatSteps.length === 0) return;
       const clampedStart = Math.max(
         0,
         Math.min(flatSteps.length - 1, initialStepIndex),
       );
-      setVisualTour(null);
-      setLiveTour({
-        mode: 'mission',
+      setActiveTour({
+        mode: 'section',
         audience,
-        missions: [target],
+        sections: [target],
         flatSteps,
         currentIndex: clampedStart,
         returnPath:
@@ -217,31 +195,30 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [user?.role],
   );
 
-  const nextLiveStep = useCallback(() => {
-    setLiveTour((prev) => {
+  const nextStep = useCallback(() => {
+    setActiveTour((prev) => {
       if (!prev || prev.completed) return prev;
       const currentEntry = prev.flatSteps[prev.currentIndex];
       const nextIndex = prev.currentIndex + 1;
 
-      // Mark current mission complete when finishing its last step
       if (
         currentEntry &&
-        currentEntry.stepIndexInMission === currentEntry.totalStepsInMission - 1
+        currentEntry.stepIndexInSection === currentEntry.totalStepsInSection - 1
       ) {
-        markMissionsDone([currentEntry.mission.id]);
+        markSectionsDone([currentEntry.section.id]);
       }
 
       if (nextIndex >= prev.flatSteps.length) {
-        markMissionsDone(prev.missions.map((m) => m.id));
+        markSectionsDone(prev.sections.map((s) => s.id));
         return { ...prev, completed: true };
       }
 
       return { ...prev, currentIndex: nextIndex };
     });
-  }, [markMissionsDone]);
+  }, [markSectionsDone]);
 
-  const prevLiveStep = useCallback(() => {
-    setLiveTour((prev) => {
+  const prevStep = useCallback(() => {
+    setActiveTour((prev) => {
       if (!prev) return prev;
       if (prev.completed) {
         return {
@@ -255,17 +232,17 @@ export function TourProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const goToLiveStep = useCallback((index: number) => {
-    setLiveTour((prev) => {
+  const goToStep = useCallback((index: number) => {
+    setActiveTour((prev) => {
       if (!prev) return prev;
       const clamped = Math.max(0, Math.min(prev.flatSteps.length - 1, index));
       return { ...prev, completed: false, currentIndex: clamped };
     });
   }, []);
 
-  const endLiveTour = useCallback(
+  const endTour = useCallback(
     (goBackToManual = false) => {
-      setLiveTour((prev) => {
+      setActiveTour((prev) => {
         if (goBackToManual && prev?.returnPath) {
           window.setTimeout(() => {
             navigate(prev.returnPath);
@@ -277,110 +254,6 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [navigate],
   );
 
-  const openVisualTour = useCallback(
-    (
-      audience: ManualAudience,
-      missionId?: string,
-      initialStepIndex = 0,
-    ) => {
-      const missions = getMissionsForRole(audience);
-      if (missions.length === 0) return;
-      const foundIdx = missionId
-        ? missions.findIndex((m) => m.id === missionId)
-        : 0;
-      const missionIndex = foundIdx >= 0 ? foundIdx : 0;
-      const mission = missions[missionIndex];
-      const stepIndex = Math.max(
-        0,
-        Math.min(mission.steps.length - 1, initialStepIndex),
-      );
-      setLiveTour(null);
-      setVisualTour({
-        audience,
-        missions,
-        missionIndex,
-        stepIndex,
-        completed: false,
-      });
-    },
-    [],
-  );
-
-  const selectVisualMission = useCallback((missionIndex: number) => {
-    setVisualTour((prev) => {
-      if (!prev) return prev;
-      const clamped = Math.max(
-        0,
-        Math.min(prev.missions.length - 1, missionIndex),
-      );
-      return { ...prev, missionIndex: clamped, stepIndex: 0, completed: false };
-    });
-  }, []);
-
-  const selectVisualStep = useCallback((stepIndex: number) => {
-    setVisualTour((prev) => {
-      if (!prev) return prev;
-      const mission = prev.missions[prev.missionIndex];
-      if (!mission) return prev;
-      const clamped = Math.max(
-        0,
-        Math.min(mission.steps.length - 1, stepIndex),
-      );
-      return { ...prev, stepIndex: clamped, completed: false };
-    });
-  }, []);
-
-  const nextVisualStep = useCallback(() => {
-    setVisualTour((prev) => {
-      if (!prev) return prev;
-      const mission = prev.missions[prev.missionIndex];
-      if (!mission) return prev;
-
-      if (prev.stepIndex + 1 < mission.steps.length) {
-        return { ...prev, stepIndex: prev.stepIndex + 1, completed: false };
-      }
-
-      // Finished current mission
-      markMissionsDone([mission.id]);
-
-      if (prev.missionIndex + 1 < prev.missions.length) {
-        return {
-          ...prev,
-          missionIndex: prev.missionIndex + 1,
-          stepIndex: 0,
-          completed: false,
-        };
-      }
-
-      return { ...prev, completed: true };
-    });
-  }, [markMissionsDone]);
-
-  const prevVisualStep = useCallback(() => {
-    setVisualTour((prev) => {
-      if (!prev) return prev;
-      if (prev.completed) {
-        return { ...prev, completed: false };
-      }
-      if (prev.stepIndex > 0) {
-        return { ...prev, stepIndex: prev.stepIndex - 1 };
-      }
-      if (prev.missionIndex > 0) {
-        const prevMission = prev.missions[prev.missionIndex - 1];
-        return {
-          ...prev,
-          missionIndex: prev.missionIndex - 1,
-          stepIndex: Math.max(0, prevMission.steps.length - 1),
-        };
-      }
-      return prev;
-    });
-  }, []);
-
-  const closeVisualTour = useCallback(() => {
-    setVisualTour(null);
-  }, []);
-
   const resetProgress = useCallback(() => {
     setCompletedMap((prev) => {
       const next = { ...prev, [userKey]: [] };
@@ -391,39 +264,25 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<TourContextValue>(
     () => ({
-      liveTour,
-      visualTour,
-      completedMissionIds,
-      startFullLiveTour,
-      startMissionLiveTour,
-      nextLiveStep,
-      prevLiveStep,
-      goToLiveStep,
-      endLiveTour,
-      openVisualTour,
-      selectVisualMission,
-      selectVisualStep,
-      nextVisualStep,
-      prevVisualStep,
-      closeVisualTour,
+      activeTour,
+      completedSectionIds,
+      startFullTour,
+      startSectionTour,
+      nextStep,
+      prevStep,
+      goToStep,
+      endTour,
       resetProgress,
     }),
     [
-      liveTour,
-      visualTour,
-      completedMissionIds,
-      startFullLiveTour,
-      startMissionLiveTour,
-      nextLiveStep,
-      prevLiveStep,
-      goToLiveStep,
-      endLiveTour,
-      openVisualTour,
-      selectVisualMission,
-      selectVisualStep,
-      nextVisualStep,
-      prevVisualStep,
-      closeVisualTour,
+      activeTour,
+      completedSectionIds,
+      startFullTour,
+      startSectionTour,
+      nextStep,
+      prevStep,
+      goToStep,
+      endTour,
       resetProgress,
     ],
   );
