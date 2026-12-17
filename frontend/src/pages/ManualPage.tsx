@@ -668,6 +668,12 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
               </div>
             </div>
 
+            {/* Mobile Carousel Header Hint */}
+            <div className="manual-stage-swipe-hint">
+              <span>เลือกดูทีละส่วน ({tourSections.length} ส่วน)</span>
+              <span>เลื่อนซ้าย-ขวา →</span>
+            </div>
+
             {/* Unified Visual Page Walkthrough Cards */}
             <div className="manual-stage-grid">
               {tourSections.map((tourSection) => {

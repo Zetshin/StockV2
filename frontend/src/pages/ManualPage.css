@@ -908,32 +908,39 @@
 .manual-tour-banner {
   position: relative;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 16px;
   background: linear-gradient(135deg, #0f2447 0%, #163363 100%);
   border: 1px solid #1e3a6e;
-  padding: 20px 18px;
+  padding: 16px 15px;
   color: #f8fafc;
   box-shadow: 0 14px 32px -18px rgba(11, 28, 60, 0.52);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 13px;
 }
 
 .manual-tour-banner__left {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
 
 .manual-tour-banner__emblem {
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 0;
+}
+
+.manual-tour-banner__emblem svg {
+  width: 40px;
+  height: 40px;
 }
 
 .manual-tour-banner__copy {
   min-width: 0;
+  width: 100%;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -944,29 +951,29 @@
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(191, 219, 254, 0.28);
   color: #dbeafe;
-  font-size: 0.7rem;
+  font-size: 0.67rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 .manual-tour-banner__title {
   margin: 0;
-  font-size: 1.14rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: #ffffff;
-  line-height: 1.35;
+  line-height: 1.38;
 }
 
 .manual-tour-banner__desc {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.81rem;
   color: #cbd5e1;
-  line-height: 1.58;
+  line-height: 1.55;
 }
 
 .manual-tour-progress {
@@ -1025,12 +1032,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 9px;
+  width: 100%;
 }
 
 .manual-tour-cta {
+  width: 100%;
   border-radius: 12px;
-  padding: 11px 18px;
-  font-size: 0.86rem;
+  padding: 10px 16px;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -1052,14 +1061,32 @@
   transform: translateY(-1px);
 }
 
-/* Unified Visual Walkthrough Cards Grid */
+/* Mobile Horizontal Swipe Hint (hidden on tablet/PC) */
+.manual-stage-swipe-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* Unified Visual Walkthrough Cards (Mobile: smooth horizontal snap carousel; Tablet/PC: grid) */
 .manual-stage-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 13px;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 11px;
+  padding: 2px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
 }
 
 .manual-stage-card {
+  flex: 0 0 80%;
+  max-width: 282px;
+  scroll-snap-align: start;
   background-color: #ffffff;
   border: 1px solid #dbe5f3;
   border-radius: 16px;
@@ -1181,12 +1208,66 @@
 
 /* Tablet & Desktop Enhancements */
 @media (min-width: 640px) {
+  .manual-tour-banner {
+    border-radius: 18px;
+    padding: 20px 18px;
+    gap: 16px;
+  }
+
+  .manual-tour-banner__left {
+    flex-direction: row;
+    gap: 14px;
+  }
+
+  .manual-tour-banner__emblem {
+    margin-top: 2px;
+  }
+
+  .manual-tour-banner__emblem svg {
+    width: 54px;
+    height: 54px;
+  }
+
+  .manual-tour-banner__eyebrow {
+    font-size: 0.7rem;
+    padding: 3px 10px;
+  }
+
+  .manual-tour-banner__title {
+    font-size: 1.14rem;
+  }
+
+  .manual-tour-banner__desc {
+    font-size: 0.84rem;
+  }
+
+  .manual-tour-cta {
+    width: auto;
+    padding: 11px 18px;
+    font-size: 0.86rem;
+  }
+
+  .manual-stage-swipe-hint {
+    display: none;
+  }
+
   .manual-quickstart-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
   .manual-stage-grid {
+    display: grid;
     grid-template-columns: repeat(2, 1fr);
+    overflow-x: visible;
+    scroll-snap-type: none;
+    gap: 13px;
+    padding: 0;
+  }
+
+  .manual-stage-card {
+    flex: none;
+    max-width: none;
+    scroll-snap-align: none;
   }
 
   .manual-status-legend {
@@ -1222,6 +1303,7 @@
   }
 
   .manual-tour-banner__actions {
+    width: auto;
     flex-direction: column;
     flex-shrink: 0;
     min-width: 228px;

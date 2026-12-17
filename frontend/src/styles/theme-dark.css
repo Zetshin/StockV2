@@ -3534,6 +3534,10 @@
   border-color: #24385c;
 }
 
+:root[data-theme='dark'] .manual-stage-swipe-hint {
+  color: #94a3b8;
+}
+
 :root[data-theme='dark'] .manual-stage-card {
   background-color: #162033;
   border-color: #243247;

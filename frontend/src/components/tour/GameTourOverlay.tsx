@@ -53,6 +53,26 @@ function findVisibleElement(selectors: string[]): HTMLElement | null {
   return null;
 }
 
+function isFixedOrStickyElement(el: HTMLElement): boolean {
+  let current: HTMLElement | null = el;
+  while (current && current !== document.body) {
+    const pos = window.getComputedStyle(current).position;
+    if (pos === 'fixed' || pos === 'sticky') {
+      return true;
+    }
+    current = current.parentElement;
+  }
+  return false;
+}
+
+function getViewportSize(): { w: number; h: number } {
+  const vv = window.visualViewport;
+  return {
+    w: Math.round(vv?.width ?? window.innerWidth),
+    h: Math.round(vv?.height ?? window.innerHeight),
+  };
+}
+
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
@@ -65,8 +85,9 @@ function computeCardPosition(
   vh: number,
   preferredSide: 'auto' | 'top' | 'bottom' | 'left' | 'right' = 'auto',
 ): { left: number; top: number; side: 'top' | 'bottom' | 'left' | 'right' | 'center' } {
-  const pad = 16;
-  const gap = 30;
+  const isMobile = vw < 720;
+  const pad = isMobile ? 10 : 16;
+  const gap = isMobile ? 18 : 30;
 
   if (!target) {
     return {
@@ -76,12 +97,20 @@ function computeCardPosition(
     };
   }
 
-  // Mobile layout: dock cleanly at top or bottom away from the highlighted area
-  if (vw < 720) {
-    const targetCenterY = target.top + target.height / 2;
-    const placeBottom = targetCenterY < vh * 0.52;
+  // Mobile layout: dock cleanly at bottom or top with generous breathing room
+  if (isMobile) {
+    const spaceBelow = vh - (target.top + target.height);
+    const spaceAbove = target.top;
+    const placeBottom =
+      spaceBelow >= cardH + 24
+        ? true
+        : spaceAbove >= cardH + 24
+          ? false
+          : spaceBelow >= spaceAbove;
     const left = clamp(Math.round((vw - cardW) / 2), pad, vw - cardW - pad);
-    const top = placeBottom ? Math.max(pad, vh - cardH - pad) : pad;
+    const top = placeBottom
+      ? Math.max(pad, vh - cardH - pad - 4)
+      : pad + 4;
     return { left, top, side: placeBottom ? 'bottom' : 'top' };
   }
 
@@ -318,14 +347,14 @@ export default function GameTourOverlay() {
 
   const currentUserRole: ManualAudience = user?.role ?? 'user';
 
-  const [viewport, setViewport] = useState(() => ({
-    w: window.innerWidth,
-    h: window.innerHeight,
-  }));
+  const [viewport, setViewport] = useState(() => getViewportSize());
   const [targetRect, setTargetRect] = useState<BoxRect | null>(null);
   const [isSearchingTarget, setIsSearchingTarget] = useState(true);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [cardSize, setCardSize] = useState({ w: 416, h: 260 });
+  const [cardSize, setCardSize] = useState(() => ({
+    w: window.innerWidth < 720 ? Math.min(360, window.innerWidth - 20) : 416,
+    h: window.innerWidth < 720 ? 184 : 260,
+  }));
   const clickedStepKeyRef = useRef<string | null>(null);
   const scrolledStepKeyRef = useRef<string | null>(null);
 
@@ -346,13 +375,17 @@ export default function GameTourOverlay() {
     scrolledStepKeyRef.current = null;
   }, [stepKey]);
 
-  // Keep viewport updated
+  // Keep viewport updated (including mobile visualViewport height changes)
   useEffect(() => {
     const onResize = () => {
-      setViewport({ w: window.innerWidth, h: window.innerHeight });
+      setViewport(getViewportSize());
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+    };
   }, []);
 
   // Keyboard shortcuts
@@ -452,14 +485,33 @@ export default function GameTourOverlay() {
         if (scrolledStepKeyRef.current !== stepKey) {
           scrolledStepKeyRef.current = stepKey;
           const rect = found.getBoundingClientRect();
-          const vh = window.innerHeight;
-          const isComfortablyVisible = rect.top >= 74 && rect.bottom <= vh - 96;
-          if (!isComfortablyVisible) {
-            found.scrollIntoView({
-              behavior: 'smooth',
-              block: 'center',
-              inline: 'nearest',
-            });
+          const { w: vw, h: vh } = getViewportSize();
+
+          if (vw < 720) {
+            // On mobile, scroll normal content into the upper half so the compact bottom card has wide open room
+            if (!isFixedOrStickyElement(found)) {
+              const desiredTop = 76;
+              const upperSafeBottom = Math.round(vh * 0.56);
+              const needsScroll =
+                rect.top < desiredTop - 8 || rect.bottom > upperSafeBottom;
+              if (needsScroll) {
+                const absTop = rect.top + window.scrollY;
+                window.scrollTo({
+                  top: Math.max(0, absTop - desiredTop),
+                  behavior: 'smooth',
+                });
+              }
+            }
+          } else {
+            const isComfortablyVisible =
+              rect.top >= 74 && rect.bottom <= vh - 96;
+            if (!isComfortablyVisible) {
+              found.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+                inline: 'nearest',
+              });
+            }
           }
         }
 
@@ -634,9 +686,11 @@ export default function GameTourOverlay() {
   const isFirst = activeTour.currentIndex === 0;
   const isLast = activeTour.currentIndex === activeTour.flatSteps.length - 1;
 
+  const isMobileViewport = viewport.w < 720;
+
   // Compute spotlight cutout clamped strictly inside visible viewport bounds
-  const spotPad = 8;
-  const spotRect: BoxRect | null = (() => {
+  const spotPad = isMobileViewport ? 5 : 8;
+  const rawSpotRect: BoxRect | null = (() => {
     if (!targetRect) return null;
     const rawLeft = Math.max(6, targetRect.left - spotPad);
     const rawTop = Math.max(6, targetRect.top - spotPad);
@@ -659,15 +713,15 @@ export default function GameTourOverlay() {
     };
   })();
 
-  const showingInlineFallback = !spotRect && !isSearchingTarget;
+  const showingInlineFallback = !rawSpotRect && !isSearchingTarget;
   const effectiveCardW = showingInlineFallback
-    ? Math.min(540, viewport.w - 28)
-    : viewport.w < 720
-      ? Math.min(440, viewport.w - 24)
+    ? Math.min(520, viewport.w - 24)
+    : isMobileViewport
+      ? Math.min(368, viewport.w - 20)
       : Math.min(430, viewport.w - 32);
 
   const placement = computeCardPosition(
-    spotRect,
+    rawSpotRect,
     effectiveCardW,
     cardSize.h,
     viewport.w,
@@ -682,16 +736,51 @@ export default function GameTourOverlay() {
     height: cardSize.h,
   };
 
+  // On mobile, cap very tall spotlight cutouts so they never collide behind the docked guide card
+  const spotRect: BoxRect | null = (() => {
+    if (!rawSpotRect) return null;
+    if (!isMobileViewport) return rawSpotRect;
+    const minClearance = 16;
+    if (placement.side === 'bottom') {
+      const maxBottom = cardRect.top - minClearance;
+      if (rawSpotRect.top + rawSpotRect.height > maxBottom && maxBottom - rawSpotRect.top >= 44) {
+        return {
+          ...rawSpotRect,
+          height: Math.round(maxBottom - rawSpotRect.top),
+        };
+      }
+    } else if (placement.side === 'top') {
+      const minTop = cardRect.top + cardRect.height + minClearance;
+      const rawBottom = rawSpotRect.top + rawSpotRect.height;
+      if (rawSpotRect.top < minTop && rawBottom - minTop >= 44) {
+        return {
+          ...rawSpotRect,
+          top: Math.round(minTop),
+          height: Math.round(rawBottom - minTop),
+        };
+      }
+    }
+    return rawSpotRect;
+  })();
+
   const arrow = spotRect ? computeCurvedArrow(cardRect, spotRect) : null;
 
   const badgeTop = spotRect
-    ? spotRect.top > 46
-      ? spotRect.top - 16
-      : Math.min(viewport.h - 26, spotRect.top + spotRect.height + 16)
+    ? spotRect.top > 44
+      ? spotRect.top - 15
+      : Math.min(viewport.h - 24, spotRect.top + spotRect.height + 15)
     : 0;
   const badgeLeft = spotRect
-    ? clamp(spotRect.left + spotRect.width / 2, 98, viewport.w - 98)
+    ? clamp(spotRect.left + spotRect.width / 2, 92, viewport.w - 92)
     : 0;
+
+  // Avoid overlapping the target pointer pill with the docked guide card on compact phone screens
+  const showTargetTag = Boolean(
+    spotRect &&
+      (!isMobileViewport ||
+        badgeTop < cardRect.top - 18 ||
+        badgeTop > cardRect.top + cardRect.height + 18),
+  );
 
   return createPortal(
     <div
@@ -772,14 +861,14 @@ export default function GameTourOverlay() {
               d={arrow.pathD}
               fill="none"
               stroke="rgba(255, 255, 255, 0.96)"
-              strokeWidth="7"
+              strokeWidth={isMobileViewport ? '5.6' : '7'}
               strokeLinecap="round"
             />
             <path
               d={arrow.pathD}
               fill="none"
               stroke="#1d4ed8"
-              strokeWidth="3.6"
+              strokeWidth={isMobileViewport ? '2.9' : '3.6'}
               strokeLinecap="round"
               className="guided-tour-arrow-stroke"
             />
@@ -787,10 +876,14 @@ export default function GameTourOverlay() {
               transform={`translate(${arrow.tipX}, ${arrow.tipY}) rotate(${arrow.angleDeg})`}
             >
               <path
-                d="M -14 -8.5 L 4 0 L -14 8.5 L -10 0 Z"
+                d={
+                  isMobileViewport
+                    ? 'M -12 -7 L 3 0 L -12 7 L -8.5 0 Z'
+                    : 'M -14 -8.5 L 4 0 L -14 8.5 L -10 0 Z'
+                }
                 fill="#1d4ed8"
                 stroke="#ffffff"
-                strokeWidth="1.6"
+                strokeWidth="1.5"
                 strokeLinejoin="round"
               />
             </g>
@@ -799,7 +892,7 @@ export default function GameTourOverlay() {
       </svg>
 
       {/* Dignified Target Pointer Label anchored cleanly beside the spotlight */}
-      {spotRect && (
+      {showTargetTag && (
         <div
           className="guided-tour-target-tag"
           style={{ left: `${badgeLeft}px`, top: `${badgeTop}px` }}
@@ -829,10 +922,13 @@ export default function GameTourOverlay() {
                 ส่วนที่ {section.orderNumber} · {section.shortTitle}
               </span>
               <span className="guided-tour-step-label">
-                ขั้นตอน {stepIndexInSection + 1}/{totalStepsInSection}
-                {activeTour.mode === 'full'
-                  ? ` (ทั้งหมด ${activeTour.currentIndex + 1}/${activeTour.flatSteps.length})`
-                  : ''}
+                {isMobileViewport
+                  ? `${stepIndexInSection + 1}/${totalStepsInSection}`
+                  : `ขั้นตอน ${stepIndexInSection + 1}/${totalStepsInSection}${
+                      activeTour.mode === 'full'
+                        ? ` (ทั้งหมด ${activeTour.currentIndex + 1}/${activeTour.flatSteps.length})`
+                        : ''
+                    }`}
               </span>
             </div>
 
