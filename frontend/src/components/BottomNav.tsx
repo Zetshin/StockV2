@@ -1,5 +1,8 @@
-import { NavLink } from 'react-router-dom';
+import type { FocusEvent } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTour } from '../context/TourContext';
+import { useAutoHideOnScroll } from '../hooks/useAutoHideOnScroll';
 import './BottomNav.css';
 
 function BoxIcon() {
@@ -106,10 +109,29 @@ function BookOpenIcon() {
 
 export default function BottomNav() {
   const { user } = useAuth();
+  const { activeTour } = useTour();
+  const location = useLocation();
   const canReceive = user?.role === 'staff' || user?.role === 'admin';
+  const { isHidden, show } = useAutoHideOnScroll({
+    disabled: Boolean(activeTour),
+    resetKey: location.pathname,
+  });
+
+  const handleBottomNavFocus = (event: FocusEvent<HTMLElement>) => {
+    try {
+      if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
+        show();
+      }
+    } catch {
+      // Ignore unsupported selector errors
+    }
+  };
 
   return (
-    <div className="bottom-nav-wrap">
+    <div
+      className={`bottom-nav-wrap ${isHidden ? 'bottom-nav-wrap--hidden' : ''}`}
+      onFocusCapture={handleBottomNavFocus}
+    >
       <nav
         className={`bottom-nav ${canReceive ? 'bottom-nav--five' : 'bottom-nav--four'}`}
         aria-label="เมนูหลักพนักงาน"

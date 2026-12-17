@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+} from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import siamItLogo from '../../assets/siamit-logo.png';
 import { useAuth } from '../../context/AuthContext';
+import { useTour } from '../../context/TourContext';
+import { useAutoHideOnScroll } from '../../hooks/useAutoHideOnScroll';
 import {
   fetchNotifications,
   markAllNotificationsReadApi,
@@ -158,11 +168,26 @@ export default function AdminLayout({
   hideMobileBottomNav = false,
 }: AdminLayoutProps) {
   const { user, logout } = useAuth();
+  const { activeTour } = useTour();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const { isHidden: isBottomNavHidden, show: showBottomNav } = useAutoHideOnScroll({
+    disabled: hideMobileBottomNav || mobileMoreOpen || Boolean(activeTour),
+    resetKey: location.pathname,
+  });
+
+  const handleBottomNavFocus = (event: FocusEvent<HTMLElement>) => {
+    try {
+      if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
+        showBottomNav();
+      }
+    } catch {
+      // Ignore unsupported selector errors
+    }
+  };
   const [notifOpen, setNotifOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [badgeProducts, setBadgeProducts] = useState<Product[]>([]);
@@ -433,7 +458,12 @@ export default function AdminLayout({
 
       {/* Mobile Bottom Navbar (4 slots: ภาพรวม, สินค้า, คำขอสินค้า, ☰ เพิ่มเติม) */}
       {!hideMobileBottomNav && (
-        <div className="admin-bottom-nav-wrap">
+        <div
+          className={`admin-bottom-nav-wrap ${
+            isBottomNavHidden ? 'admin-bottom-nav-wrap--hidden' : ''
+          }`}
+          onFocusCapture={handleBottomNavFocus}
+        >
         <nav className="admin-bottom-nav" aria-label="เมนูหลักผู้ดูแลระบบ" data-tour="nav-bottom">
           <NavLink
             to="/admin/overview"

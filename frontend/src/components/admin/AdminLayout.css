@@ -401,6 +401,24 @@
   box-shadow:
     0 10px 26px -10px rgba(15, 23, 42, 0.14),
     0 3px 10px -4px rgba(15, 23, 42, 0.06);
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
+  will-change: transform;
+}
+
+.admin-bottom-nav-wrap--hidden .admin-bottom-nav {
+  transform: translate3d(0, calc(100% + 24px + env(safe-area-inset-bottom)), 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-bottom-nav {
+    transition: opacity 0.16s ease;
+  }
 }
 
 .admin-bottom-nav__item {
