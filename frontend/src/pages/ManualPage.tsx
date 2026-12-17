@@ -16,10 +16,7 @@ import {
   type ManualIconKey,
   type ManualSection,
 } from '../data/manualContent';
-import {
-  findTourSectionByManualId,
-  getTourSectionsForRole,
-} from '../data/tourMissions';
+import { getTourSectionsForRole } from '../data/tourMissions';
 import { fetchProducts, filterVisibleProducts } from '../services/productService';
 import { useRealtimeSync } from '../services/realtimeService';
 import { exportManualToPdf } from '../services/reportExportService';
@@ -519,14 +516,6 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
           <div className="manual-hero__actions">
             <button
               type="button"
-              className="manual-hero-tour-btn"
-              onClick={() => startFullTour(selectedAudience, returnManualPath)}
-            >
-              <CompassIcon />
-              <span>นำชมระบบ</span>
-            </button>
-            <button
-              type="button"
               className="export-trigger-btn"
               onClick={handleExportPdf}
               aria-label="ส่งออกคู่มือเป็น PDF"
@@ -882,10 +871,6 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                 currentUserRole,
                 section.routePath,
               );
-              const sectionTour = findTourSectionByManualId(
-                selectedAudience,
-                section.id,
-              );
 
               return (
                 <article
@@ -988,36 +973,16 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                         </div>
                       )}
 
-                      {(sectionTour || (showRouteLink && section.routePath)) && (
+                      {showRouteLink && section.routePath && (
                         <div className="manual-acc-card__footer">
-                          {sectionTour && (
-                            <button
-                              type="button"
-                              className="manual-tour-inline-btn"
-                              onClick={() =>
-                                startSectionTour(
-                                  selectedAudience,
-                                  sectionTour.id,
-                                  returnManualPath,
-                                )
-                              }
-                            >
-                              <CompassIcon />
-                              <span>
-                                นำชมหน้านี้พร้อมลูกศร ({sectionTour.steps.length} จุด)
-                              </span>
-                            </button>
-                          )}
-                          {showRouteLink && section.routePath && (
-                            <button
-                              type="button"
-                              className="manual-goto-btn"
-                              onClick={() => navigate(section.routePath!)}
-                            >
-                              <span>{section.routeLabel || 'เปิดหน้านี้'}</span>
-                              <ArrowRightIcon />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            className="manual-goto-btn"
+                            onClick={() => navigate(section.routePath!)}
+                          >
+                            <span>{section.routeLabel || 'เปิดหน้านี้'}</span>
+                            <ArrowRightIcon />
+                          </button>
                         </div>
                       )}
                     </div>

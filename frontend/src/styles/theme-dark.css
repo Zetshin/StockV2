@@ -3529,17 +3529,6 @@
    Executive Guided Walkthrough Hub Dark Theme
    ========================================================================== */
 
-:root[data-theme='dark'] .manual-hero-tour-btn {
-  background-color: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-}
-
-:root[data-theme='dark'] .manual-hero-tour-btn:hover {
-  background-color: #1d4ed8;
-  border-color: #1d4ed8;
-}
-
 :root[data-theme='dark'] .manual-tour-banner {
   background: linear-gradient(135deg, #132342 0%, #0e192f 100%);
   border-color: #24385c;
@@ -3588,15 +3577,4 @@
   background-color: #2563eb;
   border-color: #2563eb;
   color: #ffffff;
-}
-
-:root[data-theme='dark'] .manual-tour-inline-btn {
-  background-color: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-}
-
-:root[data-theme='dark'] .manual-tour-inline-btn:hover {
-  background-color: #1d4ed8;
-  border-color: #1d4ed8;
 }

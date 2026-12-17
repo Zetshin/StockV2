@@ -38,31 +38,8 @@
   flex-shrink: 0;
   margin-left: auto;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-end;
-  gap: 8px;
-}
-
-.manual-hero-tour-btn {
-  height: 40px;
-  border: 1px solid #122b58;
-  border-radius: 11px;
-  padding: 0 14px;
-  background-color: #122b58;
-  color: #ffffff;
-  font-size: 0.83rem;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-shadow: 0 6px 16px -8px rgba(18, 43, 88, 0.55);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.manual-hero-tour-btn:hover {
-  background-color: #0c2046;
-  border-color: #0c2046;
 }
 
 .manual-hero__icon-badge {
@@ -728,33 +705,11 @@
   line-height: 1.5;
 }
 
-/* Go To Page & Tour Buttons */
+/* Go To Page Button */
 .manual-acc-card__footer {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  padding-top: 4px;
-}
-
-.manual-tour-inline-btn {
-  border: 1px solid #122b58;
-  background-color: #122b58;
-  color: #ffffff;
-  border-radius: 11px;
-  padding: 8px 14px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.manual-tour-inline-btn:hover {
-  background-color: #0c2046;
-  border-color: #0c2046;
+  padding-top: 2px;
 }
 
 .manual-goto-btn {
