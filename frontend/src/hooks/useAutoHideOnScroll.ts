@@ -3,40 +3,60 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 interface UseAutoHideOnScrollOptions {
   /** Keep the bar pinned/visible (e.g. drawer open, guided tour active, or hidden by page) */
   disabled?: boolean;
-  /** Always keep visible near the top of the page (px) */
-  topOffset?: number;
   /** Minimum scrollable overflow required before auto-hiding activates (px) */
   minScrollable?: number;
-  /** Accumulated downward scroll distance before sinking/hiding (px) */
+  /** Accumulated scroll movement (up or down) before sinking/hiding (px) */
   hideThreshold?: number;
-  /** Accumulated upward scroll distance before rising/showing (px) */
-  showThreshold?: number;
+  /** Delay after scrolling stops before rising back up (ms) */
+  idleDelay?: number;
   /** Reset to visible whenever this key changes (e.g. location.pathname) */
   resetKey?: string;
 }
 
 export function useAutoHideOnScroll({
   disabled = false,
-  topOffset = 28,
   minScrollable = 48,
-  hideThreshold = 16,
-  showThreshold = 12,
+  hideThreshold = 10,
+  idleDelay = 280,
   resetKey,
 }: UseAutoHideOnScrollOptions = {}) {
   const [isHidden, setIsHidden] = useState(false);
 
+  const isHiddenRef = useRef(false);
   const lastScrollYRef = useRef(0);
-  const directionRef = useRef<'up' | 'down' | null>(null);
   const accumulatedRef = useRef(0);
+  const isTouchingRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
+  const idleTimerRef = useRef<number | null>(null);
 
-  const show = useCallback(() => {
-    accumulatedRef.current = 0;
-    directionRef.current = null;
-    setIsHidden(false);
+  const clearIdleTimer = useCallback(() => {
+    if (idleTimerRef.current !== null) {
+      window.clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
+    }
   }, []);
 
+  const show = useCallback(() => {
+    clearIdleTimer();
+    accumulatedRef.current = 0;
+    isHiddenRef.current = false;
+    setIsHidden(false);
+  }, [clearIdleTimer]);
+
+  const scheduleReveal = useCallback(() => {
+    clearIdleTimer();
+    idleTimerRef.current = window.setTimeout(() => {
+      idleTimerRef.current = null;
+      accumulatedRef.current = 0;
+      if (isHiddenRef.current) {
+        isHiddenRef.current = false;
+        setIsHidden(false);
+      }
+    }, idleDelay);
+  }, [clearIdleTimer, idleDelay]);
+
   useEffect(() => {
+    isTouchingRef.current = false;
     show();
     if (typeof window !== 'undefined') {
       const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -65,39 +85,30 @@ export function useAutoHideOnScroll({
       rafIdRef.current = null;
       const { scrollY, maxY } = getScrollMetrics();
 
-      if (maxY < minScrollable || scrollY <= topOffset) {
+      if (maxY < minScrollable) {
         lastScrollYRef.current = scrollY;
-        accumulatedRef.current = 0;
-        directionRef.current = null;
-        setIsHidden(false);
+        show();
         return;
       }
 
-      const delta = scrollY - lastScrollYRef.current;
+      const delta = Math.abs(scrollY - lastScrollYRef.current);
       lastScrollYRef.current = scrollY;
 
-      if (Math.abs(delta) < 1) {
+      if (delta < 1) {
         return;
       }
 
-      if (delta > 0) {
-        if (directionRef.current !== 'down') {
-          directionRef.current = 'down';
-          accumulatedRef.current = 0;
-        }
-        accumulatedRef.current += delta;
-        if (accumulatedRef.current >= hideThreshold) {
-          setIsHidden(true);
-        }
+      accumulatedRef.current += delta;
+
+      if (accumulatedRef.current >= hideThreshold && !isHiddenRef.current) {
+        isHiddenRef.current = true;
+        setIsHidden(true);
+      }
+
+      if (isTouchingRef.current) {
+        clearIdleTimer();
       } else {
-        if (directionRef.current !== 'up') {
-          directionRef.current = 'up';
-          accumulatedRef.current = 0;
-        }
-        accumulatedRef.current += Math.abs(delta);
-        if (accumulatedRef.current >= showThreshold) {
-          setIsHidden(false);
-        }
+        scheduleReveal();
       }
     };
 
@@ -106,28 +117,57 @@ export function useAutoHideOnScroll({
       rafIdRef.current = window.requestAnimationFrame(update);
     };
 
-    const handleResize = () => {
-      const { scrollY, maxY } = getScrollMetrics();
-      lastScrollYRef.current = scrollY;
-      if (maxY < minScrollable || scrollY <= topOffset) {
-        accumulatedRef.current = 0;
-        directionRef.current = null;
-        setIsHidden(false);
+    const handleTouchStart = () => {
+      isTouchingRef.current = true;
+      if (isHiddenRef.current) {
+        clearIdleTimer();
       }
     };
 
+    const handleTouchEnd = (event: TouchEvent) => {
+      if (event.type === 'touchend' && event.touches.length > 0) {
+        return;
+      }
+      isTouchingRef.current = false;
+      if (isHiddenRef.current || accumulatedRef.current > 0) {
+        scheduleReveal();
+      }
+    };
+
+    const handleResize = () => {
+      const { scrollY, maxY } = getScrollMetrics();
+      lastScrollYRef.current = scrollY;
+      if (maxY < minScrollable) {
+        show();
+      }
+    };
+
+    const handleBlur = () => {
+      isTouchingRef.current = false;
+      show();
+    };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('blur', handleBlur);
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('blur', handleBlur);
+      clearIdleTimer();
       if (rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
     };
-  }, [disabled, topOffset, minScrollable, hideThreshold, showThreshold]);
+  }, [disabled, minScrollable, hideThreshold, clearIdleTimer, scheduleReveal, show]);
 
   return {
     isHidden: disabled ? false : isHidden,
