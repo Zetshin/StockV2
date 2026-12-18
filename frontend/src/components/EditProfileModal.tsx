@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { AuthUser } from '../types/auth';
+import ImageCropModal from './ImageCropModal';
 import './EditProfileModal.css';
 
 interface EditProfileModalProps {
@@ -112,31 +113,30 @@ function CameraIcon() {
   );
 }
 
-/** Resize selected avatar image cleanly so it stays compact in localStorage */
-function resizeImageToDataUrl(file: File, maxSize = 200): Promise<string> {
+function CropSmallIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+      <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+    </svg>
+  );
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const side = Math.min(img.width, img.height);
-        const sx = (img.width - side) / 2;
-        const sy = (img.height - side) / 2;
-        canvas.width = maxSize;
-        canvas.height = maxSize;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
-          return;
-        }
-        ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.src = String(reader.result);
-    };
+    reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(file);
   });
 }
@@ -149,6 +149,8 @@ export default function EditProfileModal({
 }: EditProfileModalProps) {
   const [name, setName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
+  const [rawAvatarSource, setRawAvatarSource] = useState<string | null>(null);
+  const [cropSource, setCropSource] = useState<string | null>(null);
   const [changePassword, setChangePassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -162,6 +164,8 @@ export default function EditProfileModal({
     if (!isOpen || !user) return;
     setName(user.name || user.username || '');
     setAvatarUrl(user.avatarUrl);
+    setRawAvatarSource(null);
+    setCropSource(null);
     setChangePassword(false);
     setNewPassword('');
     setConfirmPassword('');
@@ -170,13 +174,13 @@ export default function EditProfileModal({
   }, [isOpen, user]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || cropSource) return;
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
+  }, [isOpen, cropSource, onClose]);
 
   if (!isOpen || !user) return null;
 
@@ -190,12 +194,17 @@ export default function EditProfileModal({
       setError('กรุณาเลือกไฟล์รูปภาพเท่านั้น');
       return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('ขนาดไฟล์รูปต้องไม่เกิน 10 MB');
+      return;
+    }
     try {
-      const dataUrl = await resizeImageToDataUrl(file);
-      setAvatarUrl(dataUrl);
+      const dataUrl = await readFileAsDataUrl(file);
+      setRawAvatarSource(dataUrl);
+      setCropSource(dataUrl);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้');
+      setError(err instanceof Error ? err.message : 'ไม่สามารถอ่านไฟล์รูปภาพได้');
     }
   };
 
@@ -269,19 +278,34 @@ export default function EditProfileModal({
             </div>
 
             <div className="profile-modal__avatar-actions">
-              <button
-                type="button"
-                className="profile-modal__upload-btn"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <CameraIcon />
-                <span>เปลี่ยนรูปโปรไฟล์</span>
-              </button>
+              <div className="profile-modal__avatar-btn-row">
+                <button
+                  type="button"
+                  className="profile-modal__upload-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <CameraIcon />
+                  <span>เปลี่ยนรูปโปรไฟล์</span>
+                </button>
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    className="profile-modal__crop-btn"
+                    onClick={() => setCropSource(rawAvatarSource || avatarUrl)}
+                  >
+                    <CropSmallIcon />
+                    <span>ครอปรูป</span>
+                  </button>
+                )}
+              </div>
               {avatarUrl && (
                 <button
                   type="button"
                   className="profile-modal__remove-photo"
-                  onClick={() => setAvatarUrl(undefined)}
+                  onClick={() => {
+                    setAvatarUrl(undefined);
+                    setRawAvatarSource(null);
+                  }}
                 >
                   ใช้รูปเริ่มต้น
                 </button>
@@ -413,6 +437,21 @@ export default function EditProfileModal({
           </div>
         </form>
       </div>
+
+      <ImageCropModal
+        isOpen={Boolean(cropSource)}
+        imageSrc={cropSource}
+        shape="circle"
+        title="ปรับแต่งรูปโปรไฟล์"
+        outputSize={256}
+        quality={0.86}
+        onCancel={() => setCropSource(null)}
+        onConfirm={(croppedDataUrl) => {
+          setAvatarUrl(croppedDataUrl);
+          setCropSource(null);
+          setError(null);
+        }}
+      />
     </div>,
     document.body,
   );

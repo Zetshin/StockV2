@@ -640,6 +640,18 @@
   border-color: #93c5fd;
 }
 
+.modal-image-picker__btn--crop {
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+}
+
+.modal-image-picker__btn--crop:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
 .modal-image-picker__btn--remove {
   border: 1px solid #fecaca;
   background-color: #fef2f2;
