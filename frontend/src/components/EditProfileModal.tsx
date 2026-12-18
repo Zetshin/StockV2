@@ -223,6 +223,7 @@ export default function EditProfileModal({
   if (!isOpen || !user) return null;
 
   const roleLabel = user.role === 'admin' ? 'แอดมิน' : 'พนักงาน';
+  const canChangePassword = user.role !== 'admin';
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -254,7 +255,7 @@ export default function EditProfileModal({
       return;
     }
 
-    if (changePassword) {
+    if (canChangePassword && changePassword) {
       if (newPassword.length < 8) {
         setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
         return;
@@ -268,11 +269,12 @@ export default function EditProfileModal({
     setIsSaving(true);
     setError(null);
     try {
+      const shouldChangePassword = canChangePassword && changePassword;
       await onSave({
         name: name.trim(),
         avatarUrl,
-        newPassword: changePassword ? newPassword : undefined,
-        passwordChanged: changePassword,
+        newPassword: shouldChangePassword ? newPassword : undefined,
+        passwordChanged: shouldChangePassword,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกโปรไฟล์ได้');
@@ -389,72 +391,76 @@ export default function EditProfileModal({
             </div>
           </div>
 
-          {/* Optional Change Password Toggle */}
-          <div className="profile-modal__pw-toggle-wrap">
-            <button
-              type="button"
-              className={`profile-modal__pw-toggle ${
-                changePassword ? 'profile-modal__pw-toggle--open' : ''
-              }`}
-              onClick={() => {
-                setChangePassword((prev) => !prev);
-                setNewPassword('');
-                setConfirmPassword('');
-                if (error) setError(null);
-              }}
-              aria-expanded={changePassword}
-            >
-              <LockIcon />
-              <span>
-                {changePassword ? 'ยกเลิกการเปลี่ยนรหัสผ่าน' : 'เปลี่ยนรหัสผ่าน'}
-              </span>
-              <ChevronDownIcon rotated={changePassword} />
-            </button>
-          </div>
-
-          {changePassword && (
-            <div className="profile-modal__pw-fields">
-              <div className="profile-modal__field">
-                <label htmlFor="profile-new-pw">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label>
-                <input
-                  id="profile-new-pw"
-                  type={showPassword ? 'text' : 'password'}
-                  className="profile-modal__input"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
+          {/* Optional Change Password Toggle (hidden for admin; managed via AdminUsersPage) */}
+          {canChangePassword && (
+            <>
+              <div className="profile-modal__pw-toggle-wrap">
+                <button
+                  type="button"
+                  className={`profile-modal__pw-toggle ${
+                    changePassword ? 'profile-modal__pw-toggle--open' : ''
+                  }`}
+                  onClick={() => {
+                    setChangePassword((prev) => !prev);
+                    setNewPassword('');
+                    setConfirmPassword('');
                     if (error) setError(null);
                   }}
-                />
+                  aria-expanded={changePassword}
+                >
+                  <LockIcon />
+                  <span>
+                    {changePassword ? 'ยกเลิกการเปลี่ยนรหัสผ่าน' : 'เปลี่ยนรหัสผ่าน'}
+                  </span>
+                  <ChevronDownIcon rotated={changePassword} />
+                </button>
               </div>
 
-              <div className="profile-modal__field">
-                <label htmlFor="profile-confirm-pw">ยืนยันรหัสผ่านใหม่</label>
-                <div className="profile-modal__pw-wrap">
-                  <input
-                    id="profile-confirm-pw"
-                    type={showPassword ? 'text' : 'password'}
-                    className="profile-modal__input profile-modal__input--with-icon"
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      if (error) setError(null);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="profile-modal__eye-btn"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                    aria-pressed={showPassword}
-                  >
-                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                  </button>
+              {changePassword && (
+                <div className="profile-modal__pw-fields">
+                  <div className="profile-modal__field">
+                    <label htmlFor="profile-new-pw">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label>
+                    <input
+                      id="profile-new-pw"
+                      type={showPassword ? 'text' : 'password'}
+                      className="profile-modal__input"
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (error) setError(null);
+                      }}
+                    />
+                  </div>
+
+                  <div className="profile-modal__field">
+                    <label htmlFor="profile-confirm-pw">ยืนยันรหัสผ่านใหม่</label>
+                    <div className="profile-modal__pw-wrap">
+                      <input
+                        id="profile-confirm-pw"
+                        type={showPassword ? 'text' : 'password'}
+                        className="profile-modal__input profile-modal__input--with-icon"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          if (error) setError(null);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="profile-modal__eye-btn"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                        aria-pressed={showPassword}
+                      >
+                        {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )}
+            </>
           )}
 
           {error && (
