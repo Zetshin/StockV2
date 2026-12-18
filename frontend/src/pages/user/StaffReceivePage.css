@@ -211,6 +211,11 @@
   color: #ffffff;
 }
 
+.staff-receive-chips--has-indicator .staff-receive-chip--active {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 /* List Card */
 .staff-receive-card {
   background-color: #ffffff;

@@ -27,6 +27,7 @@ import {
 } from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import { useAuth } from '../../context/AuthContext';
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import {
   copyTextToClipboard,
   exportFormattedReportToPdf,
@@ -203,6 +204,21 @@ export default function AdminReportsPage() {
   const purchaseItems = useMemo<PurchaseListItem[]>(
     () => buildPurchaseList(products, requests),
     [products, requests, skippedRev],
+  );
+
+  const reportTabsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.reports-tab--active', axis: 'x' },
+    [activeTab, purchaseItems.length],
+  );
+
+  const purchaseChipsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.staff-receive-chip--active', axis: 'both' },
+    [activeTab, sourceFilter, purchaseItems.length],
+  );
+
+  const changesChipsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.changes-chip--active', axis: 'both' },
+    [activeTab, categoryChip],
   );
 
   const purchaseCounts = useMemo(() => {
@@ -733,7 +749,22 @@ export default function AdminReportsPage() {
         </header>
 
         {/* Main 2-Tab Switcher */}
-        <div className="reports-tabs" role="tablist" aria-label="ประเภทรายงาน" data-tour="reports-tabs">
+        <div
+          ref={reportTabsIndicator.containerRef}
+          className={`reports-tabs sliding-track ${
+            reportTabsIndicator.isReady ? 'reports-tabs--has-indicator' : ''
+          }`}
+          role="tablist"
+          aria-label="ประเภทรายงาน"
+          data-tour="reports-tabs"
+        >
+          <span
+            aria-hidden="true"
+            className={`sliding-pill sliding-pill--blue ${
+              reportTabsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+            } ${reportTabsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+            style={reportTabsIndicator.indicatorStyle}
+          />
           <button
             type="button"
             role="tab"
@@ -766,8 +797,22 @@ export default function AdminReportsPage() {
 
         {activeTab === 'purchase' ? (
           /* Tab 1: รายการซื้อ (Read-only summary & export; receive/cancel is on /admin/receive) */
-          <>
-            <div className="staff-receive-chips" role="group" aria-label="กรองที่มา">
+          <div key="tab-purchase" className="reports-tab-panel tab-panel-transition">
+            <div
+              ref={purchaseChipsIndicator.containerRef}
+              className={`staff-receive-chips sliding-track ${
+                purchaseChipsIndicator.isReady ? 'staff-receive-chips--has-indicator' : ''
+              }`}
+              role="group"
+              aria-label="กรองที่มา"
+            >
+              <span
+                aria-hidden="true"
+                className={`sliding-pill sliding-pill--navy sliding-pill--round ${
+                  purchaseChipsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+                } ${purchaseChipsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+                style={purchaseChipsIndicator.indicatorStyle}
+              />
               <button
                 type="button"
                 className={`staff-receive-chip ${
@@ -803,6 +848,7 @@ export default function AdminReportsPage() {
                 <span>จำนวนที่ต้องซื้อ</span>
               </div>
 
+              <div key={sourceFilter} className="tab-panel-transition">
               {filteredPurchaseItems.length === 0 ? (
                 <div className="reports-empty-inline">
                   {searchQuery.trim() || sourceFilter !== 'all'
@@ -839,11 +885,16 @@ export default function AdminReportsPage() {
                   ))}
                 </ul>
               )}
+              </div>
             </section>
-          </>
+          </div>
         ) : (
           /* Tab 2: ประวัติการเปลี่ยนแปลง */
-          <section className="changes-section" aria-label="ประวัติการเปลี่ยนแปลงสต๊อก">
+          <section
+            key="tab-changes"
+            className="changes-section tab-panel-transition"
+            aria-label="ประวัติการเปลี่ยนแปลงสต๊อก"
+          >
             <div className="changes-filter-grid" data-tour="reports-changes-filters">
               <div className="changes-filter-col">
                 <span className="changes-filter-label">ช่วงวันที่</span>
@@ -885,7 +936,21 @@ export default function AdminReportsPage() {
 
             {/* 3 Category Filter Chips + Clear Logs Action */}
             <div className="changes-chips-row">
-              <div className="changes-chips" role="group" aria-label="กรองประเภทการเปลี่ยนแปลง">
+              <div
+                ref={changesChipsIndicator.containerRef}
+                className={`changes-chips sliding-track ${
+                  changesChipsIndicator.isReady ? 'changes-chips--has-indicator' : ''
+                }`}
+                role="group"
+                aria-label="กรองประเภทการเปลี่ยนแปลง"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`sliding-pill sliding-pill--blue sliding-pill--round ${
+                    changesChipsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+                  } ${changesChipsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+                  style={changesChipsIndicator.indicatorStyle}
+                />
                 <button
                   type="button"
                   className={`changes-chip ${

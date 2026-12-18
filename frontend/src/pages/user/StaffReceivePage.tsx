@@ -9,6 +9,7 @@ import ReceivePurchaseModal, {
   type ReceivePurchasePayload,
 } from '../../components/admin/ReceivePurchaseModal';
 import UserLayout from '../../components/UserLayout';
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import {
   buildPurchaseList,
@@ -117,6 +118,11 @@ export default function StaffReceivePage({
   const [bulkCancelError, setBulkCancelError] = useState<string | null>(null);
 
   const [skippedRev, setSkippedRev] = useState(0);
+
+  const chipIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.staff-receive-chip--active', axis: 'both' },
+    [sourceFilter, products.length, approvedRequests.length, skippedRev],
+  );
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -566,7 +572,21 @@ export default function StaffReceivePage({
               )}
             </div>
 
-            <div className="staff-receive-chips" role="group" aria-label="กรองที่มา">
+            <div
+              ref={chipIndicator.containerRef}
+              className={`staff-receive-chips sliding-track ${
+                chipIndicator.isReady ? 'staff-receive-chips--has-indicator' : ''
+              }`}
+              role="group"
+              aria-label="กรองที่มา"
+            >
+              <span
+                aria-hidden="true"
+                className={`sliding-pill sliding-pill--navy sliding-pill--round ${
+                  chipIndicator.isAnimated ? 'sliding-pill--animated' : ''
+                } ${chipIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+                style={chipIndicator.indicatorStyle}
+              />
               <button
                 type="button"
                 className={`staff-receive-chip ${
@@ -604,6 +624,7 @@ export default function StaffReceivePage({
               <span>จำนวน / รับเข้าคลัง</span>
             </div>
 
+            <div key={sourceFilter} className="tab-panel-transition">
             {isLoading ? (
               <div className="staff-receive-empty">กำลังโหลดรายการ...</div>
             ) : loadError ? (
@@ -703,6 +724,7 @@ export default function StaffReceivePage({
                 })}
               </ul>
             )}
+            </div>
           </section>
 
           {skippedRestockProducts.length > 0 && (

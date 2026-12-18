@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
 import { useAutoHideOnScroll } from '../hooks/useAutoHideOnScroll';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import './BottomNav.css';
 
 function BoxIcon() {
@@ -117,6 +118,11 @@ export default function BottomNav() {
     resetKey: location.pathname,
   });
 
+  const indicator = useSlidingIndicator<HTMLElement>(
+    { activeSelector: '.bottom-nav__item--active', axis: 'x' },
+    [location.pathname, canReceive],
+  );
+
   const handleBottomNavFocus = (event: FocusEvent<HTMLElement>) => {
     try {
       if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
@@ -133,18 +139,31 @@ export default function BottomNav() {
       onFocusCapture={handleBottomNavFocus}
     >
       <nav
-        className={`bottom-nav ${canReceive ? 'bottom-nav--five' : 'bottom-nav--four'}`}
+        ref={indicator.containerRef}
+        className={`bottom-nav ${canReceive ? 'bottom-nav--five' : 'bottom-nav--four'} ${
+          indicator.isReady ? 'bottom-nav--has-indicator' : ''
+        }`}
         aria-label="เมนูหลักพนักงาน"
         data-tour="nav-bottom"
       >
+        <span
+          aria-hidden="true"
+          className={`bottom-nav__indicator ${
+            indicator.isAnimated ? 'bottom-nav__indicator--animated' : ''
+          } ${indicator.isMoving ? 'bottom-nav__indicator--moving' : ''}`}
+          style={indicator.indicatorStyle}
+        />
+
         <NavLink
           to="/user/products"
           className={({ isActive }) =>
             `bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`
           }
         >
-          <BoxIcon />
-          <span>สินค้า</span>
+          <span className="bottom-nav__icon-wrap">
+            <BoxIcon />
+          </span>
+          <span className="bottom-nav__label">สินค้า</span>
         </NavLink>
 
         {canReceive && (
@@ -154,8 +173,10 @@ export default function BottomNav() {
               `bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`
             }
           >
-            <ReceiveIcon />
-            <span>รับเข้าคลัง</span>
+            <span className="bottom-nav__icon-wrap">
+              <ReceiveIcon />
+            </span>
+            <span className="bottom-nav__label">รับเข้าคลัง</span>
           </NavLink>
         )}
 
@@ -165,8 +186,10 @@ export default function BottomNav() {
             `bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`
           }
         >
-          <RequestIcon />
-          <span>คำขอสินค้า</span>
+          <span className="bottom-nav__icon-wrap">
+            <RequestIcon />
+          </span>
+          <span className="bottom-nav__label">คำขอสินค้า</span>
         </NavLink>
 
         <NavLink
@@ -175,8 +198,10 @@ export default function BottomNav() {
             `bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`
           }
         >
-          <HistoryIcon />
-          <span>ประวัติ</span>
+          <span className="bottom-nav__icon-wrap">
+            <HistoryIcon />
+          </span>
+          <span className="bottom-nav__label">ประวัติ</span>
         </NavLink>
 
         <NavLink
@@ -185,8 +210,10 @@ export default function BottomNav() {
             `bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`
           }
         >
-          <BookOpenIcon />
-          <span>คู่มือ</span>
+          <span className="bottom-nav__icon-wrap">
+            <BookOpenIcon />
+          </span>
+          <span className="bottom-nav__label">คู่มือ</span>
         </NavLink>
       </nav>
     </div>

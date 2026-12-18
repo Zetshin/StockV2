@@ -222,6 +222,12 @@
   color: #ffffff;
 }
 
+.manual-role-tabs--has-indicator .manual-role-tab--active,
+.manual-role-tabs--has-indicator .manual-role-tab--active:hover {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 .manual-role-tab__mine {
   padding: 1px 7px;
   border-radius: 999px;

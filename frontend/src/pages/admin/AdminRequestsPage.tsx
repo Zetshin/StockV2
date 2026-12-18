@@ -5,6 +5,7 @@ import AdminRequestCard from '../../components/admin/AdminRequestCard';
 import AdminReviewModal, {
   type ApproveProductConfig,
 } from '../../components/admin/AdminReviewModal';
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import {
   createProductApi,
   fetchProducts,
@@ -59,6 +60,16 @@ export default function AdminRequestsPage() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  const mainTabsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.admin-req-tab--active', axis: 'x' },
+    [activeTab, requests.length],
+  );
+
+  const historyPillsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.admin-history-pill--active', axis: 'both' },
+    [activeTab, historyFilter, requests.length],
+  );
 
   useEffect(() => {
     return () => {
@@ -285,7 +296,21 @@ export default function AdminRequestsPage() {
             )}
           </div>
 
-          <div className="admin-req-tabs" role="tablist" aria-label="ประเภทคำขอสินค้า">
+          <div
+            ref={mainTabsIndicator.containerRef}
+            className={`admin-req-tabs sliding-track ${
+              mainTabsIndicator.isReady ? 'admin-req-tabs--has-indicator' : ''
+            }`}
+            role="tablist"
+            aria-label="ประเภทคำขอสินค้า"
+          >
+            <span
+              aria-hidden="true"
+              className={`sliding-pill sliding-pill--navy ${
+                mainTabsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+              } ${mainTabsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+              style={mainTabsIndicator.indicatorStyle}
+            />
             <button
               type="button"
               role="tab"
@@ -316,7 +341,21 @@ export default function AdminRequestsPage() {
 
         {/* Sub-filter Pills for History Tab */}
         {activeTab === 'history' && (
-          <div className="admin-history-pills" role="group" aria-label="กรองประวัติคำขอ">
+          <div
+            ref={historyPillsIndicator.containerRef}
+            className={`admin-history-pills sliding-track tab-panel-transition ${
+              historyPillsIndicator.isReady ? 'admin-history-pills--has-indicator' : ''
+            }`}
+            role="group"
+            aria-label="กรองประวัติคำขอ"
+          >
+            <span
+              aria-hidden="true"
+              className={`sliding-pill sliding-pill--navy sliding-pill--round ${
+                historyPillsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+              } ${historyPillsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+              style={historyPillsIndicator.indicatorStyle}
+            />
             <button
               type="button"
               className={`admin-history-pill ${
@@ -350,7 +389,11 @@ export default function AdminRequestsPage() {
         )}
 
         {/* Cards List / Empty State */}
-        <div data-tour="admin-req-content">
+        <div
+          key={`${activeTab}-${historyFilter}`}
+          className="tab-panel-transition"
+          data-tour="admin-req-content"
+        >
         {isLoading ? (
           <div className="admin-req-empty">
             <p>กำลังโหลดคำขอสินค้า...</p>

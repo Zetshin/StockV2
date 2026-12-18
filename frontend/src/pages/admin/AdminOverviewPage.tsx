@@ -368,7 +368,12 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* Filtered Products List */}
-        <section className="overview-product-list" aria-label="รายการสินค้าตามตัวกรอง" data-tour="overview-products">
+        <section
+          key={`${statusFilter}-${selectedCategoryLabel ?? 'all'}`}
+          className="overview-product-list tab-panel-transition"
+          aria-label="รายการสินค้าตามตัวกรอง"
+          data-tour="overview-products"
+        >
           {isLoading ? (
             <div className="overview-empty">
               <p className="overview-empty__title">กำลังโหลดข้อมูลสินค้า...</p>

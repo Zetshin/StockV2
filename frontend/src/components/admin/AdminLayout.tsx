@@ -1,17 +1,21 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type FocusEvent,
   type ReactNode,
 } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import siamItLogo from '../../assets/siamit-logo.png';
 import { useAuth } from '../../context/AuthContext';
 import { useTour } from '../../context/TourContext';
 import { useAutoHideOnScroll } from '../../hooks/useAutoHideOnScroll';
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import {
   fetchNotifications,
   markAllNotificationsReadApi,
@@ -32,6 +36,7 @@ import { fetchAllRequests } from '../../services/requestService';
 import { getProductStatus, type Product } from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import LogoutConfirmModal from '../LogoutConfirmModal';
+import PageTransition from '../PageTransition';
 import ProfileMenu from '../ProfileMenu';
 import ThemeToggleButton from '../ThemeToggleButton';
 import {
@@ -60,6 +65,29 @@ interface AdminLayoutProps {
   /** Hide mobile bottom navbar on subpages that have their own sticky footer */
   hideMobileBottomNav?: boolean;
 }
+
+interface AdminShellOverrides {
+  owner: object | null;
+  pendingRequestCount?: number;
+  restockCount?: number;
+  receiveCount?: number;
+  hideMobileBottomNav: boolean;
+}
+
+interface AdminShellContextValue {
+  setOverrides: (next: AdminShellOverrides) => void;
+  clearOverrides: (owner: object) => void;
+}
+
+const DEFAULT_ADMIN_OVERRIDES: AdminShellOverrides = {
+  owner: null,
+  pendingRequestCount: undefined,
+  restockCount: undefined,
+  receiveCount: undefined,
+  hideMobileBottomNav: false,
+};
+
+const AdminShellContext = createContext<AdminShellContextValue | null>(null);
 
 function SidebarBrand() {
   return (
@@ -160,7 +188,7 @@ function SidebarFooter({ displayName }: { displayName: string }) {
   );
 }
 
-export default function AdminLayout({
+function AdminShellFrame({
   children,
   pendingRequestCount,
   restockCount,
@@ -330,6 +358,27 @@ export default function AdminLayout({
     location.pathname.startsWith('/admin/reports') ||
     location.pathname.startsWith('/admin/manual');
 
+  const pcSidebarIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.admin-sidebar__link--active', axis: 'y' },
+    [
+      location.pathname,
+      sidebarOpen,
+      liveStats.restockCount,
+      liveStats.pendingCount,
+      liveStats.receiveCount,
+    ],
+  );
+
+  const mobileBottomIndicator = useSlidingIndicator<HTMLElement>(
+    { activeSelector: '.admin-bottom-nav__item--active', axis: 'x' },
+    [location.pathname, mobileMoreOpen, hideMobileBottomNav],
+  );
+
+  const drawerIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.admin-sidebar__link--active', axis: 'y' },
+    [location.pathname, mobileMoreOpen, liveStats.receiveCount],
+  );
+
   return (
     <div
       className={`admin-layout ${sidebarOpen ? 'admin-layout--sidebar-open' : 'admin-layout--sidebar-collapsed'}`}
@@ -338,7 +387,20 @@ export default function AdminLayout({
       <aside className="admin-sidebar" aria-label="แถบเมนูผู้ดูแลระบบ" data-tour="nav-sidebar">
         <SidebarBrand />
 
-        <div className="admin-sidebar__scroll">
+        <div
+          ref={pcSidebarIndicator.containerRef}
+          className={`admin-sidebar__scroll ${
+            pcSidebarIndicator.isReady ? 'admin-sidebar__scroll--has-indicator' : ''
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`admin-sidebar__indicator ${
+              pcSidebarIndicator.isAnimated ? 'admin-sidebar__indicator--animated' : ''
+            } ${pcSidebarIndicator.isMoving ? 'admin-sidebar__indicator--moving' : ''}`}
+            style={pcSidebarIndicator.indicatorStyle}
+          />
+
           <div className="admin-sidebar__section-label">จัดการคลังสินค้า</div>
           <nav className="admin-sidebar__nav">
             <NavLink
@@ -464,11 +526,28 @@ export default function AdminLayout({
           }`}
           onFocusCapture={handleBottomNavFocus}
         >
-        <nav className="admin-bottom-nav" aria-label="เมนูหลักผู้ดูแลระบบ" data-tour="nav-bottom">
+        <nav
+          ref={mobileBottomIndicator.containerRef}
+          className={`admin-bottom-nav ${
+            mobileBottomIndicator.isReady ? 'admin-bottom-nav--has-indicator' : ''
+          }`}
+          aria-label="เมนูหลักผู้ดูแลระบบ"
+          data-tour="nav-bottom"
+        >
+          <span
+            aria-hidden="true"
+            className={`admin-bottom-nav__indicator ${
+              mobileBottomIndicator.isAnimated ? 'admin-bottom-nav__indicator--animated' : ''
+            } ${mobileBottomIndicator.isMoving ? 'admin-bottom-nav__indicator--moving' : ''}`}
+            style={mobileBottomIndicator.indicatorStyle}
+          />
+
           <NavLink
             to="/admin/overview"
             className={({ isActive }) =>
-              `admin-bottom-nav__item ${isActive ? 'admin-bottom-nav__item--active' : ''}`
+              `admin-bottom-nav__item ${
+                !mobileMoreOpen && isActive ? 'admin-bottom-nav__item--active' : ''
+              }`
             }
           >
             <span className="admin-bottom-nav__icon-wrap">
@@ -477,25 +556,29 @@ export default function AdminLayout({
                 <span className="admin-bottom-nav__badge">{liveStats.restockCount}</span>
               )}
             </span>
-            <span>ภาพรวม</span>
+            <span className="admin-bottom-nav__label">ภาพรวม</span>
           </NavLink>
 
           <NavLink
             to="/admin/products"
             className={({ isActive }) =>
-              `admin-bottom-nav__item ${isActive ? 'admin-bottom-nav__item--active' : ''}`
+              `admin-bottom-nav__item ${
+                !mobileMoreOpen && isActive ? 'admin-bottom-nav__item--active' : ''
+              }`
             }
           >
             <span className="admin-bottom-nav__icon-wrap">
               <BoxIcon />
             </span>
-            <span>สินค้า</span>
+            <span className="admin-bottom-nav__label">สินค้า</span>
           </NavLink>
 
           <NavLink
             to="/admin/requests"
             className={({ isActive }) =>
-              `admin-bottom-nav__item ${isActive ? 'admin-bottom-nav__item--active' : ''}`
+              `admin-bottom-nav__item ${
+                !mobileMoreOpen && isActive ? 'admin-bottom-nav__item--active' : ''
+              }`
             }
           >
             <span className="admin-bottom-nav__icon-wrap">
@@ -506,19 +589,21 @@ export default function AdminLayout({
                 </span>
               )}
             </span>
-            <span>คำขอสินค้า</span>
+            <span className="admin-bottom-nav__label">คำขอสินค้า</span>
           </NavLink>
 
           <button
             type="button"
             className={`admin-bottom-nav__item admin-bottom-nav__more ${
               mobileMoreOpen || isExtraRouteActive ? 'admin-bottom-nav__item--active' : ''
-            }`}
+            } ${mobileMoreOpen ? 'admin-bottom-nav__more--open' : ''}`}
             onClick={() => setMobileMoreOpen((prev) => !prev)}
             aria-label="เมนูเพิ่มเติม"
             aria-expanded={mobileMoreOpen}
           >
-            <HamburgerIcon />
+            <span className="admin-bottom-nav__icon-wrap">
+              <HamburgerIcon />
+            </span>
           </button>
         </nav>
         </div>
@@ -555,7 +640,20 @@ export default function AdminLayout({
               </button>
             </div>
 
-            <div className="admin-sidebar__scroll">
+            <div
+              ref={drawerIndicator.containerRef}
+              className={`admin-sidebar__scroll ${
+                drawerIndicator.isReady ? 'admin-sidebar__scroll--has-indicator' : ''
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`admin-sidebar__indicator ${
+                  drawerIndicator.isAnimated ? 'admin-sidebar__indicator--animated' : ''
+                } ${drawerIndicator.isMoving ? 'admin-sidebar__indicator--moving' : ''}`}
+                style={drawerIndicator.indicatorStyle}
+              />
+
               <AdminSystemNav
                 receiveCount={liveStats.receiveCount}
                 onLinkClick={() => setMobileMoreOpen(false)}
@@ -576,5 +674,95 @@ export default function AdminLayout({
         }}
       />
     </div>
+  );
+}
+
+/**
+ * Persistent route shell for all `/admin/*` routes so header, PC sidebar,
+ * mobile bottom navbar, badges, and sliding pills stay mounted across pages.
+ */
+export function AdminShellRoute() {
+  const [overrides, setOverridesState] = useState<AdminShellOverrides>(DEFAULT_ADMIN_OVERRIDES);
+
+  const setOverrides = useCallback((next: AdminShellOverrides) => {
+    setOverridesState((prev) => {
+      if (
+        prev.owner === next.owner &&
+        prev.pendingRequestCount === next.pendingRequestCount &&
+        prev.restockCount === next.restockCount &&
+        prev.receiveCount === next.receiveCount &&
+        prev.hideMobileBottomNav === next.hideMobileBottomNav
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
+  const clearOverrides = useCallback((owner: object) => {
+    setOverridesState((prev) => (prev.owner === owner ? DEFAULT_ADMIN_OVERRIDES : prev));
+  }, []);
+
+  const contextValue = useMemo<AdminShellContextValue>(
+    () => ({ setOverrides, clearOverrides }),
+    [setOverrides, clearOverrides],
+  );
+
+  return (
+    <AdminShellContext.Provider value={contextValue}>
+      <AdminShellFrame
+        pendingRequestCount={overrides.pendingRequestCount}
+        restockCount={overrides.restockCount}
+        receiveCount={overrides.receiveCount}
+        hideMobileBottomNav={overrides.hideMobileBottomNav}
+      >
+        <Outlet />
+      </AdminShellFrame>
+    </AdminShellContext.Provider>
+  );
+}
+
+export default function AdminLayout({
+  children,
+  pendingRequestCount,
+  restockCount,
+  receiveCount,
+  hideMobileBottomNav = false,
+}: AdminLayoutProps) {
+  const shell = useContext(AdminShellContext);
+  const ownerRef = useRef({});
+
+  useLayoutEffect(() => {
+    if (!shell) return;
+    shell.setOverrides({
+      owner: ownerRef.current,
+      pendingRequestCount,
+      restockCount,
+      receiveCount,
+      hideMobileBottomNav,
+    });
+  }, [shell, pendingRequestCount, restockCount, receiveCount, hideMobileBottomNav]);
+
+  useLayoutEffect(() => {
+    if (!shell) return;
+    const owner = ownerRef.current;
+    return () => {
+      shell.clearOverrides(owner);
+    };
+  }, [shell]);
+
+  if (shell) {
+    return <PageTransition>{children}</PageTransition>;
+  }
+
+  return (
+    <AdminShellFrame
+      pendingRequestCount={pendingRequestCount}
+      restockCount={restockCount}
+      receiveCount={receiveCount}
+      hideMobileBottomNav={hideMobileBottomNav}
+    >
+      <PageTransition>{children}</PageTransition>
+    </AdminShellFrame>
   );
 }

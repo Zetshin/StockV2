@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AdminShellRoute } from './components/admin/AdminLayout';
+import { UserShellRoute } from './components/UserLayout';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { NavigationMotionProvider } from './context/NavigationMotionContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { TourProvider } from './context/TourContext';
 import GameTourOverlay from './components/tour/GameTourOverlay';
@@ -86,139 +89,69 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <TourProvider>
-            <Routes>
-            <Route path="/login" element={<LoginPage />} />
+          <NavigationMotionProvider>
+            <TourProvider>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
 
-            {/* User & Assigned Staff Routes */}
-            <Route
-              path="/user/products"
-              element={
-                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
-                  <UserProductsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/user/products/:productId/status"
-              element={
-                <ProtectedRoute allowedRoles={['staff', 'admin']}>
-                  <UserUpdateStatusPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/user/receive"
-              element={
-                <ProtectedRoute allowedRoles={['staff', 'admin']}>
-                  <StaffReceivePage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/user/requests"
-              element={
-                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
-                  <UserRequestsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/user/history"
-              element={
-                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
-                  <UserHistoryPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/user/manual"
-              element={
-                <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
-                  <ManualPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* User & Assigned Staff Persistent Shell */}
+                <Route
+                  element={
+                    <ProtectedRoute allowedRoles={['user', 'staff', 'admin']}>
+                      <UserShellRoute />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route path="/user/products" element={<UserProductsPage />} />
+                  <Route
+                    path="/user/products/:productId/status"
+                    element={
+                      <ProtectedRoute allowedRoles={['staff', 'admin']}>
+                        <UserUpdateStatusPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/user/receive"
+                    element={
+                      <ProtectedRoute allowedRoles={['staff', 'admin']}>
+                        <StaffReceivePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/user/requests" element={<UserRequestsPage />} />
+                  <Route path="/user/history" element={<UserHistoryPage />} />
+                  <Route path="/user/manual" element={<ManualPage />} />
+                </Route>
 
-          {/* Admin Routes */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <Navigate to="/admin/overview" replace />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/requests"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <AdminRequestsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/overview"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <AdminOverviewPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/products"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <AdminProductsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/receive"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <StaffReceivePage mode="admin" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/products/:productId/status"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <UserUpdateStatusPage mode="admin" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/users"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <AdminUsersPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/reports"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <AdminReportsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/manual"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <ManualPage mode="admin" />
-              </ProtectedRoute>
-            }
-          />
+                {/* Admin Persistent Shell */}
+                <Route
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminShellRoute />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
+                  <Route path="/admin/requests" element={<AdminRequestsPage />} />
+                  <Route path="/admin/overview" element={<AdminOverviewPage />} />
+                  <Route path="/admin/products" element={<AdminProductsPage />} />
+                  <Route path="/admin/receive" element={<StaffReceivePage mode="admin" />} />
+                  <Route
+                    path="/admin/products/:productId/status"
+                    element={<UserUpdateStatusPage mode="admin" />}
+                  />
+                  <Route path="/admin/users" element={<AdminUsersPage />} />
+                  <Route path="/admin/reports" element={<AdminReportsPage />} />
+                  <Route path="/admin/manual" element={<ManualPage mode="admin" />} />
+                </Route>
 
-            <Route path="/" element={<HomeRedirect />} />
-            <Route path="*" element={<HomeRedirect />} />
-            </Routes>
-            <GameTourOverlay />
-          </TourProvider>
+                <Route path="/" element={<HomeRedirect />} />
+                <Route path="*" element={<HomeRedirect />} />
+              </Routes>
+              <GameTourOverlay />
+            </TourProvider>
+          </NavigationMotionProvider>
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

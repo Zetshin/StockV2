@@ -5,6 +5,7 @@ import RequestCard from '../../components/RequestCard';
 import UnitCombobox from '../../components/UnitCombobox';
 import UserLayout from '../../components/UserLayout';
 import { useAuth } from '../../context/AuthContext';
+import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
@@ -179,6 +180,16 @@ export default function UserRequestsPage() {
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  const mainTabsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.requests-tab--active', axis: 'x' },
+    [activeTab],
+  );
+
+  const modeSwitchIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.req-mode-btn--active', axis: 'x' },
+    [activeTab, itemMode],
+  );
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -593,7 +604,22 @@ export default function UserRequestsPage() {
         <main className="requests-content">
           {/* Segmented Tab Switcher */}
           <div className="requests-tabs-wrap">
-            <div className="requests-tabs" role="tablist" aria-label="เมนูคำขอสินค้า" data-tour="user-req-tabs">
+            <div
+              ref={mainTabsIndicator.containerRef}
+              className={`requests-tabs sliding-track ${
+                mainTabsIndicator.isReady ? 'requests-tabs--has-indicator' : ''
+              }`}
+              role="tablist"
+              aria-label="เมนูคำขอสินค้า"
+              data-tour="user-req-tabs"
+            >
+              <span
+                aria-hidden="true"
+                className={`sliding-pill sliding-pill--navy ${
+                  mainTabsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+                } ${mainTabsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+                style={mainTabsIndicator.indicatorStyle}
+              />
               <button
                 type="button"
                 role="tab"
@@ -626,7 +652,8 @@ export default function UserRequestsPage() {
           {activeTab === 'new' ? (
             /* Tab 1: สร้างคำขอสินค้า (สินค้าใหม่ + คลังเดิม + หลายรายการ) */
             <form
-              className="new-request-section"
+              key="tab-new"
+              className="new-request-section tab-panel-transition"
               onSubmit={handleSubmitNewRequest}
               noValidate
             >
@@ -655,11 +682,21 @@ export default function UserRequestsPage() {
 
                 {/* Mode Switcher: New Product vs Existing Product */}
                 <div
-                  className="req-mode-switch"
+                  ref={modeSwitchIndicator.containerRef}
+                  className={`req-mode-switch sliding-track ${
+                    modeSwitchIndicator.isReady ? 'req-mode-switch--has-indicator' : ''
+                  }`}
                   role="tablist"
                   aria-label="เลือกประเภทที่มาของสินค้า"
                   data-tour="user-req-mode"
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`sliding-pill sliding-pill--surface ${
+                      modeSwitchIndicator.isAnimated ? 'sliding-pill--animated' : ''
+                    } ${modeSwitchIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+                    style={modeSwitchIndicator.indicatorStyle}
+                  />
                   <button
                     type="button"
                     role="tab"
@@ -691,7 +728,7 @@ export default function UserRequestsPage() {
                   </button>
                 </div>
 
-                <div className="new-request-form">
+                <div key={itemMode} className="new-request-form tab-panel-transition">
                   {itemMode === 'existing' ? (
                     <>
                       <div className="req-field">
@@ -1008,7 +1045,7 @@ export default function UserRequestsPage() {
             </form>
           ) : (
             /* Tab 2: คำขอของฉัน */
-            <div className="my-requests-section" data-tour="user-req-mine-area">
+            <div key="tab-mine" className="my-requests-section tab-panel-transition" data-tour="user-req-mine-area">
               <div className="requests-toolbar">
                 {/* Search Input */}
                 <div className="req-search-box">

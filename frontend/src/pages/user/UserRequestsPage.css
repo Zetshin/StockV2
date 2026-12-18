@@ -52,6 +52,15 @@
   box-shadow: 0 6px 14px -6px rgba(19, 43, 94, 0.5);
 }
 
+.requests-tabs--has-indicator .requests-tab--active {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.requests-tabs .sliding-pill {
+  border-radius: 12px;
+}
+
 /* Tab 1: New Request Form */
 .new-request-section {
   width: 100%;
@@ -150,6 +159,15 @@
   background-color: #ffffff;
   color: #132b5e;
   box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.16);
+}
+
+.req-mode-switch--has-indicator .req-mode-btn--active {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.req-mode-switch .sliding-pill {
+  border-radius: 10px;
 }
 
 /* Existing Product Selected Info Strip */

@@ -26,37 +26,54 @@
 .reports-tabs {
   display: grid;
   grid-template-columns: 1fr 1.65fr;
-  gap: 10px;
+  gap: 6px;
+  padding: 5px;
+  background-color: #ffffff;
+  border: 1px solid #e6edf7;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px -12px rgba(15, 23, 42, 0.1);
+}
+
+.reports-tabs .sliding-pill {
+  border-radius: 12px;
 }
 
 .reports-tab {
-  height: 44px;
+  height: 40px;
   padding: 0 14px;
-  border: 1px solid #e6edf7;
-  border-radius: 14px;
-  background-color: #ffffff;
-  color: #1e293b;
+  border: none;
+  border-radius: 12px;
+  background-color: transparent;
+  color: #475569;
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 12px -8px rgba(15, 23, 42, 0.1);
   transition:
     background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
+    color 0.18s ease,
     box-shadow 0.16s ease;
 }
 
 .reports-tab:hover:not(.reports-tab--active) {
   background-color: #f8fafc;
-  border-color: #cbd5e1;
+  color: #1d5fe0;
 }
 
 .reports-tab--active {
   background-color: #1d5fe0;
-  border-color: #1d5fe0;
   color: #ffffff;
   box-shadow: 0 8px 18px -8px rgba(29, 95, 224, 0.55);
+}
+
+.reports-tabs--has-indicator .reports-tab--active {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.reports-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 /* Search + XLS/PDF Row */
@@ -581,6 +598,11 @@
   background-color: #1d5fe0;
   border-color: #1d5fe0;
   color: #ffffff;
+}
+
+.changes-chips--has-indicator .changes-chip--active {
+  background-color: transparent;
+  border-color: transparent;
 }
 
 /* Grouped Change Cards */

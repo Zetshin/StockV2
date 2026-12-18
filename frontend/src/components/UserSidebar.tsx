@@ -1,5 +1,6 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import siamItLogo from '../assets/siamit-logo.png';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import type { AuthUser } from '../types/auth';
 import './UserSidebar.css';
 
@@ -105,6 +106,7 @@ function BookOpenIcon() {
 }
 
 export default function UserSidebar({ user }: UserSidebarProps) {
+  const location = useLocation();
   const displayName = user?.name || user?.username || 'Donut';
   const roleLabel =
     user?.role === 'admin'
@@ -112,6 +114,11 @@ export default function UserSidebar({ user }: UserSidebarProps) {
       : user?.role === 'staff'
         ? 'พนักงานรับมอบหมาย'
         : 'พนักงาน';
+
+  const sidebarIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.pc-sidebar__link--active', axis: 'y' },
+    [location.pathname, user?.role],
+  );
 
   return (
     <aside className="pc-sidebar" aria-label="แถบเมนูด้านข้าง" data-tour="nav-sidebar">
@@ -131,7 +138,20 @@ export default function UserSidebar({ user }: UserSidebarProps) {
         </div>
       </div>
 
-      <div className="pc-sidebar__scroll">
+      <div
+        ref={sidebarIndicator.containerRef}
+        className={`pc-sidebar__scroll ${
+          sidebarIndicator.isReady ? 'pc-sidebar__scroll--has-indicator' : ''
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`pc-sidebar__indicator ${
+            sidebarIndicator.isAnimated ? 'pc-sidebar__indicator--animated' : ''
+          } ${sidebarIndicator.isMoving ? 'pc-sidebar__indicator--moving' : ''}`}
+          style={sidebarIndicator.indicatorStyle}
+        />
+
         <div className="pc-sidebar__section-label">เมนูหลัก</div>
 
         <nav className="pc-sidebar__nav">

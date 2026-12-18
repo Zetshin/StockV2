@@ -11,6 +11,8 @@
 }
 
 .bottom-nav {
+  position: relative;
+  isolation: isolate;
   pointer-events: auto;
   width: 100%;
   max-width: 100%;
@@ -18,18 +20,20 @@
   grid-template-columns: repeat(3, 1fr);
   align-items: center;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
   border: 1px solid rgba(226, 232, 240, 0.92);
-  border-radius: 18px;
-  padding: 5px 8px;
+  border-radius: 22px;
+  padding: 6px 8px;
   box-shadow:
-    0 10px 26px -10px rgba(15, 23, 42, 0.14),
-    0 3px 10px -4px rgba(15, 23, 42, 0.06);
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+    0 14px 32px -10px rgba(15, 23, 42, 0.16),
+    0 4px 12px -4px rgba(37, 99, 235, 0.08);
   transform: translate3d(0, 0, 0);
   opacity: 1;
   transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.36s var(--ease-fluid, cubic-bezier(0.22, 1, 0.36, 1)),
     opacity 0.24s ease;
   will-change: transform;
 }
@@ -43,11 +47,61 @@
     opacity 0.18s ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .bottom-nav,
-  .bottom-nav-wrap--hidden .bottom-nav {
-    transition: opacity 0.16s ease;
-  }
+/* 3D Spring-Gliding Active Pill */
+.bottom-nav__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f3f8ff 0%, #e1edff 100%);
+  border: 1px solid rgba(147, 197, 253, 0.62);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 3px rgba(37, 99, 235, 0.08),
+    0 6px 14px -5px rgba(37, 99, 235, 0.26),
+    0 2px 4px -1px rgba(37, 99, 235, 0.12);
+  opacity: 0;
+  will-change: transform, width;
+}
+
+.bottom-nav__indicator::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2.5px;
+  width: 16px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+  transform: translateX(-50%);
+  opacity: 0.78;
+  transition:
+    width 0.3s var(--ease-spring, cubic-bezier(0.34, 1.38, 0.64, 1)),
+    opacity 0.2s ease;
+}
+
+.bottom-nav__indicator--animated {
+  transition:
+    transform 0.44s var(--ease-spring, cubic-bezier(0.34, 1.38, 0.64, 1)),
+    width 0.34s var(--ease-fluid, cubic-bezier(0.22, 1, 0.36, 1)),
+    height 0.34s var(--ease-fluid, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 0.2s ease,
+    box-shadow 0.28s ease;
+}
+
+.bottom-nav__indicator--moving {
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 3px rgba(37, 99, 235, 0.1),
+    0 9px 18px -5px rgba(37, 99, 235, 0.34),
+    0 2px 6px -1px rgba(37, 99, 235, 0.16);
+}
+
+.bottom-nav__indicator--moving::after {
+  width: 24px;
+  opacity: 1;
 }
 
 .bottom-nav--four {
@@ -55,57 +109,114 @@
 }
 
 .bottom-nav--four .bottom-nav__item {
-  padding: 5px 2px;
+  padding: 6px 2px 7px;
   font-size: 0.68rem;
 }
 
 .bottom-nav--five {
   grid-template-columns: repeat(5, 1fr);
   gap: 2px;
-  padding: 5px 4px;
+  padding: 6px 5px;
 }
 
 .bottom-nav--five .bottom-nav__item {
-  padding: 5px 1px;
+  padding: 6px 1px 7px;
   font-size: 0.63rem;
   white-space: nowrap;
 }
 
 .bottom-nav__item {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 5px 6px;
+  gap: 2.5px;
+  padding: 6px 6px 7px;
   text-decoration: none;
   color: #64748b;
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1.2;
-  border-radius: 12px;
+  border-radius: 15px;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 0.16s ease,
-    color 0.16s ease,
-    transform 0.12s ease;
+    background-color 0.2s ease,
+    color 0.22s ease;
+}
+
+.bottom-nav__icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.32s var(--ease-spring, cubic-bezier(0.34, 1.38, 0.64, 1)),
+    filter 0.26s ease;
+}
+
+.bottom-nav__label {
+  transition:
+    transform 0.28s var(--ease-fluid, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 0.22s ease;
 }
 
 .bottom-nav__icon {
   flex-shrink: 0;
 }
 
-.bottom-nav__item:hover {
+.bottom-nav__item:hover:not(.bottom-nav__item--active) {
   color: #1d4ed8;
   background-color: rgba(37, 99, 235, 0.05);
 }
 
-.bottom-nav__item:active {
-  transform: scale(0.97);
+.bottom-nav__item:active .bottom-nav__icon-wrap {
+  transform: scale(0.86);
+}
+
+.bottom-nav__item:active .bottom-nav__label {
+  transform: scale(0.94);
 }
 
 .bottom-nav__item--active {
-  color: #2563eb;
+  color: #1d4ed8;
   background-color: #eff6ff;
+  font-weight: 700;
+}
+
+.bottom-nav--has-indicator .bottom-nav__item--active {
+  background-color: transparent;
+}
+
+.bottom-nav__item--active .bottom-nav__icon-wrap {
+  transform: translateY(-1px) scale(1.06);
+  animation: navIconPop 0.4s var(--ease-spring, cubic-bezier(0.34, 1.38, 0.64, 1)) backwards;
+  filter: drop-shadow(0 3px 6px rgba(37, 99, 235, 0.28));
+}
+
+.bottom-nav__item--active:active .bottom-nav__icon-wrap {
+  transform: scale(0.86);
+}
+
+.bottom-nav__item--active .bottom-nav__label {
+  transform: translateY(-0.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav,
+  .bottom-nav-wrap--hidden .bottom-nav {
+    transition: opacity 0.16s ease;
+  }
+
+  .bottom-nav__indicator--animated {
+    transition: opacity 0.12s ease;
+  }
+
+  .bottom-nav__item--active .bottom-nav__icon-wrap {
+    animation: none;
+    transform: none;
+  }
 }
 
 /* Hide BottomNav on PC (PC uses Hamburger + Sidebar instead) */

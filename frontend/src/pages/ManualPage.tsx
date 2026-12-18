@@ -8,6 +8,7 @@ import VisualScreenScene from '../components/tour/VisualScreenScene';
 import UserLayout from '../components/UserLayout';
 import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator';
 import {
   AUDIENCE_GUIDES,
   MANUAL_FAQ_ITEMS,
@@ -291,6 +292,11 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  const roleTabsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.manual-role-tab--active', axis: 'both' },
+    [selectedAudience, canSwitchRoles],
+  );
+
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
     if (toastTimerRef.current !== null) {
@@ -554,10 +560,20 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
         {/* Admin Role Switcher (allows Admin to view guides for all roles) */}
         {canSwitchRoles && (
           <div
-            className="manual-role-tabs"
+            ref={roleTabsIndicator.containerRef}
+            className={`manual-role-tabs sliding-track ${
+              roleTabsIndicator.isReady ? 'manual-role-tabs--has-indicator' : ''
+            }`}
             role="tablist"
             aria-label="เลือกดูคู่มือตามสิทธิ์ผู้ใช้งาน"
           >
+            <span
+              aria-hidden="true"
+              className={`sliding-pill sliding-pill--navy ${
+                roleTabsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+              } ${roleTabsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+              style={roleTabsIndicator.indicatorStyle}
+            />
             {ROLE_ORDER.map((roleKey) => {
               const guide = AUDIENCE_GUIDES[roleKey];
               const isSelected = selectedAudience === roleKey;

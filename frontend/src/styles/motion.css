@@ -1,0 +1,492 @@
+/* ==========================================================================
+   SiamIT Stock — Fluid & Dimensional Motion System
+   Applies smooth depth transitions, spring-gliding active indicators,
+   and tactile micro-interactions across every page.
+   ========================================================================== */
+
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --ease-spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tactile: cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+/* ==========================================================================
+   1. Direction-Aware Page Transitions (All Routes)
+   Note: Uses `animation-fill-mode: backwards` and ends at `transform: none`
+   so fixed-position modals, sticky bars, and toasts are never trapped.
+   ========================================================================== */
+
+.page-transition {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.page-transition--initial main {
+  animation: pageEnterInitial 0.32s var(--ease-fluid) backwards;
+}
+
+.page-transition--forward main {
+  animation: pageEnterForward 0.34s var(--ease-fluid) backwards;
+}
+
+.page-transition--backward main {
+  animation: pageEnterBackward 0.34s var(--ease-fluid) backwards;
+}
+
+.page-transition--detail main {
+  animation: pageEnterDetail 0.34s var(--ease-fluid) backwards;
+}
+
+.page-transition--back main {
+  animation: pageEnterBack 0.32s var(--ease-fluid) backwards;
+}
+
+.page-transition .status-footer {
+  animation: statusFooterEnter 0.32s var(--ease-fluid) backwards;
+}
+
+@keyframes statusFooterEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pageEnterInitial {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pageEnterForward {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, 6px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pageEnterBackward {
+  0% {
+    opacity: 0;
+    transform: translate3d(-20px, 6px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pageEnterDetail {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pageEnterBack {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Layered depth stagger for direct sections inside <main> */
+.page-transition main > * {
+  animation: pageSectionDepth 0.36s var(--ease-fluid) backwards;
+}
+
+.page-transition main > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.page-transition main > *:nth-child(2) {
+  animation-delay: 32ms;
+}
+
+.page-transition main > *:nth-child(3) {
+  animation-delay: 64ms;
+}
+
+.page-transition main > *:nth-child(4) {
+  animation-delay: 96ms;
+}
+
+.page-transition main > *:nth-child(n + 5) {
+  animation-delay: 120ms;
+}
+
+@keyframes pageSectionDepth {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   2. In-Page Tab Panel / Filtered View Entrance
+   ========================================================================== */
+
+.tab-panel-transition {
+  animation: tabPanelEnter 0.28s var(--ease-fluid) backwards;
+}
+
+@keyframes tabPanelEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   3. Shared Spring-Gliding Pill Indicator (In-Page Tabs & Filter Chips)
+   ========================================================================== */
+
+.sliding-track {
+  position: relative;
+  isolation: isolate;
+}
+
+.sliding-track > :not(.sliding-pill) {
+  position: relative;
+  z-index: 1;
+}
+
+.sliding-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 12px;
+  opacity: 0;
+  will-change: transform, width, height;
+}
+
+.sliding-pill--animated {
+  transition:
+    transform 0.42s var(--ease-spring),
+    width 0.34s var(--ease-fluid),
+    height 0.34s var(--ease-fluid),
+    opacity 0.2s ease,
+    box-shadow 0.28s ease;
+}
+
+.sliding-pill--navy {
+  background: linear-gradient(180deg, #1b3a7a 0%, #132b5e 100%);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    0 8px 18px -6px rgba(19, 43, 94, 0.48),
+    0 2px 6px -2px rgba(19, 43, 94, 0.24);
+}
+
+.sliding-pill--blue {
+  background: linear-gradient(180deg, #2b6ef2 0%, #1d5fe0 100%);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.3),
+    0 9px 20px -7px rgba(29, 95, 224, 0.54),
+    0 2px 6px -2px rgba(29, 95, 224, 0.26);
+}
+
+.sliding-pill--surface {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  border: 1px solid rgba(203, 213, 225, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 12px -4px rgba(15, 23, 42, 0.16),
+    0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.sliding-pill--round {
+  border-radius: 999px;
+}
+
+.sliding-pill--moving {
+  filter: brightness(1.05);
+}
+
+/* ==========================================================================
+   4. Nav Icon Tactile Spring Pop
+   ========================================================================== */
+
+@keyframes navIconPop {
+  0% {
+    transform: translateY(0) scale(0.9);
+  }
+  52% {
+    transform: translateY(-2.5px) scale(1.13);
+  }
+  100% {
+    transform: translateY(-1px) scale(1.06);
+  }
+}
+
+/* ==========================================================================
+   5. Popovers, Dropdowns & Toasts Smooth Depth Entrance
+   ========================================================================== */
+
+.admin-notif-popover,
+.notif-popover,
+.profile-menu__popover,
+.date-popover,
+.category-menu,
+.status-filter-menu,
+.custom-select__menu {
+  transform-origin: top center;
+  animation: popoverDropIn 0.24s var(--ease-spring-soft) backwards;
+}
+
+@keyframes popoverDropIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast-banner,
+.admin-toast,
+.admin-products-toast,
+.admin-users-toast,
+.admin-reports-toast,
+.profile-menu-toast {
+  animation: toastFloatIn 0.3s var(--ease-spring-soft) backwards;
+}
+
+@keyframes toastFloatIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 14px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   6. Dimensional Tactile Depth on Cards, Chips & Interactive Controls
+   (Works seamlessly across all pages: รับเข้าคลัง, ภาพรวม, สินค้า, คำขอ,
+    ประวัติ, รายงาน, จัดการพนักงาน, คู่มือ, อัปเดตสถานะ)
+   ========================================================================== */
+
+.kpi-card,
+.overview-product-card,
+.cat-progress-item,
+.product-card,
+.restock-card:not(.restock-card--static),
+.request-card,
+.admin-req-card,
+.user-account-card,
+.status-choice-card,
+.staff-receive-row--selectable,
+.manual-role-tab,
+.staff-receive-chip,
+.admin-history-pill,
+.reports-tab,
+.admin-req-tab,
+.requests-tab,
+.req-mode-btn {
+  transition:
+    transform 0.24s var(--ease-spring-soft),
+    box-shadow 0.24s var(--ease-fluid),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.staff-receive-all-btn,
+.staff-receive-btn,
+.staff-cancel-btn,
+.purchase-receive-all-btn,
+.purchase-receive-btn,
+.purchase-cancel-btn,
+.add-product-btn,
+.add-user-cta,
+.status-footer__btn,
+.req-add-item-btn,
+.hidden-view-btn,
+.hide-mode-btn,
+.user-manage-btn {
+  transition:
+    transform 0.22s var(--ease-spring-soft),
+    box-shadow 0.22s var(--ease-fluid),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .kpi-card:hover,
+  .overview-product-card:hover,
+  .product-card:hover,
+  .restock-card:not(.restock-card--static):hover,
+  .request-card:hover,
+  .admin-req-card:hover,
+  .user-account-card:hover,
+  .status-choice-card:hover {
+    transform: translateY(-2.5px);
+    box-shadow:
+      0 14px 28px -14px rgba(15, 23, 42, 0.16),
+      0 4px 10px -4px rgba(37, 99, 235, 0.08);
+  }
+
+  .kpi-card--active:hover {
+    transform: translateY(-2.5px);
+    box-shadow:
+      0 0 0 2px rgba(37, 99, 235, 0.16),
+      0 14px 28px -12px rgba(37, 99, 235, 0.34);
+  }
+
+  .cat-progress-item:hover {
+    transform: translateX(3px);
+  }
+
+  .staff-receive-all-btn:hover,
+  .staff-receive-btn:hover,
+  .purchase-receive-all-btn:hover,
+  .purchase-receive-btn:hover,
+  .add-product-btn:hover,
+  .add-user-cta:hover,
+  .status-footer__btn--save:hover {
+    transform: translateY(-1.5px);
+  }
+
+  .staff-cancel-btn:hover,
+  .purchase-cancel-btn:hover,
+  .hidden-view-btn:hover,
+  .hide-mode-btn:hover,
+  .user-manage-btn:hover,
+  .manual-role-tab:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.kpi-card:active,
+.overview-product-card:active,
+.restock-card:not(.restock-card--static):active,
+.status-choice-card:active {
+  transform: scale(0.982) translateY(0);
+}
+
+.staff-receive-all-btn:active,
+.staff-receive-btn:active,
+.staff-cancel-btn:active,
+.purchase-receive-all-btn:active,
+.purchase-receive-btn:active,
+.purchase-cancel-btn:active,
+.add-product-btn:active,
+.add-user-cta:active,
+.status-footer__btn:active,
+.req-add-item-btn:active,
+.hidden-view-btn:active,
+.hide-mode-btn:active,
+.user-manage-btn:active,
+.staff-receive-chip:active,
+.admin-history-pill:active,
+.manual-role-tab:active,
+.reports-tab:active,
+.admin-req-tab:active,
+.requests-tab:active,
+.req-mode-btn:active {
+  transform: scale(0.96);
+}
+
+/* ==========================================================================
+   7. Accessibility — Respect Reduced Motion Preference
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition--initial main,
+  .page-transition--forward main,
+  .page-transition--backward main,
+  .page-transition--detail main,
+  .page-transition--back main,
+  .page-transition .status-footer,
+  .page-transition main > *,
+  .tab-panel-transition,
+  .admin-notif-popover,
+  .notif-popover,
+  .profile-menu__popover,
+  .date-popover,
+  .category-menu,
+  .status-filter-menu,
+  .custom-select__menu,
+  .toast-banner,
+  .admin-toast,
+  .admin-products-toast,
+  .admin-users-toast,
+  .admin-reports-toast,
+  .profile-menu-toast {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .sliding-pill--animated {
+    transition: opacity 0.12s ease !important;
+  }
+
+  .kpi-card,
+  .overview-product-card,
+  .cat-progress-item,
+  .product-card,
+  .restock-card,
+  .request-card,
+  .admin-req-card,
+  .user-account-card,
+  .status-choice-card,
+  .staff-receive-all-btn,
+  .staff-receive-btn,
+  .staff-cancel-btn,
+  .add-product-btn,
+  .add-user-cta {
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+  }
+
+  .kpi-card:hover,
+  .overview-product-card:hover,
+  .product-card:hover,
+  .restock-card:hover,
+  .request-card:hover,
+  .admin-req-card:hover,
+  .user-account-card:hover,
+  .status-choice-card:hover,
+  .cat-progress-item:hover {
+    transform: none !important;
+  }
+}

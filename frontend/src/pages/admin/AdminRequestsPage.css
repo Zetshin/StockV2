@@ -108,6 +108,15 @@
   box-shadow: 0 6px 14px -6px rgba(19, 43, 94, 0.45);
 }
 
+.admin-req-tabs--has-indicator .admin-req-tab--active {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.admin-req-tabs .sliding-pill {
+  border-radius: 11px;
+}
+
 /* History Filter Pill Chips */
 .admin-history-pills {
   display: flex;
@@ -143,6 +152,12 @@
   border-color: #132b5e;
   color: #ffffff;
   box-shadow: 0 6px 12px -6px rgba(19, 43, 94, 0.45);
+}
+
+.admin-history-pills--has-indicator .admin-history-pill--active {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 /* Cards Grid */
