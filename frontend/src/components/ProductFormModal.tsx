@@ -15,6 +15,7 @@ import {
   type TrackingType,
 } from '../types/product';
 import CustomSelect, { type CustomSelectOption } from './CustomSelect';
+import ImageCropModal from './ImageCropModal';
 import UnitCombobox from './UnitCombobox';
 import './ProductFormModal.css';
 
@@ -114,33 +115,30 @@ function CameraSmallIcon() {
   );
 }
 
-/** Resize product image proportionally (max 480px edge) so it stays crisp and compact */
-function resizeProductImageToDataUrl(file: File, maxDimension = 480): Promise<string> {
+function CropSmallIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+      <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+    </svg>
+  );
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
-      img.onload = () => {
-        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
-          return;
-        }
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.84));
-      };
-      img.src = String(reader.result);
-    };
+    reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(file);
   });
 }
@@ -170,6 +168,8 @@ export default function ProductFormModal({
   const [unitOptions, setUnitOptions] = useState<UnitOption[]>(() => loadUnits());
   const [manualStatus, setManualStatus] = useState<StockStatus>('in_stock');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [rawImageSource, setRawImageSource] = useState<string | null>(null);
+  const [cropSource, setCropSource] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [draftItems, setDraftItems] = useState<DraftProductItem[]>([]);
@@ -186,6 +186,8 @@ export default function ProductFormModal({
     if (!isOpen) return;
     setError(null);
     setImageError(null);
+    setRawImageSource(null);
+    setCropSource(null);
     setFieldErrors({});
     setDraftItems([]);
     setEditingDraftId(null);
@@ -215,7 +217,7 @@ export default function ProductFormModal({
   }, [isOpen, editingProduct, defaultCategory]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || cropSource) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isSubmitting) {
         onClose();
@@ -223,7 +225,7 @@ export default function ProductFormModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSubmitting, onClose]);
+  }, [isOpen, cropSource, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
@@ -332,18 +334,19 @@ export default function ProductFormModal({
       setImageError('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WebP)');
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      setImageError('ขนาดไฟล์รูปต้องไม่เกิน 8 MB');
+    if (file.size > 10 * 1024 * 1024) {
+      setImageError('ขนาดไฟล์รูปต้องไม่เกิน 10 MB');
       return;
     }
 
     setImageError(null);
     setIsProcessingImage(true);
     try {
-      const dataUrl = await resizeProductImageToDataUrl(file, 480);
-      setImageUrl(dataUrl);
+      const dataUrl = await readFileAsDataUrl(file);
+      setRawImageSource(dataUrl);
+      setCropSource(dataUrl);
     } catch (err) {
-      setImageError(err instanceof Error ? err.message : 'ไม่สามารถประมวลผลรูปภาพได้');
+      setImageError(err instanceof Error ? err.message : 'ไม่สามารถอ่านไฟล์รูปภาพได้');
     } finally {
       setIsProcessingImage(false);
     }
@@ -355,6 +358,8 @@ export default function ProductFormModal({
     setMinStock('');
     setManualStatus('in_stock');
     setImageUrl(null);
+    setRawImageSource(null);
+    setCropSource(null);
     setImageError(null);
     setFieldErrors({});
     setError(null);
@@ -413,6 +418,7 @@ export default function ProductFormModal({
     setUnit(item.unit || '');
     setManualStatus(item.manualStatus);
     setImageUrl(item.imageUrl ?? null);
+    setRawImageSource(null);
     setImageError(null);
     setFieldErrors({});
     setError(null);
@@ -660,9 +666,9 @@ export default function ProductFormModal({
                     <CameraSmallIcon />
                     <span>
                       {isProcessingImage
-                        ? 'กำลังย่อรูป...'
+                        ? 'กำลังโหลดรูป...'
                         : imageUrl
-                          ? 'เปลี่ยนรูปสินค้า'
+                          ? 'เปลี่ยนรูป'
                           : 'เลือกรูปสินค้า'}
                     </span>
                   </button>
@@ -670,9 +676,22 @@ export default function ProductFormModal({
                   {imageUrl && (
                     <button
                       type="button"
+                      className="modal-image-picker__btn modal-image-picker__btn--crop"
+                      onClick={() => setCropSource(rawImageSource || imageUrl)}
+                      disabled={isSubmitting || isProcessingImage}
+                    >
+                      <CropSmallIcon />
+                      <span>ครอปรูป</span>
+                    </button>
+                  )}
+
+                  {imageUrl && (
+                    <button
+                      type="button"
                       className="modal-image-picker__btn modal-image-picker__btn--remove"
                       onClick={() => {
                         setImageUrl(null);
+                        setRawImageSource(null);
                         setImageError(null);
                       }}
                       disabled={isSubmitting || isProcessingImage}
@@ -682,7 +701,7 @@ export default function ProductFormModal({
                   )}
                 </div>
                 <span className="modal-image-picker__hint">
-                  รองรับ JPG, PNG, WebP (ย่อขนาดให้อัตโนมัติ)
+                  รองรับ JPG, PNG, WebP (ครอปและจัดกรอบรูปได้)
                 </span>
               </div>
 
@@ -1025,6 +1044,21 @@ export default function ProductFormModal({
           </div>
         </form>
       </div>
+
+      <ImageCropModal
+        isOpen={Boolean(cropSource)}
+        imageSrc={cropSource}
+        shape="square"
+        title="ปรับแต่งรูปสินค้า"
+        outputSize={480}
+        quality={0.84}
+        onCancel={() => setCropSource(null)}
+        onConfirm={(croppedDataUrl) => {
+          setImageUrl(croppedDataUrl);
+          setCropSource(null);
+          setImageError(null);
+        }}
+      />
     </div>
   );
 }

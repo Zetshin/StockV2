@@ -1,0 +1,331 @@
+.crop-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background-color: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.crop-modal {
+  width: 100%;
+  max-width: 400px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background-color: #ffffff;
+  border-radius: 22px;
+  padding: 20px 20px 18px;
+  box-shadow: 0 28px 60px -14px rgba(15, 23, 42, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: crop-modal-pop 0.16s ease-out;
+}
+
+@keyframes crop-modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.crop-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.crop-modal__title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0b224b;
+  line-height: 1.25;
+}
+
+.crop-modal__subtitle {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.crop-modal__close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #475569;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.crop-modal__close:hover:not(:disabled) {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Crop Stage */
+.crop-modal__stage-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 2px;
+}
+
+.crop-modal__stage {
+  position: relative;
+  width: min(280px, calc(100vw - 72px));
+  height: min(280px, calc(100vw - 72px));
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: #0f172a;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.12);
+}
+
+.crop-modal__stage--dragging {
+  cursor: grabbing;
+}
+
+.crop-modal__img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+/* Overlay Mask & Grid */
+.crop-modal__mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crop-modal__mask--circle {
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.56);
+}
+
+.crop-modal__mask--square {
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.25);
+}
+
+.crop-modal__grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.crop-modal__mask--active .crop-modal__grid {
+  opacity: 0.82;
+}
+
+.crop-modal__grid-v1,
+.crop-modal__grid-v2 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 2px rgba(15, 23, 42, 0.35);
+}
+
+.crop-modal__grid-v1 {
+  left: 33.333%;
+}
+
+.crop-modal__grid-v2 {
+  left: 66.666%;
+}
+
+.crop-modal__grid-h1,
+.crop-modal__grid-h2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 2px rgba(15, 23, 42, 0.35);
+}
+
+.crop-modal__grid-h1 {
+  top: 33.333%;
+}
+
+.crop-modal__grid-h2 {
+  top: 66.666%;
+}
+
+/* Controls */
+.crop-modal__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background-color: #f8fafd;
+  border: 1px solid #e6edf7;
+}
+
+.crop-modal__zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crop-modal__zoom-step {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dbe4f0;
+  border-radius: 9px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.crop-modal__zoom-step:hover:not(:disabled) {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.crop-modal__zoom-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.crop-modal__slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.crop-modal__zoom-pct {
+  min-width: 42px;
+  text-align: right;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.crop-modal__tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.crop-modal__tool-btn {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid #dbe4f0;
+  border-radius: 9px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.crop-modal__tool-btn:hover:not(:disabled) {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.crop-modal__tool-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.crop-modal__error {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #dc2626;
+  text-align: center;
+}
+
+/* Footer Actions */
+.crop-modal__actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+}
+
+.crop-modal__btn {
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.crop-modal__btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.crop-modal__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.crop-modal__btn--cancel {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.crop-modal__btn--cancel:hover:not(:disabled) {
+  background-color: #e2e8f0;
+}
+
+.crop-modal__btn--confirm {
+  background-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.5);
+}
+
+.crop-modal__btn--confirm:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}

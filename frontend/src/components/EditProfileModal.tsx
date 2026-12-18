@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { AuthUser } from '../types/auth';
+import ImageCropModal from './ImageCropModal';
 import './EditProfileModal.css';
 
 interface EditProfileModalProps {
@@ -112,31 +113,68 @@ function CameraIcon() {
   );
 }
 
-/** Resize selected avatar image cleanly so it stays compact in localStorage */
-function resizeImageToDataUrl(file: File, maxSize = 200): Promise<string> {
+function CropSmallIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+      <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon({ rotated }: { rotated: boolean }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`profile-modal__pw-chevron ${rotated ? 'profile-modal__pw-chevron--open' : ''}`}
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const side = Math.min(img.width, img.height);
-        const sx = (img.width - side) / 2;
-        const sy = (img.height - side) / 2;
-        canvas.width = maxSize;
-        canvas.height = maxSize;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
-          return;
-        }
-        ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
-        resolve(canvas.toDataURL('image/jpeg', 0.85));
-      };
-      img.src = String(reader.result);
-    };
+    reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(file);
   });
 }
@@ -149,6 +187,8 @@ export default function EditProfileModal({
 }: EditProfileModalProps) {
   const [name, setName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
+  const [rawAvatarSource, setRawAvatarSource] = useState<string | null>(null);
+  const [cropSource, setCropSource] = useState<string | null>(null);
   const [changePassword, setChangePassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -162,6 +202,8 @@ export default function EditProfileModal({
     if (!isOpen || !user) return;
     setName(user.name || user.username || '');
     setAvatarUrl(user.avatarUrl);
+    setRawAvatarSource(null);
+    setCropSource(null);
     setChangePassword(false);
     setNewPassword('');
     setConfirmPassword('');
@@ -170,17 +212,18 @@ export default function EditProfileModal({
   }, [isOpen, user]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || cropSource) return;
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
+  }, [isOpen, cropSource, onClose]);
 
   if (!isOpen || !user) return null;
 
   const roleLabel = user.role === 'admin' ? 'แอดมิน' : 'พนักงาน';
+  const canChangePassword = user.role !== 'admin';
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -190,12 +233,17 @@ export default function EditProfileModal({
       setError('กรุณาเลือกไฟล์รูปภาพเท่านั้น');
       return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('ขนาดไฟล์รูปต้องไม่เกิน 10 MB');
+      return;
+    }
     try {
-      const dataUrl = await resizeImageToDataUrl(file);
-      setAvatarUrl(dataUrl);
+      const dataUrl = await readFileAsDataUrl(file);
+      setRawAvatarSource(dataUrl);
+      setCropSource(dataUrl);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้');
+      setError(err instanceof Error ? err.message : 'ไม่สามารถอ่านไฟล์รูปภาพได้');
     }
   };
 
@@ -207,7 +255,7 @@ export default function EditProfileModal({
       return;
     }
 
-    if (changePassword) {
+    if (canChangePassword && changePassword) {
       if (newPassword.length < 8) {
         setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
         return;
@@ -221,11 +269,12 @@ export default function EditProfileModal({
     setIsSaving(true);
     setError(null);
     try {
+      const shouldChangePassword = canChangePassword && changePassword;
       await onSave({
         name: name.trim(),
         avatarUrl,
-        newPassword: changePassword ? newPassword : undefined,
-        passwordChanged: changePassword,
+        newPassword: shouldChangePassword ? newPassword : undefined,
+        passwordChanged: shouldChangePassword,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกโปรไฟล์ได้');
@@ -269,19 +318,34 @@ export default function EditProfileModal({
             </div>
 
             <div className="profile-modal__avatar-actions">
-              <button
-                type="button"
-                className="profile-modal__upload-btn"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <CameraIcon />
-                <span>เปลี่ยนรูปโปรไฟล์</span>
-              </button>
+              <div className="profile-modal__avatar-btn-row">
+                <button
+                  type="button"
+                  className="profile-modal__upload-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <CameraIcon />
+                  <span>เปลี่ยนรูปโปรไฟล์</span>
+                </button>
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    className="profile-modal__crop-btn"
+                    onClick={() => setCropSource(rawAvatarSource || avatarUrl)}
+                  >
+                    <CropSmallIcon />
+                    <span>ครอปรูป</span>
+                  </button>
+                )}
+              </div>
               {avatarUrl && (
                 <button
                   type="button"
                   className="profile-modal__remove-photo"
-                  onClick={() => setAvatarUrl(undefined)}
+                  onClick={() => {
+                    setAvatarUrl(undefined);
+                    setRawAvatarSource(null);
+                  }}
                 >
                   ใช้รูปเริ่มต้น
                 </button>
@@ -327,65 +391,76 @@ export default function EditProfileModal({
             </div>
           </div>
 
-          {/* Optional Change Password Toggle */}
-          <div className="profile-modal__pw-toggle-wrap">
-            <button
-              type="button"
-              className="profile-modal__pw-toggle"
-              onClick={() => {
-                setChangePassword((prev) => !prev);
-                setNewPassword('');
-                setConfirmPassword('');
-                if (error) setError(null);
-              }}
-            >
-              {changePassword ? '− ยกเลิกการเปลี่ยนรหัสผ่าน' : '+ เปลี่ยนรหัสผ่าน'}
-            </button>
-          </div>
-
-          {changePassword && (
-            <div className="profile-modal__pw-fields">
-              <div className="profile-modal__field">
-                <label htmlFor="profile-new-pw">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label>
-                <input
-                  id="profile-new-pw"
-                  type={showPassword ? 'text' : 'password'}
-                  className="profile-modal__input"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
+          {/* Optional Change Password Toggle (hidden for admin; managed via AdminUsersPage) */}
+          {canChangePassword && (
+            <>
+              <div className="profile-modal__pw-toggle-wrap">
+                <button
+                  type="button"
+                  className={`profile-modal__pw-toggle ${
+                    changePassword ? 'profile-modal__pw-toggle--open' : ''
+                  }`}
+                  onClick={() => {
+                    setChangePassword((prev) => !prev);
+                    setNewPassword('');
+                    setConfirmPassword('');
                     if (error) setError(null);
                   }}
-                />
+                  aria-expanded={changePassword}
+                >
+                  <LockIcon />
+                  <span>
+                    {changePassword ? 'ยกเลิกการเปลี่ยนรหัสผ่าน' : 'เปลี่ยนรหัสผ่าน'}
+                  </span>
+                  <ChevronDownIcon rotated={changePassword} />
+                </button>
               </div>
 
-              <div className="profile-modal__field">
-                <label htmlFor="profile-confirm-pw">ยืนยันรหัสผ่านใหม่</label>
-                <div className="profile-modal__pw-wrap">
-                  <input
-                    id="profile-confirm-pw"
-                    type={showPassword ? 'text' : 'password'}
-                    className="profile-modal__input profile-modal__input--with-icon"
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      if (error) setError(null);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="profile-modal__eye-btn"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                    aria-pressed={showPassword}
-                  >
-                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                  </button>
+              {changePassword && (
+                <div className="profile-modal__pw-fields">
+                  <div className="profile-modal__field">
+                    <label htmlFor="profile-new-pw">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label>
+                    <input
+                      id="profile-new-pw"
+                      type={showPassword ? 'text' : 'password'}
+                      className="profile-modal__input"
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (error) setError(null);
+                      }}
+                    />
+                  </div>
+
+                  <div className="profile-modal__field">
+                    <label htmlFor="profile-confirm-pw">ยืนยันรหัสผ่านใหม่</label>
+                    <div className="profile-modal__pw-wrap">
+                      <input
+                        id="profile-confirm-pw"
+                        type={showPassword ? 'text' : 'password'}
+                        className="profile-modal__input profile-modal__input--with-icon"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          if (error) setError(null);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="profile-modal__eye-btn"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                        aria-pressed={showPassword}
+                      >
+                        {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )}
+            </>
           )}
 
           {error && (
@@ -413,6 +488,21 @@ export default function EditProfileModal({
           </div>
         </form>
       </div>
+
+      <ImageCropModal
+        isOpen={Boolean(cropSource)}
+        imageSrc={cropSource}
+        shape="circle"
+        title="ปรับแต่งรูปโปรไฟล์"
+        outputSize={256}
+        quality={0.86}
+        onCancel={() => setCropSource(null)}
+        onConfirm={(croppedDataUrl) => {
+          setAvatarUrl(croppedDataUrl);
+          setCropSource(null);
+          setError(null);
+        }}
+      />
     </div>,
     document.body,
   );

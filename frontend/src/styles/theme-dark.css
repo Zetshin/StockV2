@@ -1233,7 +1233,30 @@
   color: #f87171;
 }
 
-:root[data-theme='dark'] .profile-modal__pw-toggle,
+:root[data-theme='dark'] .profile-modal__pw-toggle {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .profile-modal__pw-toggle:hover {
+  background-color: #1d4ed8;
+  border-color: #3b82f6;
+}
+
+:root[data-theme='dark'] .profile-modal__pw-toggle--open {
+  background-color: rgba(37, 99, 235, 0.18);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .profile-modal__pw-toggle--open:hover {
+  background-color: rgba(37, 99, 235, 0.28);
+  border-color: #60a5fa;
+  color: #dbeafe;
+}
+
 :root[data-theme='dark'] .calendar-modal__clear-link {
   color: #60a5fa;
 }
@@ -3644,6 +3667,79 @@
 :root[data-theme='dark'] .product-lightbox__frame {
   background-color: #0f172a;
   border-color: #243247;
+}
+
+/* Image Crop Modal & Crop Buttons Dark Theme */
+:root[data-theme='dark'] .profile-modal__crop-btn,
+:root[data-theme='dark'] .modal-image-picker__btn--crop {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .profile-modal__crop-btn:hover:not(:disabled),
+:root[data-theme='dark'] .modal-image-picker__btn--crop:hover:not(:disabled) {
+  background-color: #273549;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .crop-modal-backdrop {
+  background-color: rgba(2, 6, 23, 0.8);
+}
+
+:root[data-theme='dark'] .crop-modal {
+  background-color: #162033;
+  border: 1px solid #243247;
+  box-shadow: 0 28px 60px -14px rgba(0, 0, 0, 0.78);
+}
+
+:root[data-theme='dark'] .crop-modal__title {
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .crop-modal__subtitle,
+:root[data-theme='dark'] .crop-modal__zoom-pct {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .crop-modal__close {
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .crop-modal__close:hover:not(:disabled) {
+  background-color: #273549;
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .crop-modal__controls {
+  background-color: #0f172a;
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .crop-modal__zoom-step,
+:root[data-theme='dark'] .crop-modal__tool-btn {
+  background-color: #162033;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .crop-modal__zoom-step:hover:not(:disabled),
+:root[data-theme='dark'] .crop-modal__tool-btn:hover:not(:disabled) {
+  background-color: #1e293b;
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .crop-modal__btn--cancel {
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .crop-modal__btn--cancel:hover:not(:disabled) {
+  background-color: #273549;
+  color: #f8fafc;
 }
 
 /* ==========================================================================
