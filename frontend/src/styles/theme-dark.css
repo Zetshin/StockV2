@@ -1181,7 +1181,30 @@
   color: #f87171;
 }
 
-:root[data-theme='dark'] .profile-modal__pw-toggle,
+:root[data-theme='dark'] .profile-modal__pw-toggle {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .profile-modal__pw-toggle:hover {
+  background-color: #1d4ed8;
+  border-color: #3b82f6;
+}
+
+:root[data-theme='dark'] .profile-modal__pw-toggle--open {
+  background-color: rgba(37, 99, 235, 0.18);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .profile-modal__pw-toggle--open:hover {
+  background-color: rgba(37, 99, 235, 0.28);
+  border-color: #60a5fa;
+  color: #dbeafe;
+}
+
 :root[data-theme='dark'] .calendar-modal__clear-link {
   color: #60a5fa;
 }

@@ -132,6 +132,44 @@ function CropSmallIcon() {
   );
 }
 
+function LockIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon({ rotated }: { rotated: boolean }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`profile-modal__pw-chevron ${rotated ? 'profile-modal__pw-chevron--open' : ''}`}
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -355,15 +393,22 @@ export default function EditProfileModal({
           <div className="profile-modal__pw-toggle-wrap">
             <button
               type="button"
-              className="profile-modal__pw-toggle"
+              className={`profile-modal__pw-toggle ${
+                changePassword ? 'profile-modal__pw-toggle--open' : ''
+              }`}
               onClick={() => {
                 setChangePassword((prev) => !prev);
                 setNewPassword('');
                 setConfirmPassword('');
                 if (error) setError(null);
               }}
+              aria-expanded={changePassword}
             >
-              {changePassword ? '− ยกเลิกการเปลี่ยนรหัสผ่าน' : '+ เปลี่ยนรหัสผ่าน'}
+              <LockIcon />
+              <span>
+                {changePassword ? 'ยกเลิกการเปลี่ยนรหัสผ่าน' : 'เปลี่ยนรหัสผ่าน'}
+              </span>
+              <ChevronDownIcon rotated={changePassword} />
             </button>
           </div>
 
