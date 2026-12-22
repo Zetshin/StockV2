@@ -59,7 +59,7 @@ type ReportTab = 'purchase' | 'products' | 'changes';
 type ChangeCategoryChip = 'all' | 'stock' | 'manage';
 type PurchaseSourceFilter = 'all' | 'restock' | 'request';
 type ProductReportStatusFilter = 'all' | StockStatus;
-type ProductReportSort = 'status' | 'name' | 'qty_asc' | 'qty_desc';
+type ProductReportSort = 'status' | 'qty_asc' | 'qty_desc';
 
 const STATUS_SORT_WEIGHT: Record<StockStatus, number> = {
   out: 0,
@@ -71,14 +71,12 @@ const STANDARD_CATEGORY_ORDER = ['เครื่องดื่ม', 'ของ
 
 const PRODUCT_SORT_OPTIONS: CustomSelectOption<ProductReportSort>[] = [
   { value: 'status', label: 'สถานะ (ต้องเติมก่อน)' },
-  { value: 'name', label: 'ชื่อสินค้า (ก-ฮ)' },
   { value: 'qty_asc', label: 'คงเหลือน้อย → มาก' },
   { value: 'qty_desc', label: 'คงเหลือมาก → น้อย' },
 ];
 
 const PRODUCT_SORT_LABELS: Record<ProductReportSort, string> = {
   status: 'สถานะ (ต้องเติมก่อน)',
-  name: 'ชื่อสินค้า (ก-ฮ)',
   qty_asc: 'คงเหลือน้อย → มาก',
   qty_desc: 'คงเหลือมาก → น้อย',
 };
@@ -368,9 +366,6 @@ export default function AdminReportsPage() {
     });
 
     return [...list].sort((a, b) => {
-      if (productSort === 'name') {
-        return a.name.localeCompare(b.name, 'th');
-      }
       if (productSort === 'qty_asc' || productSort === 'qty_desc') {
         const aIsQty = a.trackingType === 'quantity';
         const bIsQty = b.trackingType === 'quantity';
