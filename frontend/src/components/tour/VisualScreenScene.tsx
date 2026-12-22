@@ -716,13 +716,17 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
     case 'admin-reports':
       return (
         <g>
-          {/* Main 2-Tab Switcher */}
-          <rect x="166" y="60" width="214" height="36" rx="11" fill="#122b58" />
-          <text x="273" y="82" textAnchor="middle" fill="#ffffff" fontSize="9.4" fontWeight="800">
+          {/* Main 3-Tab Switcher */}
+          <rect x="166" y="60" width="132" height="36" rx="11" fill="#122b58" />
+          <text x="232" y="82" textAnchor="middle" fill="#ffffff" fontSize="9.1" fontWeight="800">
             รายการซื้อ (5)
           </text>
-          <rect x="390" y="60" width="216" height="36" rx="11" fill="#ffffff" stroke="#dbe6f4" />
-          <text x="498" y="82" textAnchor="middle" fill="#475569" fontSize="9.4" fontWeight="700">
+          <rect x="306" y="60" width="136" height="36" rx="11" fill="#ffffff" stroke="#dbe6f4" />
+          <text x="374" y="82" textAnchor="middle" fill="#475569" fontSize="9.1" fontWeight="700">
+            สินค้าทั้งหมด
+          </text>
+          <rect x="450" y="60" width="156" height="36" rx="11" fill="#ffffff" stroke="#dbe6f4" />
+          <text x="528" y="82" textAnchor="middle" fill="#475569" fontSize="9.1" fontWeight="700">
             ประวัติการเปลี่ยนแปลง
           </text>
 

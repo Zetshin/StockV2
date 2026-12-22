@@ -20,7 +20,11 @@ import {
   fetchAllStockHistory,
   formatThaiDateHeader,
 } from '../../services/historyService';
-import { fetchProducts } from '../../services/productService';
+import {
+  fetchProducts,
+  filterVisibleProducts,
+  HIDDEN_PRODUCTS_CHANGE_EVENT,
+} from '../../services/productService';
 import {
   buildPurchaseList,
   SKIPPED_RESTOCK_CHANGE_EVENT,
@@ -40,14 +44,73 @@ import { fetchAllRequests } from '../../services/requestService';
 import { fetchManagedUsers } from '../../services/userService';
 import type { StockHistoryEntry } from '../../types/history';
 import type { ManagedUser } from '../../types/managedUser';
-import { STATUS_LABELS, type Product } from '../../types/product';
+import {
+  getDisplayCategoryLabel,
+  getProductStatus,
+  STATUS_LABELS,
+  type Product,
+  type StockStatus,
+} from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import './AdminReportsPage.css';
 import '../user/StaffReceivePage.css';
 
-type ReportTab = 'purchase' | 'changes';
+type ReportTab = 'purchase' | 'products' | 'changes';
 type ChangeCategoryChip = 'all' | 'stock' | 'manage';
 type PurchaseSourceFilter = 'all' | 'restock' | 'request';
+type ProductReportStatusFilter = 'all' | StockStatus;
+type ProductReportSort = 'status' | 'name' | 'qty_asc' | 'qty_desc';
+
+const STATUS_SORT_WEIGHT: Record<StockStatus, number> = {
+  out: 0,
+  low: 1,
+  in_stock: 2,
+};
+
+const STANDARD_CATEGORY_ORDER = ['เครื่องดื่ม', 'ของใช้', 'ขนม', 'อาหาร'];
+
+const PRODUCT_SORT_OPTIONS: CustomSelectOption<ProductReportSort>[] = [
+  { value: 'status', label: 'สถานะ (ต้องเติมก่อน)' },
+  { value: 'name', label: 'ชื่อสินค้า (ก-ฮ)' },
+  { value: 'qty_asc', label: 'คงเหลือน้อย → มาก' },
+  { value: 'qty_desc', label: 'คงเหลือมาก → น้อย' },
+];
+
+const PRODUCT_SORT_LABELS: Record<ProductReportSort, string> = {
+  status: 'สถานะ (ต้องเติมก่อน)',
+  name: 'ชื่อสินค้า (ก-ฮ)',
+  qty_asc: 'คงเหลือน้อย → มาก',
+  qty_desc: 'คงเหลือมาก → น้อย',
+};
+
+function getProductStatusBadgeTone(status: StockStatus): PdfBadgeTone {
+  switch (status) {
+    case 'in_stock':
+      return 'green';
+    case 'low':
+      return 'amber';
+    case 'out':
+      return 'red';
+  }
+}
+
+function countProductStatuses(items: Product[]): {
+  all: number;
+  in_stock: number;
+  low: number;
+  out: number;
+} {
+  let in_stock = 0;
+  let low = 0;
+  let out = 0;
+  for (const item of items) {
+    const st = getProductStatus(item);
+    if (st === 'in_stock') in_stock += 1;
+    else if (st === 'low') low += 1;
+    else out += 1;
+  }
+  return { all: items.length, in_stock, low, out };
+}
 
 function describeEntryForExport(item: StockHistoryEntry): string {
   if (
@@ -94,6 +157,13 @@ export default function AdminReportsPage() {
   const [activeTab, setActiveTab] = useState<ReportTab>('purchase');
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState<PurchaseSourceFilter>('all');
+
+  // All-products tab filters
+  const [productCategoryFilter, setProductCategoryFilter] = useState<string>('all');
+  const [productStatusFilter, setProductStatusFilter] =
+    useState<ProductReportStatusFilter>('all');
+  const [productSort, setProductSort] = useState<ProductReportSort>('status');
+  const [includeHiddenProducts, setIncludeHiddenProducts] = useState(false);
 
   // Change-log filters
   const [startDate, setStartDate] = useState('');
@@ -178,10 +248,16 @@ export default function AdminReportsPage() {
 
   useEffect(() => {
     const onSkippedChange = () => setSkippedRev((rev) => rev + 1);
+    const onHiddenChange = () => {
+      void refreshBaseData();
+    };
     window.addEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, onSkippedChange);
-    return () =>
+    window.addEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, onHiddenChange);
+    return () => {
       window.removeEventListener(SKIPPED_RESTOCK_CHANGE_EVENT, onSkippedChange);
-  }, []);
+      window.removeEventListener(HIDDEN_PRODUCTS_CHANGE_EVENT, onHiddenChange);
+    };
+  }, [refreshBaseData]);
 
   useEffect(() => {
     const state = location.state as { highlightQuery?: string } | null;
@@ -206,14 +282,140 @@ export default function AdminReportsPage() {
     [products, requests, skippedRev],
   );
 
+  // Tab 2: All products report dataset
+  const activeProducts = useMemo(() => filterVisibleProducts(products), [products]);
+  const hiddenProductsCount = products.length - activeProducts.length;
+  const scopedAllProducts = useMemo(
+    () => (includeHiddenProducts ? products : activeProducts),
+    [includeHiddenProducts, products, activeProducts],
+  );
+
+  const productCategoryOptions = useMemo<CustomSelectOption<string>[]>(() => {
+    const counts = new Map<string, number>();
+    for (const item of scopedAllProducts) {
+      const label = getDisplayCategoryLabel(item);
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+
+    const sortedLabels = Array.from(counts.keys()).sort((a, b) => {
+      if (a === 'ไม่ระบุ' && b !== 'ไม่ระบุ') return 1;
+      if (b === 'ไม่ระบุ' && a !== 'ไม่ระบุ') return -1;
+      const idxA = STANDARD_CATEGORY_ORDER.indexOf(a);
+      const idxB = STANDARD_CATEGORY_ORDER.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.localeCompare(b, 'th');
+    });
+
+    return [
+      { value: 'all', label: `หมวดหมู่ทั้งหมด (${scopedAllProducts.length})` },
+      ...sortedLabels.map((label) => ({
+        value: label,
+        label: `${label} (${counts.get(label) ?? 0})`,
+      })),
+    ];
+  }, [scopedAllProducts]);
+
+  useEffect(() => {
+    if (
+      productCategoryFilter !== 'all' &&
+      !productCategoryOptions.some((opt) => opt.value === productCategoryFilter)
+    ) {
+      setProductCategoryFilter('all');
+    }
+  }, [productCategoryFilter, productCategoryOptions]);
+
+  useEffect(() => {
+    if (hiddenProductsCount === 0 && includeHiddenProducts) {
+      setIncludeHiddenProducts(false);
+    }
+  }, [hiddenProductsCount, includeHiddenProducts]);
+
+  const categoryScopedProducts = useMemo(() => {
+    if (productCategoryFilter === 'all') return scopedAllProducts;
+    return scopedAllProducts.filter(
+      (item) => getDisplayCategoryLabel(item) === productCategoryFilter,
+    );
+  }, [scopedAllProducts, productCategoryFilter]);
+
+  const productStatusCounts = useMemo(
+    () => countProductStatuses(categoryScopedProducts),
+    [categoryScopedProducts],
+  );
+
+  const filteredAllProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const list = categoryScopedProducts.filter((item) => {
+      const status = getProductStatus(item);
+      if (productStatusFilter !== 'all' && status !== productStatusFilter) {
+        return false;
+      }
+      if (query) {
+        const text = [
+          item.name,
+          getDisplayCategoryLabel(item),
+          item.unit,
+          STATUS_LABELS[status],
+          item.trackingType === 'quantity' ? 'นับจำนวน' : 'ติดตามสถานะ',
+          item.isHidden ? 'ไม่ใช้งาน' : '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        return text.includes(query);
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      if (productSort === 'name') {
+        return a.name.localeCompare(b.name, 'th');
+      }
+      if (productSort === 'qty_asc' || productSort === 'qty_desc') {
+        const aIsQty = a.trackingType === 'quantity';
+        const bIsQty = b.trackingType === 'quantity';
+        if (aIsQty !== bIsQty) return aIsQty ? -1 : 1;
+        if (aIsQty && bIsQty && a.quantity !== b.quantity) {
+          return productSort === 'qty_asc'
+            ? a.quantity - b.quantity
+            : b.quantity - a.quantity;
+        }
+        return (
+          STATUS_SORT_WEIGHT[getProductStatus(a)] -
+            STATUS_SORT_WEIGHT[getProductStatus(b)] ||
+          a.name.localeCompare(b.name, 'th')
+        );
+      }
+      return (
+        STATUS_SORT_WEIGHT[getProductStatus(a)] -
+          STATUS_SORT_WEIGHT[getProductStatus(b)] ||
+        a.name.localeCompare(b.name, 'th')
+      );
+    });
+  }, [categoryScopedProducts, productStatusFilter, searchQuery, productSort]);
+
   const reportTabsIndicator = useSlidingIndicator<HTMLDivElement>(
     { activeSelector: '.reports-tab--active', axis: 'x' },
-    [activeTab, purchaseItems.length],
+    [activeTab, purchaseItems.length, scopedAllProducts.length],
   );
 
   const purchaseChipsIndicator = useSlidingIndicator<HTMLDivElement>(
     { activeSelector: '.staff-receive-chip--active', axis: 'both' },
     [activeTab, sourceFilter, purchaseItems.length],
+  );
+
+  const productsChipsIndicator = useSlidingIndicator<HTMLDivElement>(
+    { activeSelector: '.staff-receive-chip--active', axis: 'both' },
+    [
+      activeTab,
+      productStatusFilter,
+      productCategoryFilter,
+      includeHiddenProducts,
+      productStatusCounts.all,
+      productStatusCounts.in_stock,
+      productStatusCounts.low,
+      productStatusCounts.out,
+    ],
   );
 
   const changesChipsIndicator = useSlidingIndicator<HTMLDivElement>(
@@ -282,7 +484,7 @@ export default function AdminReportsPage() {
     return staffOptions.find((u) => u.id === selectedStaffId)?.name ?? null;
   }, [selectedStaffId, staffOptions]);
 
-  // Tab 2: Client-side category & keyword filter on server-filtered history entries
+  // Tab 3: Client-side category & keyword filter on server-filtered history entries
   const filteredHistory = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -370,6 +572,55 @@ export default function AdminReportsPage() {
         title: 'ส่งออกข้อความ: รายการซื้อสินค้า',
         content: lines.join('\n'),
         filename: 'siamit-purchase-list.txt',
+      };
+    }
+
+    if (activeTab === 'products') {
+      const counts = countProductStatuses(filteredAllProducts);
+      const filterParts: string[] = [];
+      if (productCategoryFilter !== 'all') {
+        filterParts.push(`หมวดหมู่: ${productCategoryFilter}`);
+      }
+      if (productStatusFilter !== 'all') {
+        filterParts.push(`สถานะ: ${STATUS_LABELS[productStatusFilter]}`);
+      }
+      if (includeHiddenProducts) {
+        filterParts.push('รวมสินค้าไม่ใช้งาน');
+      }
+      if (searchQuery.trim()) {
+        filterParts.push(`คำค้นหา: "${searchQuery.trim()}"`);
+      }
+
+      const lines: string[] = [
+        'รายงานสินค้าทั้งหมด - SiamIT Stock',
+        `ทั้งหมด ${filteredAllProducts.length} รายการ (มีพอ ${counts.in_stock} · ใกล้หมด ${counts.low} · หมด ${counts.out})`,
+      ];
+      if (filterParts.length > 0) {
+        lines.push(`เงื่อนไข: ${filterParts.join(' | ')}`);
+      }
+      lines.push('------------------------------');
+
+      if (filteredAllProducts.length === 0) {
+        lines.push('ไม่พบรายการสินค้าตามตัวกรองที่เลือก');
+      } else {
+        filteredAllProducts.forEach((product, index) => {
+          const category = getDisplayCategoryLabel(product);
+          const status = STATUS_LABELS[getProductStatus(product)];
+          const qtyDetail =
+            product.trackingType === 'quantity'
+              ? `คงเหลือ ${product.quantity} ${product.unit} (ขั้นต่ำ ${product.minStock} ${product.unit})`
+              : 'ติดตามตามสถานะ';
+          const hiddenTag = product.isHidden ? ' [ไม่ใช้งาน]' : '';
+          lines.push(
+            `${index + 1}. ${product.name}${hiddenTag} [${category}] — ${qtyDetail} · สถานะ: ${status}`,
+          );
+        });
+      }
+
+      return {
+        title: 'ส่งออกข้อความ: สินค้าทั้งหมด',
+        content: lines.join('\n'),
+        filename: 'siamit-all-products.txt',
       };
     }
 
@@ -542,6 +793,153 @@ export default function AdminReportsPage() {
       return;
     }
 
+    if (activeTab === 'products') {
+      const counts = countProductStatuses(filteredAllProducts);
+      const filterSummary: string[] = [];
+      if (productCategoryFilter !== 'all') {
+        filterSummary.push(`หมวดหมู่: ${productCategoryFilter}`);
+      }
+      if (productStatusFilter !== 'all') {
+        filterSummary.push(`สถานะ: ${STATUS_LABELS[productStatusFilter]}`);
+      }
+      if (productSort !== 'status') {
+        filterSummary.push(`เรียงตาม: ${PRODUCT_SORT_LABELS[productSort]}`);
+      }
+      if (includeHiddenProducts) {
+        filterSummary.push('รวมสินค้าไม่ใช้งาน');
+      }
+      if (searchQuery.trim()) {
+        filterSummary.push(`คำค้นหา: "${searchQuery.trim()}"`);
+      }
+
+      const title = 'รายงานสินค้าทั้งหมด';
+      const subtitleBase = `ทั้งหมด ${filteredAllProducts.length} รายการ (มีพอ ${counts.in_stock} · ใกล้หมด ${counts.low} · หมด ${counts.out})`;
+      const subtitle =
+        filterSummary.length > 0
+          ? `${subtitleBase} · ${filterSummary.join(' · ')}`
+          : subtitleBase;
+
+      if (format === 'xls') {
+        const headers = [
+          'ลำดับ',
+          'ชื่อสินค้า',
+          'หมวดหมู่',
+          'รูปแบบการนับ',
+          'คงเหลือ',
+          'ขั้นต่ำ',
+          'หน่วยนับ',
+          'สถานะ',
+          ...(includeHiddenProducts ? ['การใช้งาน'] : []),
+        ];
+        const rows = filteredAllProducts.map((product, index) => {
+          const isQty = product.trackingType === 'quantity';
+          const status = getProductStatus(product);
+          const row = [
+            String(index + 1),
+            product.name,
+            getDisplayCategoryLabel(product),
+            isQty ? 'นับจำนวน' : 'ติดตามสถานะ',
+            isQty ? String(product.quantity) : '-',
+            isQty ? String(product.minStock) : '-',
+            isQty ? product.unit : '-',
+            STATUS_LABELS[status],
+          ];
+          if (includeHiddenProducts) {
+            row.push(product.isHidden ? 'ไม่ใช้งาน' : 'ใช้งานอยู่');
+          }
+          return row;
+        });
+
+        exportReportToExcel(title, subtitle, headers, rows, 'siamit-all-products.xls');
+        showToast('ดาวน์โหลดไฟล์สินค้าทั้งหมด (.xls) เรียบร้อยแล้ว');
+      } else {
+        const opened = exportFormattedReportToPdf({
+          documentTag: 'รายงานสินค้าคงคลัง',
+          title,
+          subtitle: 'สรุปรายการสินค้า จำนวนคงเหลือ และสถานะสต๊อกทั้งหมดในระบบ',
+          printedBy: user?.name,
+          filterSummary,
+          summaryItems: [
+            {
+              label: 'สินค้าทั้งหมด',
+              value: `${filteredAllProducts.length} รายการ`,
+              tone: 'slate',
+            },
+            {
+              label: 'สถานะมีพอ',
+              value: `${counts.in_stock} รายการ`,
+              tone: 'green',
+            },
+            {
+              label: 'ใกล้หมด / หมด',
+              value: `${counts.low} / ${counts.out} รายการ`,
+              tone: counts.out > 0 ? 'red' : 'amber',
+            },
+          ],
+          columns: [
+            { label: 'ลำดับ', width: '46px', align: 'center' },
+            { label: 'สินค้า', align: 'left' },
+            { label: 'หมวดหมู่', width: '104px', align: 'center' },
+            { label: 'คงเหลือ', width: '98px', align: 'right' },
+            { label: 'ขั้นต่ำ', width: '82px', align: 'right' },
+            { label: 'สถานะ', width: '88px', align: 'center' },
+          ],
+          rows: filteredAllProducts.map((product, idx) => {
+            const status = getProductStatus(product);
+            const isQty = product.trackingType === 'quantity';
+            const statusBadges: PdfBadge[] = [
+              {
+                text: STATUS_LABELS[status],
+                tone: getProductStatusBadgeTone(status),
+              },
+            ];
+            const subNotes: string[] = [isQty ? 'นับจำนวน' : 'ติดตามตามสถานะ'];
+            if (product.isHidden) {
+              subNotes.push('ไม่ใช้งาน');
+            }
+
+            return [
+              { text: String(idx + 1), align: 'center', nowrap: true },
+              {
+                text: product.name,
+                subText: subNotes.join(' · '),
+                emphasis: true,
+              },
+              {
+                text: '',
+                badges: [{ text: getDisplayCategoryLabel(product), tone: 'slate' }],
+                align: 'center',
+              },
+              {
+                text: isQty ? `${product.quantity} ${product.unit}` : 'ตามสถานะ',
+                align: 'right',
+                emphasis: isQty,
+                nowrap: true,
+              },
+              {
+                text: isQty ? `${product.minStock} ${product.unit}` : '-',
+                align: 'right',
+                nowrap: true,
+              },
+              {
+                text: '',
+                badges: statusBadges,
+                align: 'center',
+              },
+            ];
+          }),
+          emptyMessage: 'ไม่พบรายการสินค้าตามเงื่อนไขที่เลือก',
+          footerNote: 'เอกสารสรุปรายการสินค้าทั้งหมดจากระบบ SiamIT Stock',
+        });
+        showToast(
+          opened
+            ? 'เปิดหน้าต่างสำหรับพิมพ์ / บันทึกเป็น PDF แล้ว'
+            : 'กรุณาอนุญาตป๊อปอัปเพื่อส่งออกเป็น PDF',
+        );
+      }
+      return;
+    }
+
     const rangeText =
       startDate || endDate
         ? `ช่วงวันที่ ${formatThaiBERangeLabel(startDate, endDate)}`
@@ -696,22 +1094,28 @@ export default function AdminReportsPage() {
 
   const dateRangeLabel = formatThaiBERangeLabel(startDate, endDate);
 
+  const searchPlaceholder =
+    activeTab === 'purchase'
+      ? 'ค้นหาชื่อสินค้า หรือชื่อผู้ขอ...'
+      : activeTab === 'products'
+        ? 'ค้นหาชื่อสินค้า หมวดหมู่ หรือหน่วยนับ...'
+        : 'ค้นหาชื่อสินค้า';
+
+  const searchAriaLabel =
+    activeTab === 'purchase'
+      ? 'ค้นหาชื่อสินค้า หรือชื่อผู้ขอ'
+      : activeTab === 'products'
+        ? 'ค้นหาชื่อสินค้า หมวดหมู่ หรือหน่วยนับ'
+        : 'ค้นหาชื่อสินค้า';
+
   const searchExportBar = (
     <div className="reports-search-row">
       <div className="reports-search-box">
         <input
           type="search"
           className="reports-search-box__input"
-          placeholder={
-            activeTab === 'purchase'
-              ? 'ค้นหาชื่อสินค้า หรือชื่อผู้ขอ...'
-              : 'ค้นหาชื่อสินค้า'
-          }
-          aria-label={
-            activeTab === 'purchase'
-              ? 'ค้นหาชื่อสินค้า หรือชื่อผู้ขอ'
-              : 'ค้นหาชื่อสินค้า'
-          }
+          placeholder={searchPlaceholder}
+          aria-label={searchAriaLabel}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -744,11 +1148,13 @@ export default function AdminReportsPage() {
           <p>
             {activeTab === 'purchase'
               ? 'รวมรายการเติมสต๊อกและคำขอที่อนุมัติแล้ว สำหรับดูสรุปและส่งออกข้อมูล'
-              : 'ตรวจสอบรายการย้อนหลังและส่งออกข้อมูล'}
+              : activeTab === 'products'
+                ? 'สรุปรายการสินค้าทั้งหมดในคลัง พร้อมจำนวนคงเหลือและสถานะสำหรับส่งออกข้อมูล'
+                : 'ตรวจสอบรายการย้อนหลังและส่งออกข้อมูล'}
           </p>
         </header>
 
-        {/* Main 2-Tab Switcher */}
+        {/* Main 3-Tab Switcher */}
         <div
           ref={reportTabsIndicator.containerRef}
           className={`reports-tabs sliding-track ${
@@ -776,6 +1182,19 @@ export default function AdminReportsPage() {
             onClick={() => setActiveTab('purchase')}
           >
             รายการซื้อ ({purchaseItems.length})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'products'}
+            data-tour="reports-tab-products"
+            className={`reports-tab ${
+              activeTab === 'products' ? 'reports-tab--active' : ''
+            }`}
+            onClick={() => setActiveTab('products')}
+          >
+            สินค้าทั้งหมด ({scopedAllProducts.length})
           </button>
 
           <button
@@ -888,8 +1307,190 @@ export default function AdminReportsPage() {
               </div>
             </section>
           </div>
+        ) : activeTab === 'products' ? (
+          /* Tab 2: สินค้าทั้งหมด (Full inventory summary & export) */
+          <div key="tab-products" className="reports-tab-panel tab-panel-transition">
+            <div className="changes-filter-grid" data-tour="reports-products-filters">
+              <div className="changes-filter-col">
+                <label htmlFor="report-product-category" className="changes-filter-label">
+                  หมวดหมู่
+                </label>
+                <CustomSelect
+                  id="report-product-category"
+                  value={productCategoryFilter}
+                  options={productCategoryOptions}
+                  onChange={setProductCategoryFilter}
+                  ariaLabel="กรองตามหมวดหมู่สินค้า"
+                  variant="card"
+                />
+              </div>
+
+              <div className="changes-filter-col">
+                <label htmlFor="report-product-sort" className="changes-filter-label">
+                  เรียงลำดับ
+                </label>
+                <CustomSelect
+                  id="report-product-sort"
+                  value={productSort}
+                  options={PRODUCT_SORT_OPTIONS}
+                  onChange={setProductSort}
+                  ariaLabel="เรียงลำดับสินค้า"
+                  variant="card"
+                />
+              </div>
+            </div>
+
+            <div className="changes-chips-row">
+              <div
+                ref={productsChipsIndicator.containerRef}
+                className={`staff-receive-chips sliding-track ${
+                  productsChipsIndicator.isReady ? 'staff-receive-chips--has-indicator' : ''
+                }`}
+                role="group"
+                aria-label="กรองตามสถานะสินค้า"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`sliding-pill sliding-pill--navy sliding-pill--round ${
+                    productsChipsIndicator.isAnimated ? 'sliding-pill--animated' : ''
+                  } ${productsChipsIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+                  style={productsChipsIndicator.indicatorStyle}
+                />
+                <button
+                  type="button"
+                  className={`staff-receive-chip ${
+                    productStatusFilter === 'all' ? 'staff-receive-chip--active' : ''
+                  }`}
+                  onClick={() => setProductStatusFilter('all')}
+                >
+                  ทั้งหมด ({productStatusCounts.all})
+                </button>
+                <button
+                  type="button"
+                  className={`staff-receive-chip ${
+                    productStatusFilter === 'in_stock' ? 'staff-receive-chip--active' : ''
+                  }`}
+                  onClick={() => setProductStatusFilter('in_stock')}
+                >
+                  มีพอ ({productStatusCounts.in_stock})
+                </button>
+                <button
+                  type="button"
+                  className={`staff-receive-chip ${
+                    productStatusFilter === 'low' ? 'staff-receive-chip--active' : ''
+                  }`}
+                  onClick={() => setProductStatusFilter('low')}
+                >
+                  ใกล้หมด ({productStatusCounts.low})
+                </button>
+                <button
+                  type="button"
+                  className={`staff-receive-chip ${
+                    productStatusFilter === 'out' ? 'staff-receive-chip--active' : ''
+                  }`}
+                  onClick={() => setProductStatusFilter('out')}
+                >
+                  หมด ({productStatusCounts.out})
+                </button>
+              </div>
+
+              {hiddenProductsCount > 0 && (
+                <button
+                  type="button"
+                  className={`all-products-hidden-toggle ${
+                    includeHiddenProducts ? 'all-products-hidden-toggle--active' : ''
+                  }`}
+                  aria-pressed={includeHiddenProducts}
+                  onClick={() => setIncludeHiddenProducts((prev) => !prev)}
+                >
+                  {includeHiddenProducts
+                    ? `ซ่อนไม่ใช้งาน (${hiddenProductsCount})`
+                    : `รวมไม่ใช้งาน (${hiddenProductsCount})`}
+                </button>
+              )}
+            </div>
+
+            <section className="purchase-table-card" aria-label="ตารางรายการสินค้าทั้งหมด">
+              <div className="purchase-table-head">
+                <span>สินค้า ({filteredAllProducts.length} รายการ)</span>
+                <span>คงเหลือ / สถานะ</span>
+              </div>
+
+              <div
+                key={`${productCategoryFilter}-${productStatusFilter}-${productSort}-${includeHiddenProducts}`}
+                className="tab-panel-transition"
+              >
+                {filteredAllProducts.length === 0 ? (
+                  <div className="reports-empty-inline">
+                    {searchQuery.trim() ||
+                    productCategoryFilter !== 'all' ||
+                    productStatusFilter !== 'all'
+                      ? 'ไม่พบรายการสินค้าที่ตรงกับตัวกรอง'
+                      : 'ยังไม่มีรายการสินค้าในระบบ'}
+                  </div>
+                ) : (
+                  <ul className="purchase-table-list">
+                    {filteredAllProducts.map((product) => {
+                      const status = getProductStatus(product);
+                      const isQty = product.trackingType === 'quantity';
+                      const categoryLabel = getDisplayCategoryLabel(product);
+
+                      return (
+                        <li
+                          key={product.id}
+                          className={`purchase-table-row all-products-row ${
+                            product.isHidden ? 'all-products-row--hidden' : ''
+                          }`}
+                        >
+                          <div className="purchase-table-row__left">
+                            <div className="all-products-row__info">
+                              <div className="purchase-table-row__title">
+                                <strong className="all-products-row__name">
+                                  {product.name}
+                                </strong>
+                                <span className="all-products-cat-pill">
+                                  {categoryLabel}
+                                </span>
+                                {product.isHidden && (
+                                  <span className="all-products-hidden-pill">
+                                    ไม่ใช้งาน
+                                  </span>
+                                )}
+                              </div>
+                              <span className="all-products-row__sub">
+                                {isQty
+                                  ? `นับจำนวน · ขั้นต่ำ ${product.minStock} ${product.unit}`
+                                  : 'ติดตามตามสถานะ'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="all-products-row__right">
+                            {isQty ? (
+                              <span className="purchase-table-row__qty">
+                                {product.quantity} {product.unit}
+                              </span>
+                            ) : (
+                              <span className="all-products-row__qty-muted">
+                                ตามสถานะ
+                              </span>
+                            )}
+                            <span
+                              className={`all-products-status-pill all-products-status-pill--${status}`}
+                            >
+                              {STATUS_LABELS[status]}
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </div>
         ) : (
-          /* Tab 2: ประวัติการเปลี่ยนแปลง */
+          /* Tab 3: ประวัติการเปลี่ยนแปลง */
           <section
             key="tab-changes"
             className="changes-section tab-panel-transition"
