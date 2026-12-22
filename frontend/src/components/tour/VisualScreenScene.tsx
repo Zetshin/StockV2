@@ -49,7 +49,11 @@ function getSidebarItems(sceneKey: TourSceneKey): {
           badge: { text: '5', color: '#15803d', bg: '#dcfce7' },
         },
         { label: 'จัดการพนักงาน', active: sceneKey === 'admin-users' },
-        { label: 'รายงานสรุป', active: sceneKey === 'admin-reports' },
+        {
+          label: 'รายงานสรุป',
+          active:
+            sceneKey === 'admin-reports' || sceneKey === 'admin-reports-products',
+        },
         { label: 'คู่มือการใช้งาน' },
       ],
     };
@@ -441,7 +445,11 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
           ].map((card) => (
             <g key={card.name}>
               <rect x={card.x} y="166" width="214" height="176" rx="14" fill="#ffffff" stroke="#dbe6f4" />
-              <text x={card.x + 14} y="190" fill="#0f172a" fontSize="10.8" fontWeight="800">
+              {/* Product Photo Thumbnail */}
+              <rect x={card.x + 12} y="176" width="24" height="24" rx="6" fill="#eff6ff" stroke="#bfdbfe" />
+              <circle cx={card.x + 20} cy="184" r="2.2" fill="#3b82f6" />
+              <path d={`M ${card.x + 15} 196 L ${card.x + 22} 189 L ${card.x + 27} 193 L ${card.x + 33} 187 L ${card.x + 33} 196 Z`} fill="#93c5fd" />
+              <text x={card.x + 42} y="191" fill="#0f172a" fontSize="10.2" fontWeight="800">
                 {card.name}
               </text>
               <rect x={card.x + 150} y="175" width="50" height="20" rx="10" fill={card.pBg} />
@@ -543,7 +551,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
               <rect x="166" y={req.y} width="440" height="108" rx="14" fill="#ffffff" stroke="#dbe6f4" />
               <rect x="182" y={req.y + 14} width="64" height="18" rx="9" fill="#fef3c7" />
               <text x="214" y={req.y + 26} textAnchor="middle" fill="#b45309" fontSize="7.8" fontWeight="800">
-                รออนุมัติ
+                รอตรวจสอบ
               </text>
               <text x="256" y={req.y + 26} fill="#64748b" fontSize="8.4" fontWeight="600">
                 ผู้ขอ: {req.user}
@@ -556,13 +564,13 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
               </text>
 
               {/* Reject & Approve Buttons */}
-              <rect x="406" y={req.y + 70} width="90" height="28" rx="9" fill="#fef2f2" stroke="#fecaca" />
-              <text x="451" y={req.y + 88} textAnchor="middle" fill="#dc2626" fontSize="8.8" fontWeight="800">
-                ไม่อนุมัติ
+              <rect x="406" y={req.y + 70} width="84" height="28" rx="9" fill="#fef2f2" stroke="#fecaca" />
+              <text x="448" y={req.y + 88} textAnchor="middle" fill="#dc2626" fontSize="8.6" fontWeight="800">
+                ✕ ปฏิเสธ
               </text>
-              <rect x="504" y={req.y + 70} width="88" height="28" rx="9" fill="#16a34a" />
-              <text x="548" y={req.y + 88} textAnchor="middle" fill="#ffffff" fontSize="8.8" fontWeight="800">
-                ✓ อนุมัติ
+              <rect x="498" y={req.y + 70} width="94" height="28" rx="9" fill="#16a34a" />
+              <text x="545" y={req.y + 88} textAnchor="middle" fill="#ffffff" fontSize="8.6" fontWeight="800">
+                ✓ อนุมัติคำขอ
               </text>
             </g>
           ))}
@@ -786,6 +794,105 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
         </g>
       );
 
+    case 'admin-reports-products':
+      return (
+        <g>
+          {/* Main 3-Tab Switcher (Active = สินค้าทั้งหมด) */}
+          <rect x="166" y="60" width="132" height="36" rx="11" fill="#ffffff" stroke="#dbe6f4" />
+          <text x="232" y="82" textAnchor="middle" fill="#475569" fontSize="9.1" fontWeight="700">
+            รายการซื้อ (5)
+          </text>
+          <rect x="306" y="60" width="136" height="36" rx="11" fill="#122b58" />
+          <text x="374" y="82" textAnchor="middle" fill="#ffffff" fontSize="9.1" fontWeight="800">
+            สินค้าทั้งหมด (28)
+          </text>
+          <rect x="450" y="60" width="156" height="36" rx="11" fill="#ffffff" stroke="#dbe6f4" />
+          <text x="528" y="82" textAnchor="middle" fill="#475569" fontSize="9.1" fontWeight="700">
+            ประวัติการเปลี่ยนแปลง
+          </text>
+
+          {/* Search + Export Dropdown */}
+          <rect x="166" y="108" width="318" height="32" rx="10" fill="#ffffff" stroke="#d7e2f1" />
+          <text x="180" y="128" fill="#94a3b8" fontSize="8.4">
+            ค้นหาชื่อสินค้า หมวดหมู่ หรือหน่วยนับ...
+          </text>
+          <rect x="494" y="108" width="112" height="32" rx="10" fill="#122b58" />
+          <text x="550" y="128" textAnchor="middle" fill="#ffffff" fontSize="9.2" fontWeight="800">
+            ส่งออก ▾
+          </text>
+
+          {/* Category + Sort Dropdowns */}
+          <rect x="166" y="152" width="214" height="34" rx="10" fill="#ffffff" stroke="#dbe6f4" />
+          <text x="180" y="173" fill="#334155" fontSize="8.3" fontWeight="700">
+            หมวดหมู่ทั้งหมด (28) ▾
+          </text>
+          <rect x="390" y="152" width="216" height="34" rx="10" fill="#ffffff" stroke="#dbe6f4" />
+          <text x="404" y="173" fill="#334155" fontSize="8.3" fontWeight="700">
+            สถานะ (ต้องเติมก่อน) ▾
+          </text>
+
+          {/* Status Chips + Include Inactive Toggle */}
+          {[
+            { x: 166, w: 72, label: 'ทั้งหมด (28)', active: true },
+            { x: 244, w: 66, label: 'มีพอ (22)', active: false },
+            { x: 316, w: 74, label: 'ใกล้หมด (4)', active: false },
+            { x: 396, w: 58, label: 'หมด (2)', active: false },
+          ].map((chip) => (
+            <g key={chip.label}>
+              <rect
+                x={chip.x}
+                y="196"
+                width={chip.w}
+                height="26"
+                rx="13"
+                fill={chip.active ? '#122b58' : '#ffffff'}
+                stroke={chip.active ? '#122b58' : '#d7e2f1'}
+              />
+              <text
+                x={chip.x + chip.w / 2}
+                y="212"
+                textAnchor="middle"
+                fill={chip.active ? '#ffffff' : '#475569'}
+                fontSize="7.5"
+                fontWeight="700"
+              >
+                {chip.label}
+              </text>
+            </g>
+          ))}
+          <rect x="498" y="196" width="108" height="26" rx="13" fill="#f1f5f9" stroke="#cbd5e1" />
+          <text x="552" y="212" textAnchor="middle" fill="#334155" fontSize="7.5" fontWeight="700">
+            รวมไม่ใช้งาน (2)
+          </text>
+
+          {/* All Products Summary Table */}
+          <rect x="166" y="232" width="440" height="124" rx="14" fill="#ffffff" stroke="#dbe6f4" />
+          {[
+            { y: 246, name: 'น้ำดื่ม 600 มล.', cat: 'เครื่องดื่ม', qty: '0 แพ็ค', pill: 'หมด', pBg: '#fee2e2', pCol: '#dc2626' },
+            { y: 282, name: 'กาแฟซอง 3in1', cat: 'เครื่องดื่ม', qty: '2 แพ็ค', pill: 'ใกล้หมด', pBg: '#fef3c7', pCol: '#b45309' },
+            { y: 318, name: 'กระดาษ A4', cat: 'ของใช้', qty: '15 รีม', pill: 'มีพอ', pBg: '#dcfce7', pCol: '#15803d' },
+          ].map((row) => (
+            <g key={row.name}>
+              <line x1="178" y1={row.y - 4} x2="594" y2={row.y - 4} stroke="#f1f5f9" />
+              <text x="182" y={row.y + 14} fill="#0f172a" fontSize="9.2" fontWeight="800">
+                {row.name}
+              </text>
+              <rect x="292" y={row.y + 3} width="58" height="16" rx="8" fill="#f1f5f9" />
+              <text x="321" y={row.y + 14} textAnchor="middle" fill="#475569" fontSize="7.4" fontWeight="700">
+                {row.cat}
+              </text>
+              <text x="524" y={row.y + 14} textAnchor="end" fill="#0b224b" fontSize="8.8" fontWeight="800">
+                {row.qty}
+              </text>
+              <rect x="534" y={row.y + 2} width="56" height="18" rx="9" fill={row.pBg} />
+              <text x="562" y={row.y + 14} textAnchor="middle" fill={row.pCol} fontSize="7.6" fontWeight="800">
+                {row.pill}
+              </text>
+            </g>
+          ))}
+        </g>
+      );
+
     case 'user-requests':
       return (
         <g>
@@ -875,7 +982,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
             {
               y: 148,
               title: 'ชาเขียวขวด 500 มล. · 2 ลัง',
-              status: 'รออนุมัติ',
+              status: 'รอตรวจสอบ',
               sBg: '#fef3c7',
               sCol: '#b45309',
               note: 'ส่งคำขอเมื่อวันนี้ 10:15',

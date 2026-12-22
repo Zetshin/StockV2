@@ -540,7 +540,7 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
           <input
             type="search"
             className="manual-search__input"
-            placeholder="ค้นหาวิธีใช้งาน เช่น รับเข้าคลัง, ขอสินค้า, ไม่ใช้งาน, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
+            placeholder="ค้นหาวิธีใช้งาน เช่น ถ่ายรูป, ครอปรูป, สินค้าทั้งหมด, รับเข้าคลัง, ขอสินค้า, ไม่ใช้งาน, ส่งออก PDF, เปลี่ยนรหัสผ่าน..."
             aria-label="ค้นหาหัวข้อในคู่มือการใช้งาน"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -873,8 +873,8 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
           <div className="manual-empty">
             <p className="manual-empty__title">ไม่พบหัวข้อที่ตรงกับคำค้นหา</p>
             <p className="manual-empty__desc">
-              ลองค้นหาด้วยคำสั้นลง เช่น &ldquo;สินค้า&rdquo;, &ldquo;คำขอ&rdquo;,
-              &ldquo;รับเข้าคลัง&rdquo;, &ldquo;รหัสผ่าน&rdquo; หรือ &ldquo;รายงาน&rdquo;
+              ลองค้นหาด้วยคำสั้นลง เช่น &ldquo;ถ่ายรูป&rdquo;, &ldquo;ครอปรูป&rdquo;,
+              &ldquo;สินค้าทั้งหมด&rdquo;, &ldquo;รับเข้าคลัง&rdquo;, &ldquo;รหัสผ่าน&rdquo; หรือ &ldquo;รายงาน&rdquo;
             </p>
             <button
               type="button"
