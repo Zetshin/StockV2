@@ -608,12 +608,12 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .modal-image-picker__btn {
   height: 34px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 9px;
   font-size: 0.8rem;
   font-weight: 700;
@@ -629,14 +629,25 @@
   cursor: not-allowed;
 }
 
-.modal-image-picker__btn--upload {
-  border: 1px solid #bfdbfe;
+.modal-image-picker__btn--camera {
+  border: 1px solid #93c5fd;
   background-color: #eff6ff;
   color: #1d4ed8;
 }
 
-.modal-image-picker__btn--upload:hover:not(:disabled) {
+.modal-image-picker__btn--camera:hover:not(:disabled) {
   background-color: #dbeafe;
+  border-color: #60a5fa;
+}
+
+.modal-image-picker__btn--upload {
+  border: 1px solid #bfdbfe;
+  background-color: #ffffff;
+  color: #1d5fe0;
+}
+
+.modal-image-picker__btn--upload:hover:not(:disabled) {
+  background-color: #eff6ff;
   border-color: #93c5fd;
 }
 

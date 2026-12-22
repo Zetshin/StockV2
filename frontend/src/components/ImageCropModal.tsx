@@ -20,6 +20,8 @@ interface ImageCropModalProps {
   outputSize?: number;
   /** JPEG quality 0..1 */
   quality?: number;
+  /** Optional callback to retake a photo when captured from the camera */
+  onRetake?: () => void;
   onCancel: () => void;
   onConfirm: (croppedDataUrl: string) => void;
 }
@@ -70,6 +72,25 @@ function ResetIcon() {
   );
 }
 
+function CameraRetakeIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
+  );
+}
+
 export default function ImageCropModal({
   isOpen,
   imageSrc,
@@ -77,6 +98,7 @@ export default function ImageCropModal({
   title = 'ปรับแต่งและครอปรูปภาพ',
   outputSize = 480,
   quality = 0.85,
+  onRetake,
   onCancel,
   onConfirm,
 }: ImageCropModalProps) {
@@ -412,6 +434,17 @@ export default function ImageCropModal({
           </div>
 
           <div className="crop-modal__tools">
+            {onRetake && (
+              <button
+                type="button"
+                className="crop-modal__tool-btn"
+                onClick={onRetake}
+                disabled={isExporting}
+              >
+                <CameraRetakeIcon />
+                <span>ถ่ายใหม่</span>
+              </button>
+            )}
             <button
               type="button"
               className="crop-modal__tool-btn"

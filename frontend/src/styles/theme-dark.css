@@ -1215,14 +1215,26 @@
   background-color: #1e293b;
 }
 
-:root[data-theme='dark'] .profile-modal__upload-btn {
-  background-color: rgba(37, 99, 235, 0.16);
-  border-color: rgba(96, 165, 250, 0.36);
+:root[data-theme='dark'] .profile-modal__camera-btn {
+  background-color: rgba(37, 99, 235, 0.22);
+  border-color: rgba(96, 165, 250, 0.45);
   color: #93c5fd;
 }
 
-:root[data-theme='dark'] .profile-modal__upload-btn:hover {
-  background-color: rgba(37, 99, 235, 0.26);
+:root[data-theme='dark'] .profile-modal__camera-btn:hover:not(:disabled) {
+  background-color: rgba(37, 99, 235, 0.34);
+  border-color: rgba(96, 165, 250, 0.65);
+}
+
+:root[data-theme='dark'] .profile-modal__upload-btn {
+  background-color: #162033;
+  border-color: rgba(96, 165, 250, 0.34);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .profile-modal__upload-btn:hover:not(:disabled) {
+  background-color: rgba(37, 99, 235, 0.22);
+  border-color: rgba(96, 165, 250, 0.55);
 }
 
 :root[data-theme='dark'] .profile-modal__remove-photo {
@@ -3567,14 +3579,25 @@
   border-color: #334155;
 }
 
+:root[data-theme='dark'] .modal-image-picker__btn--camera {
+  background-color: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .modal-image-picker__btn--camera:hover:not(:disabled) {
+  background-color: rgba(59, 130, 246, 0.34);
+  border-color: rgba(96, 165, 250, 0.65);
+}
+
 :root[data-theme='dark'] .modal-image-picker__btn--upload {
-  background-color: rgba(59, 130, 246, 0.16);
-  border-color: rgba(96, 165, 250, 0.35);
+  background-color: #162033;
+  border-color: rgba(96, 165, 250, 0.34);
   color: #93c5fd;
 }
 
 :root[data-theme='dark'] .modal-image-picker__btn--upload:hover:not(:disabled) {
-  background-color: rgba(59, 130, 246, 0.26);
+  background-color: rgba(59, 130, 246, 0.22);
   border-color: rgba(96, 165, 250, 0.55);
 }
 
@@ -3738,6 +3761,77 @@
 }
 
 :root[data-theme='dark'] .crop-modal__btn--cancel:hover:not(:disabled) {
+  background-color: #273549;
+  color: #f8fafc;
+}
+
+/* Camera Capture Modal Dark Theme */
+:root[data-theme='dark'] .camera-modal-backdrop {
+  background-color: rgba(2, 6, 23, 0.82);
+}
+
+:root[data-theme='dark'] .camera-modal {
+  background-color: #162033;
+  border: 1px solid #243247;
+  box-shadow: 0 28px 60px -14px rgba(0, 0, 0, 0.78);
+}
+
+:root[data-theme='dark'] .camera-modal__title {
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .camera-modal__subtitle {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .camera-modal__close {
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .camera-modal__close:hover:not(:disabled) {
+  background-color: #273549;
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .camera-modal__controls {
+  background-color: #0f172a;
+  border-color: #243247;
+}
+
+:root[data-theme='dark'] .camera-modal__aux-btn {
+  background-color: #162033;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .camera-modal__aux-btn:hover:not(:disabled) {
+  background-color: #1e293b;
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .camera-modal__shutter {
+  background-color: #0f172a;
+  border-color: #60a5fa;
+  box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.55);
+}
+
+:root[data-theme='dark'] .camera-modal__native-link {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .camera-modal__native-link:hover:not(:disabled) {
+  color: #93c5fd;
+  background-color: rgba(59, 130, 246, 0.16);
+}
+
+:root[data-theme='dark'] .camera-modal__cancel-btn {
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .camera-modal__cancel-btn:hover:not(:disabled) {
   background-color: #273549;
   color: #f8fafc;
 }

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { AuthUser } from '../types/auth';
+import CameraCaptureModal, {
+  canUseLiveCamera,
+  isAcceptedImageFile,
+  isLikelyMobileDevice,
+} from './CameraCaptureModal';
 import ImageCropModal from './ImageCropModal';
 import './EditProfileModal.css';
 
@@ -113,6 +118,26 @@ function CameraIcon() {
   );
 }
 
+function GalleryIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="18" x="3" y="3" rx="3" ry="3" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </svg>
+  );
+}
+
 function CropSmallIcon() {
   return (
     <svg
@@ -189,6 +214,8 @@ export default function EditProfileModal({
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
   const [rawAvatarSource, setRawAvatarSource] = useState<string | null>(null);
   const [cropSource, setCropSource] = useState<string | null>(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [captureOrigin, setCaptureOrigin] = useState<'live' | 'native' | null>(null);
   const [changePassword, setChangePassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -197,6 +224,7 @@ export default function EditProfileModal({
   const [isSaving, setIsSaving] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen || !user) return;
@@ -204,6 +232,8 @@ export default function EditProfileModal({
     setAvatarUrl(user.avatarUrl);
     setRawAvatarSource(null);
     setCropSource(null);
+    setIsCameraOpen(false);
+    setCaptureOrigin(null);
     setChangePassword(false);
     setNewPassword('');
     setConfirmPassword('');
@@ -212,24 +242,27 @@ export default function EditProfileModal({
   }, [isOpen, user]);
 
   useEffect(() => {
-    if (!isOpen || cropSource) return;
+    if (!isOpen || cropSource || isCameraOpen) return;
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, cropSource, onClose]);
+  }, [isOpen, cropSource, isCameraOpen, onClose]);
 
   if (!isOpen || !user) return null;
 
   const roleLabel = user.role === 'admin' ? 'แอดมิน' : 'พนักงาน';
   const canChangePassword = user.role !== 'admin';
 
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (
+    event: ChangeEvent<HTMLInputElement>,
+    origin: 'album' | 'native',
+  ) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (!isAcceptedImageFile(file)) {
       setError('กรุณาเลือกไฟล์รูปภาพเท่านั้น');
       return;
     }
@@ -239,12 +272,31 @@ export default function EditProfileModal({
     }
     try {
       const dataUrl = await readFileAsDataUrl(file);
+      setCaptureOrigin(origin === 'native' ? 'native' : null);
       setRawAvatarSource(dataUrl);
       setCropSource(dataUrl);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถอ่านไฟล์รูปภาพได้');
     }
+  };
+
+  const handleOpenCamera = () => {
+    if (isSaving) return;
+    setError(null);
+    if (!canUseLiveCamera() && isLikelyMobileDevice()) {
+      cameraInputRef.current?.click();
+      return;
+    }
+    setIsCameraOpen(true);
+  };
+
+  const handleCameraCapture = (dataUrl: string) => {
+    setIsCameraOpen(false);
+    setCaptureOrigin('live');
+    setRawAvatarSource(dataUrl);
+    setCropSource(dataUrl);
+    setError(null);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -321,17 +373,31 @@ export default function EditProfileModal({
               <div className="profile-modal__avatar-btn-row">
                 <button
                   type="button"
-                  className="profile-modal__upload-btn"
-                  onClick={() => fileInputRef.current?.click()}
+                  className="profile-modal__camera-btn"
+                  onClick={handleOpenCamera}
+                  disabled={isSaving}
                 >
                   <CameraIcon />
-                  <span>เปลี่ยนรูปโปรไฟล์</span>
+                  <span>ถ่ายรูป</span>
+                </button>
+                <button
+                  type="button"
+                  className="profile-modal__upload-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isSaving}
+                >
+                  <GalleryIcon />
+                  <span>จากอัลบั้ม</span>
                 </button>
                 {avatarUrl && (
                   <button
                     type="button"
                     className="profile-modal__crop-btn"
-                    onClick={() => setCropSource(rawAvatarSource || avatarUrl)}
+                    onClick={() => {
+                      setCaptureOrigin(null);
+                      setCropSource(rawAvatarSource || avatarUrl);
+                    }}
+                    disabled={isSaving}
                   >
                     <CropSmallIcon />
                     <span>ครอปรูป</span>
@@ -345,7 +411,9 @@ export default function EditProfileModal({
                   onClick={() => {
                     setAvatarUrl(undefined);
                     setRawAvatarSource(null);
+                    setCaptureOrigin(null);
                   }}
+                  disabled={isSaving}
                 >
                   ใช้รูปเริ่มต้น
                 </button>
@@ -355,7 +423,17 @@ export default function EditProfileModal({
                 type="file"
                 accept="image/*"
                 className="profile-modal__file-input"
-                onChange={(e) => void handleFileChange(e)}
+                onChange={(e) => void handleFileChange(e, 'album')}
+                disabled={isSaving}
+              />
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="user"
+                className="profile-modal__file-input"
+                onChange={(e) => void handleFileChange(e, 'native')}
+                disabled={isSaving}
               />
             </div>
           </div>
@@ -489,6 +567,27 @@ export default function EditProfileModal({
         </form>
       </div>
 
+      <CameraCaptureModal
+        isOpen={isCameraOpen}
+        shape="circle"
+        title="ถ่ายรูปโปรไฟล์"
+        defaultFacingMode="user"
+        onCapture={handleCameraCapture}
+        onFallbackNativeCamera={
+          isLikelyMobileDevice()
+            ? () => {
+                setIsCameraOpen(false);
+                cameraInputRef.current?.click();
+              }
+            : undefined
+        }
+        onFallbackAlbum={() => {
+          setIsCameraOpen(false);
+          fileInputRef.current?.click();
+        }}
+        onClose={() => setIsCameraOpen(false)}
+      />
+
       <ImageCropModal
         isOpen={Boolean(cropSource)}
         imageSrc={cropSource}
@@ -496,6 +595,18 @@ export default function EditProfileModal({
         title="ปรับแต่งรูปโปรไฟล์"
         outputSize={256}
         quality={0.86}
+        onRetake={
+          captureOrigin
+            ? () => {
+                setCropSource(null);
+                if (captureOrigin === 'live') {
+                  setIsCameraOpen(true);
+                } else {
+                  cameraInputRef.current?.click();
+                }
+              }
+            : undefined
+        }
         onCancel={() => setCropSource(null)}
         onConfirm={(croppedDataUrl) => {
           setAvatarUrl(croppedDataUrl);

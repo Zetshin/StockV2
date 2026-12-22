@@ -14,6 +14,11 @@ import {
   type StockStatus,
   type TrackingType,
 } from '../types/product';
+import CameraCaptureModal, {
+  canUseLiveCamera,
+  isAcceptedImageFile,
+  isLikelyMobileDevice,
+} from './CameraCaptureModal';
 import CustomSelect, { type CustomSelectOption } from './CustomSelect';
 import ImageCropModal from './ImageCropModal';
 import UnitCombobox from './UnitCombobox';
@@ -115,6 +120,26 @@ function CameraSmallIcon() {
   );
 }
 
+function GallerySmallIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="18" x="3" y="3" rx="3" ry="3" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </svg>
+  );
+}
+
 function CropSmallIcon() {
   return (
     <svg
@@ -170,6 +195,8 @@ export default function ProductFormModal({
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [rawImageSource, setRawImageSource] = useState<string | null>(null);
   const [cropSource, setCropSource] = useState<string | null>(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [captureOrigin, setCaptureOrigin] = useState<'live' | 'native' | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [draftItems, setDraftItems] = useState<DraftProductItem[]>([]);
@@ -181,6 +208,7 @@ export default function ProductFormModal({
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const draftListRef = useRef<HTMLUListElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -188,6 +216,8 @@ export default function ProductFormModal({
     setImageError(null);
     setRawImageSource(null);
     setCropSource(null);
+    setIsCameraOpen(false);
+    setCaptureOrigin(null);
     setFieldErrors({});
     setDraftItems([]);
     setEditingDraftId(null);
@@ -217,7 +247,7 @@ export default function ProductFormModal({
   }, [isOpen, editingProduct, defaultCategory]);
 
   useEffect(() => {
-    if (!isOpen || cropSource) return;
+    if (!isOpen || cropSource || isCameraOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isSubmitting) {
         onClose();
@@ -225,7 +255,7 @@ export default function ProductFormModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, cropSource, isSubmitting, onClose]);
+  }, [isOpen, cropSource, isCameraOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
@@ -325,12 +355,15 @@ export default function ProductFormModal({
     };
   };
 
-  const handleSelectImageFile = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleSelectImageFile = async (
+    event: ChangeEvent<HTMLInputElement>,
+    origin: 'album' | 'native',
+  ) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
+    if (!isAcceptedImageFile(file)) {
       setImageError('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WebP)');
       return;
     }
@@ -343,6 +376,7 @@ export default function ProductFormModal({
     setIsProcessingImage(true);
     try {
       const dataUrl = await readFileAsDataUrl(file);
+      setCaptureOrigin(origin === 'native' ? 'native' : null);
       setRawImageSource(dataUrl);
       setCropSource(dataUrl);
     } catch (err) {
@@ -350,6 +384,24 @@ export default function ProductFormModal({
     } finally {
       setIsProcessingImage(false);
     }
+  };
+
+  const handleOpenCamera = () => {
+    if (isSubmitting || isProcessingImage) return;
+    setImageError(null);
+    if (!canUseLiveCamera() && isLikelyMobileDevice()) {
+      cameraInputRef.current?.click();
+      return;
+    }
+    setIsCameraOpen(true);
+  };
+
+  const handleCameraCapture = (dataUrl: string) => {
+    setIsCameraOpen(false);
+    setCaptureOrigin('live');
+    setRawImageSource(dataUrl);
+    setCropSource(dataUrl);
+    setImageError(null);
   };
 
   const resetFormForNextItem = () => {
@@ -360,6 +412,8 @@ export default function ProductFormModal({
     setImageUrl(null);
     setRawImageSource(null);
     setCropSource(null);
+    setIsCameraOpen(false);
+    setCaptureOrigin(null);
     setImageError(null);
     setFieldErrors({});
     setError(null);
@@ -419,6 +473,7 @@ export default function ProductFormModal({
     setManualStatus(item.manualStatus);
     setImageUrl(item.imageUrl ?? null);
     setRawImageSource(null);
+    setCaptureOrigin(null);
     setImageError(null);
     setFieldErrors({});
     setError(null);
@@ -659,17 +714,23 @@ export default function ProductFormModal({
                 <div className="modal-image-picker__btns">
                   <button
                     type="button"
+                    className="modal-image-picker__btn modal-image-picker__btn--camera"
+                    onClick={handleOpenCamera}
+                    disabled={isSubmitting || isProcessingImage}
+                  >
+                    <CameraSmallIcon />
+                    <span>ถ่ายรูป</span>
+                  </button>
+
+                  <button
+                    type="button"
                     className="modal-image-picker__btn modal-image-picker__btn--upload"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isSubmitting || isProcessingImage}
                   >
-                    <CameraSmallIcon />
+                    <GallerySmallIcon />
                     <span>
-                      {isProcessingImage
-                        ? 'กำลังโหลดรูป...'
-                        : imageUrl
-                          ? 'เปลี่ยนรูป'
-                          : 'เลือกรูปสินค้า'}
+                      {isProcessingImage ? 'กำลังโหลด...' : 'จากอัลบั้ม'}
                     </span>
                   </button>
 
@@ -677,7 +738,10 @@ export default function ProductFormModal({
                     <button
                       type="button"
                       className="modal-image-picker__btn modal-image-picker__btn--crop"
-                      onClick={() => setCropSource(rawImageSource || imageUrl)}
+                      onClick={() => {
+                        setCaptureOrigin(null);
+                        setCropSource(rawImageSource || imageUrl);
+                      }}
                       disabled={isSubmitting || isProcessingImage}
                     >
                       <CropSmallIcon />
@@ -692,6 +756,7 @@ export default function ProductFormModal({
                       onClick={() => {
                         setImageUrl(null);
                         setRawImageSource(null);
+                        setCaptureOrigin(null);
                         setImageError(null);
                       }}
                       disabled={isSubmitting || isProcessingImage}
@@ -701,16 +766,25 @@ export default function ProductFormModal({
                   )}
                 </div>
                 <span className="modal-image-picker__hint">
-                  รองรับ JPG, PNG, WebP (ครอปและจัดกรอบรูปได้)
+                  ถ่ายจากกล้องหรือเลือกจากอัลบั้มได้ (ครอปและจัดกรอบรูปได้)
                 </span>
               </div>
 
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
+                accept="image/*"
                 className="modal-image-picker__input"
-                onChange={(e) => void handleSelectImageFile(e)}
+                onChange={(e) => void handleSelectImageFile(e, 'album')}
+                disabled={isSubmitting || isProcessingImage}
+              />
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="modal-image-picker__input"
+                onChange={(e) => void handleSelectImageFile(e, 'native')}
                 disabled={isSubmitting || isProcessingImage}
               />
             </div>
@@ -1045,6 +1119,27 @@ export default function ProductFormModal({
         </form>
       </div>
 
+      <CameraCaptureModal
+        isOpen={isCameraOpen}
+        shape="square"
+        title="ถ่ายรูปสินค้า"
+        defaultFacingMode="environment"
+        onCapture={handleCameraCapture}
+        onFallbackNativeCamera={
+          isLikelyMobileDevice()
+            ? () => {
+                setIsCameraOpen(false);
+                cameraInputRef.current?.click();
+              }
+            : undefined
+        }
+        onFallbackAlbum={() => {
+          setIsCameraOpen(false);
+          fileInputRef.current?.click();
+        }}
+        onClose={() => setIsCameraOpen(false)}
+      />
+
       <ImageCropModal
         isOpen={Boolean(cropSource)}
         imageSrc={cropSource}
@@ -1052,6 +1147,18 @@ export default function ProductFormModal({
         title="ปรับแต่งรูปสินค้า"
         outputSize={480}
         quality={0.84}
+        onRetake={
+          captureOrigin
+            ? () => {
+                setCropSource(null);
+                if (captureOrigin === 'live') {
+                  setIsCameraOpen(true);
+                } else {
+                  cameraInputRef.current?.click();
+                }
+              }
+            : undefined
+        }
         onCancel={() => setCropSource(null)}
         onConfirm={(croppedDataUrl) => {
           setImageUrl(croppedDataUrl);
