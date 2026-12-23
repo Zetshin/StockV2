@@ -6,7 +6,6 @@ export type ProductSortOption =
   | 'status'
   | 'qty_asc'
   | 'qty_desc'
-  | 'name_asc'
   | 'updated_desc';
 
 const STATUS_SORT_WEIGHT: Record<StockStatus, number> = {
@@ -23,7 +22,6 @@ export const PRODUCT_SORT_OPTIONS: Array<{
   { value: 'status', label: 'สถานะ (หมดก่อน)', shortLabel: 'เรียง' },
   { value: 'qty_asc', label: 'คงเหลือน้อย → มาก', shortLabel: 'น้อย→มาก' },
   { value: 'qty_desc', label: 'คงเหลือมาก → น้อย', shortLabel: 'มาก→น้อย' },
-  { value: 'name_asc', label: 'ชื่อสินค้า ก–ฮ', shortLabel: 'ก–ฮ' },
   { value: 'updated_desc', label: 'อัปเดตล่าสุด', shortLabel: 'ล่าสุด' },
 ];
 
@@ -44,10 +42,6 @@ export function sortProducts(
   const list = [...items];
 
   list.sort((a, b) => {
-    if (sortBy === 'name_asc') {
-      return a.name.localeCompare(b.name, 'th');
-    }
-
     if (sortBy === 'updated_desc') {
       const timeA = Date.parse(a.updatedAt) || 0;
       const timeB = Date.parse(b.updatedAt) || 0;
