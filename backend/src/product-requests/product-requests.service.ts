@@ -24,7 +24,6 @@ import type {
   ListProductRequestsQuery,
   MarkPurchasedRequestDto,
   ReviewProductRequestDto,
-  UpdateProductRequestItemsDto,
 } from './product-requests.schemas.js';
 
 function formatItemsSummary(items: ProductRequestItemRow[]): string {
@@ -349,67 +348,6 @@ export class ProductRequestsService {
         });
       }
     }
-
-    this.events.emit('requests');
-    return toProductRequestDto(updated, items);
-  }
-
-  async updateItems(id: string, dto: UpdateProductRequestItemsDto) {
-    const now = new Date();
-    const [existing] = await this.db
-      .select()
-      .from(productRequests)
-      .where(eq(productRequests.id, id))
-      .limit(1);
-
-    if (!existing) {
-      throw new NotFoundException('ไม่พบคำขอสินค้า');
-    }
-    if (existing.status !== 'PENDING') {
-      throw new BadRequestException(
-        'สามารถแก้ไขรายการสินค้าได้เฉพาะคำขอที่รอตรวจสอบเท่านั้น',
-      );
-    }
-
-    const nextReason = /^ขอสินค้าจำนวน\s+\d+\s+รายการ$/.test(
-      existing.reason.trim(),
-    )
-      ? `ขอสินค้าจำนวน ${dto.items.length} รายการ`
-      : existing.reason;
-
-    const { updated, items } = await this.db.transaction(async (tx) => {
-      await tx
-        .delete(productRequestItems)
-        .where(eq(productRequestItems.requestId, id));
-
-      const insertedItems = await tx
-        .insert(productRequestItems)
-        .values(
-          dto.items.map((item, index) => ({
-            id: randomUUID(),
-            requestId: id,
-            itemName: item.item_name,
-            quantity: Number(item.quantity.toFixed(2)),
-            unit: item.unit,
-            itemDetail: item.item_detail?.trim() || null,
-            status: 'PENDING' as const,
-            reviewNote: null,
-            sortOrder: index,
-          })),
-        )
-        .returning();
-
-      const [updatedReq] = await tx
-        .update(productRequests)
-        .set({
-          reason: nextReason,
-          updatedAt: now,
-        })
-        .where(eq(productRequests.id, id))
-        .returning();
-
-      return { updated: updatedReq, items: insertedItems };
-    });
 
     this.events.emit('requests');
     return toProductRequestDto(updated, items);

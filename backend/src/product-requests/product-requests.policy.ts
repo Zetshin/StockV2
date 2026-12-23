@@ -23,10 +23,6 @@ export class ProductRequestsPolicy {
     return user?.role === 'ADMIN';
   }
 
-  updateItems(user: PublicUser | null): boolean {
-    return user?.role === 'ADMIN';
-  }
-
   markPurchased(user: PublicUser | null): boolean {
     return user?.role === 'ADMIN' || user?.role === 'STAFF';
   }

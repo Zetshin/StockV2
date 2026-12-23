@@ -57,7 +57,6 @@ export interface ReceivePurchasePayload {
   category: ProductCategory;
   targetStatus: StockStatus;
   note: string;
-  hasEditedProductDetails?: boolean;
 }
 
 interface ReceivePurchaseModalProps {
@@ -102,7 +101,6 @@ export default function ReceivePurchaseModal({
   onConfirm,
 }: ReceivePurchaseModalProps) {
   const [syncToInventory, setSyncToInventory] = useState(true);
-  const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [productName, setProductName] = useState('');
   const [trackingType, setTrackingType] = useState<TrackingType>('quantity');
   const [receivedQtyInput, setReceivedQtyInput] = useState('1');
@@ -121,7 +119,6 @@ export default function ReceivePurchaseModal({
       item.sourceType === 'restock' ? item.product : item.matchedProduct;
 
     setSyncToInventory(true);
-    setIsEditingDetails(false);
     setProductName(existingProduct?.name ?? item.productName);
     setTrackingType(existingProduct?.trackingType ?? 'quantity');
     setReceivedQtyInput(String(Math.max(1, item.suggestedQuantity || 1)));
@@ -194,16 +191,10 @@ export default function ReceivePurchaseModal({
   const isRestock = item.sourceType === 'restock';
   const existingProduct = isRestock ? item.product : item.matchedProduct;
   const isCreatingNewProduct = !isRestock && !existingProduct;
-  const showEditableProductFields =
-    isCreatingNewProduct || (Boolean(existingProduct) && isEditingDetails);
-  const effectiveTrackingType: TrackingType = showEditableProductFields
-    ? trackingType
-    : existingProduct
-      ? existingProduct.trackingType
-      : trackingType;
-  const effectiveUnit = showEditableProductFields
-    ? unit.trim() || existingProduct?.unit || 'ชิ้น'
-    : existingProduct?.unit || unit.trim() || 'ชิ้น';
+  const effectiveTrackingType: TrackingType = existingProduct
+    ? existingProduct.trackingType
+    : trackingType;
+  const effectiveUnit = existingProduct?.unit || unit.trim() || 'ชิ้น';
 
   const parsedReceivedQty = Number(receivedQtyInput);
   const validReceivedQty =
@@ -218,9 +209,7 @@ export default function ReceivePurchaseModal({
     existingProduct && existingProduct.trackingType === 'quantity'
       ? existingProduct.quantity
       : 0;
-  const effectiveMinStock = showEditableProductFields
-    ? validMinStock
-    : existingProduct?.minStock ?? validMinStock;
+  const effectiveMinStock = existingProduct?.minStock ?? validMinStock;
   const previewNextQty = Number((existingQty + validReceivedQty).toFixed(2));
   const previewStatus =
     effectiveTrackingType === 'quantity'
@@ -232,16 +221,14 @@ export default function ReceivePurchaseModal({
     if (isSubmitting) return;
 
     if (syncToInventory) {
-      if (showEditableProductFields && !productName.trim()) {
+      if (isCreatingNewProduct && !productName.trim()) {
         setLocalError('กรุณากรอกชื่อสินค้าที่ต้องการบันทึกเข้าคลัง');
         return;
       }
-      if (showEditableProductFields && existingProducts.length > 0) {
+      if (isCreatingNewProduct && existingProducts.length > 0) {
         const normalized = normalizeProductNameExact(productName);
         const dup = existingProducts.find(
-          (prod) =>
-            prod.id !== existingProduct?.id &&
-            normalizeProductNameExact(prod.name) === normalized,
+          (prod) => normalizeProductNameExact(prod.name) === normalized,
         );
         if (dup) {
           setLocalError(`มีสินค้าชื่อ "${dup.name}" อยู่ในระบบแล้ว กรุณาใช้ชื่ออื่น`);
@@ -253,7 +240,7 @@ export default function ReceivePurchaseModal({
         return;
       }
       if (
-        showEditableProductFields &&
+        isCreatingNewProduct &&
         effectiveTrackingType === 'quantity' &&
         !unit.trim()
       ) {
@@ -261,17 +248,6 @@ export default function ReceivePurchaseModal({
         return;
       }
     }
-
-    const hasEditedProductDetails = Boolean(
-      existingProduct &&
-        isEditingDetails &&
-        (productName.trim() !== existingProduct.name ||
-          category !== existingProduct.category ||
-          trackingType !== existingProduct.trackingType ||
-          (trackingType === 'quantity' &&
-            (validMinStock !== existingProduct.minStock ||
-              effectiveUnit !== existingProduct.unit))),
-    );
 
     setLocalError(null);
     void onConfirm({
@@ -284,7 +260,6 @@ export default function ReceivePurchaseModal({
       category,
       targetStatus,
       note: note.trim(),
-      hasEditedProductDetails,
     });
   };
 
@@ -331,24 +306,7 @@ export default function ReceivePurchaseModal({
               แนะนำ/ขอซื้อ {item.quantityText}
             </span>
           </div>
-          <div className="receive-modal__summary-foot">
-            <p className="receive-modal__summary-sub">{item.subDetail}</p>
-            {existingProduct && syncToInventory && (
-              <button
-                type="button"
-                className={`receive-modal__edit-toggle ${
-                  isEditingDetails ? 'receive-modal__edit-toggle--active' : ''
-                }`}
-                onClick={() => {
-                  setIsEditingDetails((prev) => !prev);
-                  setLocalError(null);
-                }}
-                disabled={isSubmitting}
-              >
-                {isEditingDetails ? 'ซ่อนการแก้ไขข้อมูล' : '✎ แก้ไขข้อมูลสินค้า'}
-              </button>
-            )}
-          </div>
+          <p className="receive-modal__summary-sub">{item.subDetail}</p>
         </div>
 
         <form className="receive-modal__form" onSubmit={handleSubmit} noValidate>
@@ -398,8 +356,8 @@ export default function ReceivePurchaseModal({
           {/* Inventory Sync Fields */}
           {syncToInventory && (
             <>
-              {/* Editable product details (for new items or when toggling Edit Details) */}
-              {showEditableProductFields && (
+              {/* Editable product details (only when creating a new product) */}
+              {isCreatingNewProduct && (
                 <>
                   <div className="receive-field">
                     <label htmlFor="rcv-product-name">ชื่อสินค้าในคลัง</label>
@@ -438,7 +396,7 @@ export default function ReceivePurchaseModal({
                 <>
                   <div
                     className={
-                      showEditableProductFields
+                      isCreatingNewProduct
                         ? 'receive-field-row'
                         : 'receive-field'
                     }
@@ -461,7 +419,7 @@ export default function ReceivePurchaseModal({
                       />
                     </div>
 
-                    {showEditableProductFields && (
+                    {isCreatingNewProduct && (
                       <div className="receive-field">
                         <label htmlFor="rcv-min-stock">ขั้นต่ำที่ต้องมี</label>
                         <input
@@ -477,7 +435,7 @@ export default function ReceivePurchaseModal({
                     )}
                   </div>
 
-                  {showEditableProductFields && (
+                  {isCreatingNewProduct && (
                     <div className="receive-field">
                       <label htmlFor="rcv-unit">หน่วยบรรจุภัณฑ์</label>
                       <UnitCombobox
@@ -532,7 +490,7 @@ export default function ReceivePurchaseModal({
                 </div>
               )}
 
-              {showEditableProductFields && (
+              {isCreatingNewProduct && (
                 <div className="receive-field">
                   <label htmlFor="rcv-category">หมวดหมู่สินค้า</label>
                   <CustomSelect

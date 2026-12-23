@@ -17,7 +17,6 @@ import {
   approveProductRequestApi,
   fetchAllRequests,
   rejectProductRequestApi,
-  updateProductRequestItemsApi,
 } from '../../services/requestService';
 import { incrementUnitUsage, loadUnits } from '../../services/unitService';
 import type { Product } from '../../types/product';
@@ -25,7 +24,6 @@ import type {
   AdminHistoryFilter,
   ProductRequest,
   ProductRequestItemDecisionInput,
-  ProductRequestLineItem,
 } from '../../types/request';
 import './AdminRequestsPage.css';
 
@@ -308,25 +306,6 @@ export default function AdminRequestsPage() {
     setReviewState({ mode: null, request: null });
   };
 
-  const handleUpdateRequestItems = async (
-    requestId: string,
-    nextItems: ProductRequestLineItem[],
-  ) => {
-    const prev = requests.find((r) => r.id === requestId);
-    const updated = await updateProductRequestItemsApi(requestId, nextItems);
-    setRequests((list) =>
-      list.map((item) => (item.id === requestId ? updated : item)),
-    );
-    const removedCount = prev
-      ? Math.max(0, prev.items.length - updated.items.length)
-      : 0;
-    showToast(
-      removedCount > 0
-        ? `แก้ไขคำขอแล้ว (เอาออก ${removedCount} รายการ · เหลือ ${updated.items.length} รายการ)`
-        : 'บันทึกการแก้ไขรายการสินค้าในคำขอเรียบร้อยแล้ว',
-    );
-  };
-
   const handleGoToPurchaseList = (target: ProductRequest) => {
     const firstApproved =
       target.items.find((line) => line.status !== 'rejected') ?? target.items[0];
@@ -507,7 +486,6 @@ export default function AdminRequestsPage() {
                   onRejectClick={(req) =>
                     setReviewState({ mode: 'reject', request: req })
                   }
-                  onSaveItems={handleUpdateRequestItems}
                 />
               ))}
             </section>

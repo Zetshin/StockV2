@@ -363,46 +363,6 @@ export async function rejectProductRequestApi(
   return mapped;
 }
 
-export async function updateProductRequestItemsApi(
-  requestId: string,
-  items: ProductRequestLineItem[],
-): Promise<ProductRequest> {
-  const payloadItems = items.map((line) => {
-    let itemDetail = line.itemDetail?.trim() || null;
-    if (!itemDetail) {
-      const detailParts: string[] = [];
-      if (line.category && line.category !== 'uncategorized') {
-        detailParts.push(`หมวดหมู่: ${CATEGORY_LABELS[line.category]}`);
-      }
-      if (line.isExistingProduct) {
-        detailParts.push('สินค้าเดิม');
-      }
-      itemDetail = detailParts.length > 0 ? detailParts.join(' · ') : null;
-    }
-    return {
-      item_name: line.productName.trim(),
-      quantity: Math.max(1, Number(line.quantity) || 1),
-      unit: line.unit.trim() || 'ชิ้น',
-      item_detail: itemDetail,
-    };
-  });
-
-  const updated = await apiRequest<BackendProductRequestDto>(
-    `/product-requests/${encodeURIComponent(requestId)}/items`,
-    {
-      method: 'PATCH',
-      body: {
-        items: payloadItems,
-      },
-    },
-  );
-  const mapped = mapBackendRequest(updated);
-  if (!mapped) {
-    throw new Error('ไม่สามารถแปลงข้อมูลคำขอสินค้าได้');
-  }
-  return mapped;
-}
-
 export async function markProductRequestPurchasedApi(
   requestId: string,
   comment?: string,

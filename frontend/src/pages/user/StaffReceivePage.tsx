@@ -9,21 +9,18 @@ import ReceivePurchaseModal, {
   type PurchaseListItem,
   type ReceivePurchasePayload,
 } from '../../components/admin/ReceivePurchaseModal';
-import ProductFormModal from '../../components/ProductFormModal';
 import UserLayout from '../../components/UserLayout';
 import { ListRowSkeletonList } from '../../components/SkeletonLoader';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import {
   fetchProducts,
   filterVisibleProducts,
-  updateProductApi,
 } from '../../services/productService';
 import {
   addExtraPendingProducts,
   buildPurchaseList,
   cancelPurchaseItemAndSync,
   cancelPurchaseItemsBulk,
-  clearExtraReceiveMeta,
   getSkippedRestockProducts,
   receivePurchaseItemAndSync,
   receivePurchaseItemsBulk,
@@ -40,7 +37,6 @@ import {
 import {
   getProductStatus,
   type Product,
-  type ProductFormValues,
 } from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import './UserProductsPage.css';
@@ -139,9 +135,6 @@ export default function StaffReceivePage({
     total: number;
   } | null>(null);
   const [extraError, setExtraError] = useState<string | null>(null);
-
-  // Edit existing product directly from receive list row
-  const [editingRowProduct, setEditingRowProduct] = useState<Product | null>(null);
 
   const [skippedRev, setSkippedRev] = useState(0);
 
@@ -479,23 +472,6 @@ export default function StaffReceivePage({
     }
   };
 
-  const handleSubmitEditRowProduct = async (values: ProductFormValues) => {
-    if (!editingRowProduct) return;
-    const updated = await updateProductApi(editingRowProduct.id, values, {
-      isAdmin: true,
-    });
-    if (
-      (updated.trackingType === 'quantity' && updated.quantity > 0) ||
-      (updated.trackingType === 'status' && updated.manualStatus !== 'out')
-    ) {
-      clearExtraReceiveMeta(updated.id);
-    }
-    setEditingRowProduct(null);
-    setSkippedRev((rev) => rev + 1);
-    await refreshData(false);
-    showToast(`แก้ไขข้อมูล "${updated.name}" เรียบร้อยแล้ว`);
-  };
-
   const pageMain = (
     <main className="staff-receive-page">
       <header className="staff-receive-page__heading">
@@ -811,15 +787,6 @@ export default function StaffReceivePage({
                         </span>
                         {!isSelectable && (
                           <div className="staff-receive-row__btns">
-                            {item.product && (
-                              <button
-                                type="button"
-                                className="staff-edit-btn"
-                                onClick={() => setEditingRowProduct(item.product!)}
-                              >
-                                แก้ไข
-                              </button>
-                            )}
                             <button
                               type="button"
                               className="staff-cancel-btn"
@@ -961,15 +928,6 @@ export default function StaffReceivePage({
           }
         }}
         onConfirm={handleConfirmAddExtraPending}
-      />
-
-      <ProductFormModal
-        isOpen={Boolean(editingRowProduct)}
-        editingProduct={editingRowProduct}
-        existingProducts={products}
-        canEditAdminFields
-        onClose={() => setEditingRowProduct(null)}
-        onSubmit={handleSubmitEditRowProduct}
       />
 
       {toastMessage && (

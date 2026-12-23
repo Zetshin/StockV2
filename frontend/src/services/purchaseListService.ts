@@ -17,7 +17,6 @@ import {
   deleteProductApi,
   filterVisibleProducts,
   setProductsHidden,
-  updateProductApi,
   updateProductQuantityApi,
   updateProductStatusApi,
 } from './productService';
@@ -433,39 +432,10 @@ export async function receivePurchaseItemAndSync(
     const prod = item.product;
     const logNote = payload.note || 'รับเข้าคลังจากรายการซื้อ';
     const linkedLines = item.linkedRequestLines ?? [];
-    const effectiveTracking = payload.hasEditedProductDetails
-      ? payload.trackingType
-      : prod.trackingType;
-    const effectiveName = payload.hasEditedProductDetails
-      ? payload.productName.trim() || prod.name
-      : prod.name;
-    const effectiveUnit = payload.hasEditedProductDetails
-      ? payload.unit.trim() || prod.unit || 'ชิ้น'
-      : prod.unit;
 
-    if (effectiveTracking === 'quantity') {
-      const baseQty = prod.trackingType === 'quantity' ? prod.quantity : 0;
-      const nextQty = Number((baseQty + payload.receivedQuantity).toFixed(2));
-      if (payload.hasEditedProductDetails) {
-        await updateProductApi(
-          prod.id,
-          {
-            name: effectiveName,
-            category: payload.category,
-            trackingType: 'quantity',
-            quantity: nextQty,
-            minStock: payload.minStock,
-            unit: effectiveUnit,
-            manualStatus: 'in_stock',
-          },
-          { isAdmin: true, note: logNote },
-        );
-        if (effectiveUnit) {
-          incrementUnitUsage(loadUnits(), effectiveUnit);
-        }
-      } else {
-        await updateProductQuantityApi(prod.id, nextQty, logNote);
-      }
+    if (prod.trackingType === 'quantity') {
+      const nextQty = Number((prod.quantity + payload.receivedQuantity).toFixed(2));
+      await updateProductQuantityApi(prod.id, nextQty, logNote);
       restoreSkippedRestockProduct(prod.id);
       clearExtraReceiveMeta(prod.id);
 
@@ -482,28 +452,12 @@ export async function receivePurchaseItemAndSync(
 
       return {
         toastMessage: closedAny
-          ? `รับ "${effectiveName}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${effectiveUnit} · คงเหลือ ${nextQty} ${effectiveUnit}) และปิดคำขอจัดซื้อแล้ว`
-          : `รับ "${effectiveName}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${effectiveUnit} · คงเหลือ ${nextQty} ${effectiveUnit})`,
+          ? `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit}) และปิดคำขอจัดซื้อแล้ว`
+          : `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit})`,
       };
     }
 
-    if (payload.hasEditedProductDetails) {
-      await updateProductApi(
-        prod.id,
-        {
-          name: effectiveName,
-          category: payload.category,
-          trackingType: 'status',
-          quantity: 0,
-          minStock: 0,
-          unit: effectiveUnit,
-          manualStatus: payload.targetStatus,
-        },
-        { isAdmin: true, note: logNote },
-      );
-    } else {
-      await updateProductStatusApi(prod.id, payload.targetStatus, logNote);
-    }
+    await updateProductStatusApi(prod.id, payload.targetStatus, logNote);
     restoreSkippedRestockProduct(prod.id);
     clearExtraReceiveMeta(prod.id);
 
@@ -520,8 +474,8 @@ export async function receivePurchaseItemAndSync(
 
     return {
       toastMessage: closedAny
-        ? `รับ "${effectiveName}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]}) และปิดคำขอจัดซื้อแล้ว`
-        : `รับ "${effectiveName}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
+        ? `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]}) และปิดคำขอจัดซื้อแล้ว`
+        : `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
     };
   }
 
