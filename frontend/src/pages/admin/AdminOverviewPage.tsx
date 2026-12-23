@@ -197,8 +197,6 @@ export default function AdminOverviewPage() {
       );
   }, [products, statusFilter, selectedCategoryLabel]);
 
-  const hasActiveFilter = statusFilter !== 'all' || selectedCategoryLabel !== null;
-
   const handleClearFilters = () => {
     setStatusFilter('all');
     setSelectedCategoryLabel(null);
@@ -284,15 +282,6 @@ export default function AdminOverviewPage() {
           {/* Mobile Filter Strip sits right between Donut and Category Summary */}
           <div className="overview-filter-strip overview-filter-strip--mobile">
             <span className="overview-filter-strip__text">{filterSummaryText}</span>
-            <button
-              type="button"
-              className={`overview-clear-btn ${
-                !hasActiveFilter ? 'overview-clear-btn--subtle' : ''
-              }`}
-              onClick={handleClearFilters}
-            >
-              ล้างตัวกรอง
-            </button>
           </div>
 
           {/* Category Summary Card */}
@@ -356,15 +345,6 @@ export default function AdminOverviewPage() {
         {/* Desktop Filter Strip sits cleanly above Product List */}
         <div className="overview-filter-strip overview-filter-strip--desktop">
           <span className="overview-filter-strip__text">{filterSummaryText}</span>
-          <button
-            type="button"
-            className={`overview-clear-btn ${
-              !hasActiveFilter ? 'overview-clear-btn--subtle' : ''
-            }`}
-            onClick={handleClearFilters}
-          >
-            ล้างตัวกรอง
-          </button>
         </div>
 
         {/* Filtered Products List */}

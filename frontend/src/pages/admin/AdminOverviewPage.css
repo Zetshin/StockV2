@@ -122,27 +122,6 @@
   color: #64748b;
 }
 
-.overview-clear-btn {
-  border: none;
-  background: transparent;
-  padding: 4px 6px;
-  border-radius: 8px;
-  color: #2563eb;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.14s ease, opacity 0.14s ease;
-}
-
-.overview-clear-btn:hover {
-  background-color: rgba(37, 99, 235, 0.08);
-}
-
-.overview-clear-btn--subtle {
-  opacity: 0.72;
-}
-
 /* Category Summary Card */
 .category-summary-card {
   background-color: #ffffff;

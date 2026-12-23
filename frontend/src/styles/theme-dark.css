@@ -2129,14 +2129,6 @@
   color: #94a3b8;
 }
 
-:root[data-theme='dark'] .overview-clear-btn {
-  color: #60a5fa;
-}
-
-:root[data-theme='dark'] .overview-clear-btn:hover {
-  background-color: rgba(59, 130, 246, 0.16);
-}
-
 :root[data-theme='dark'] .donut-track {
   stroke: #243247;
 }
