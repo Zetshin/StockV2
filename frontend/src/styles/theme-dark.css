@@ -3489,45 +3489,14 @@
   border-color: rgba(248, 113, 113, 0.32);
 }
 
-:root[data-theme='dark'] .admin-req-edit-check {
-  background-color: #0f172a;
-  border-color: #475569;
-}
-
-:root[data-theme='dark'] .admin-req-edit-check--checked {
-  background-color: #2563eb;
-  border-color: #2563eb;
-}
-
-:root[data-theme='dark'] .admin-req-edit-name--removed {
+:root[data-theme='dark'] .admin-req-edit-name--removed,
+:root[data-theme='dark'] .admin-req-edit-qty--removed {
   color: #64748b;
 }
 
 :root[data-theme='dark'] .admin-req-edit-removed-tag {
   background-color: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
-}
-
-:root[data-theme='dark'] .admin-req-qty-step-btn {
-  background-color: #1e293b;
-  border-color: #334155;
-  color: #e2e8f0;
-}
-
-:root[data-theme='dark'] .admin-req-qty-step-btn:hover:not(:disabled) {
-  background-color: rgba(37, 99, 235, 0.22);
-  border-color: rgba(96, 165, 250, 0.45);
-  color: #93c5fd;
-}
-
-:root[data-theme='dark'] .admin-req-qty-input {
-  background-color: #0f172a;
-  border-color: #334155;
-  color: #f1f5f9;
-}
-
-:root[data-theme='dark'] .admin-req-qty-unit {
-  color: #94a3b8;
 }
 
 :root[data-theme='dark'] .admin-req-toggle-remove-btn--remove {

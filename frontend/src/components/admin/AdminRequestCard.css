@@ -281,38 +281,12 @@
   opacity: 0.85;
 }
 
-.admin-req-edit-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 180px;
-}
-
-.admin-req-edit-check {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  border: 1.8px solid #cbd5e1;
-  background-color: #ffffff;
-  color: #ffffff;
-  font-size: 0.74rem;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
-}
-
-.admin-req-edit-check--checked {
-  background-color: #2563eb;
-  border-color: #2563eb;
-}
-
 .admin-req-edit-name--removed {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.admin-req-edit-qty--removed {
   text-decoration: line-through;
   color: #94a3b8;
 }
@@ -330,72 +304,8 @@
 .admin-req-edit-controls {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   margin-left: auto;
-}
-
-.admin-req-qty-stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.admin-req-qty-step-btn {
-  width: 26px;
-  height: 26px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background-color: #f8fafc;
-  color: #1e293b;
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
-}
-
-.admin-req-qty-step-btn:hover:not(:disabled) {
-  background-color: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
-}
-
-.admin-req-qty-step-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.admin-req-qty-input {
-  width: 52px;
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background-color: #ffffff;
-  color: #0f172a;
-  font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  outline: none;
-}
-
-.admin-req-qty-input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
-}
-
-.admin-req-qty-unit {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #475569;
-  margin-left: 2px;
 }
 
 .admin-req-toggle-remove-btn {
