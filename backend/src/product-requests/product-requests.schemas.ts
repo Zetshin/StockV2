@@ -28,6 +28,16 @@ export type ReviewProductRequestDto = z.infer<
   typeof reviewProductRequestSchema
 >;
 
+export const updateProductRequestItemsSchema = z.object({
+  items: z
+    .array(requestItemInputSchema)
+    .min(1, 'ต้องมีรายการสินค้าอย่างน้อย 1 รายการ'),
+});
+
+export type UpdateProductRequestItemsDto = z.infer<
+  typeof updateProductRequestItemsSchema
+>;
+
 export const markPurchasedRequestSchema = z.object({
   admin_note: z.string().trim().max(1000).nullable().optional(),
 });

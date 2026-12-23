@@ -16,10 +16,12 @@ import {
   listProductRequestsQuerySchema,
   markPurchasedRequestSchema,
   reviewProductRequestSchema,
+  updateProductRequestItemsSchema,
   type CreateProductRequestDto,
   type ListProductRequestsQuery,
   type MarkPurchasedRequestDto,
   type ReviewProductRequestDto,
+  type UpdateProductRequestItemsDto,
 } from './product-requests.schemas.js';
 import { ProductRequestsService } from './product-requests.service.js';
 
@@ -65,6 +67,16 @@ export class ProductRequestsController {
     @CurrentUser() admin: PublicUser,
   ) {
     return this.requests.review(id, body, admin);
+  }
+
+  @Patch(':id/items')
+  @Can(ProductRequestsPolicy, 'updateItems')
+  updateItems(
+    @Param('id') id: string,
+    @Body({ schema: updateProductRequestItemsSchema })
+    body: UpdateProductRequestItemsDto,
+  ) {
+    return this.requests.updateItems(id, body);
   }
 
   @Patch(':id/purchase')
