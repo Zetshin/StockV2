@@ -411,7 +411,7 @@ export default function ExtraReceiveModal({
         </div>
 
         <p className="extra-receive-modal__desc">
-          สำหรับสินค้าใหม่ที่ซื้อมาเพิ่มนอกรายการที่เสนอไว้ รายการที่เพิ่มจะแสดงในหน้ารับเข้าคลังให้แก้ไขข้อมูล ปรับยอด หรือกดรับเข้าคลังได้ตามปกติ
+          สำหรับสินค้าใหม่ที่ซื้อมาเพิ่มนอกรายการที่เสนอไว้ รายการที่เพิ่มจะแสดงในหน้ารับเข้าคลังให้กดรับเข้าคลังหรือยกเลิกได้ตามปกติ
         </p>
 
         <form className="receive-modal__form" onSubmit={handleSubmit} noValidate>
