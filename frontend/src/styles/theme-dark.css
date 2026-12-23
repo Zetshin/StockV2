@@ -949,6 +949,52 @@
   color: #86efac;
 }
 
+/* Mobile unified filter chip colors in Dark Mode */
+@media (max-width: 767px) {
+  :root[data-theme='dark'] .category-pill,
+  :root[data-theme='dark'] .status-pill--all {
+    background-color: var(--surface-card);
+    border-color: var(--border-default);
+    color: #e2e8f0;
+    box-shadow: none;
+  }
+
+  :root[data-theme='dark'] .category-pill:hover,
+  :root[data-theme='dark'] .status-pill--all:hover {
+    background-color: var(--surface-elevated);
+    border-color: #475569;
+    color: #f8fafc;
+  }
+
+  :root[data-theme='dark'] .category-pill--active,
+  :root[data-theme='dark'] .category-pill--active:hover {
+    background-color: var(--brand-primary-soft);
+    border-color: var(--brand-primary);
+    color: #93c5fd;
+  }
+
+  :root[data-theme='dark'] .status-pill--out,
+  :root[data-theme='dark'] .status-pill--out:hover {
+    background-color: var(--status-out-bg);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: var(--status-out-text);
+  }
+
+  :root[data-theme='dark'] .status-pill--low,
+  :root[data-theme='dark'] .status-pill--low:hover {
+    background-color: var(--status-low-bg);
+    border-color: rgba(251, 191, 36, 0.45);
+    color: var(--status-low-text);
+  }
+
+  :root[data-theme='dark'] .status-pill--in_stock,
+  :root[data-theme='dark'] .status-pill--in_stock:hover {
+    background-color: var(--status-in-stock-bg);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: var(--status-in-stock-text);
+  }
+}
+
 /* Admin Hide Mode & Hidden View Controls */
 :root[data-theme='dark'] .hidden-view-btn {
   background-color: #162033;

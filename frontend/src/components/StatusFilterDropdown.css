@@ -1,27 +1,43 @@
 .status-dropdown {
   position: relative;
+  min-width: 0;
 }
 
 .status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
   height: 38px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 999px;
-  background-color: #2563eb;
-  color: #ffffff;
-  font-size: 0.88rem;
+  padding: 0 10px;
+  border: 1px solid #d7e2f0;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.5);
-  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease,
+    box-shadow 0.15s ease;
+}
+
+.status-pill > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-pill:hover {
-  filter: brightness(0.95);
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
 }
 
 .status-pill:active {
@@ -29,22 +45,51 @@
 }
 
 .status-pill--out {
-  background-color: #dc2626;
-  box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.5);
+  background-color: var(--status-out-bg);
+  border-color: #fca5a5;
+  color: var(--status-out-text);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.status-pill--out:hover {
+  background-color: #fecaca;
+  border-color: #f87171;
+  color: var(--status-out-text);
 }
 
 .status-pill--low {
+  background-color: var(--status-low-bg);
+  border-color: #fcd34d;
+  color: var(--status-low-text);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.status-pill--low:hover {
   background-color: #fde68a;
-  color: #451a03;
-  box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.3);
+  border-color: #f59e0b;
+  color: var(--status-low-text);
 }
 
 .status-pill--in_stock {
-  background-color: #16a34a;
-  box-shadow: 0 6px 14px -6px rgba(22, 163, 74, 0.5);
+  background-color: var(--status-in-stock-bg);
+  border-color: #86efac;
+  color: var(--status-in-stock-text);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.status-pill--in_stock:hover {
+  background-color: #bbf7d0;
+  border-color: #4ade80;
+  color: var(--status-in-stock-text);
 }
 
 .status-pill__chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
   transition: transform 0.18s ease;
 }
 
@@ -56,7 +101,8 @@
 .status-dropdown__menu {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 32;
   min-width: 184px;
   max-width: calc(100vw - 32px);
@@ -145,12 +191,55 @@
 
 @media (min-width: 768px) {
   .status-pill {
+    width: auto;
     height: 40px;
     padding: 0 18px;
+    gap: 6px;
+    border: none;
+    border-radius: 999px;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.5);
+  }
+
+  .status-pill:hover {
+    background-color: #2563eb;
+    border: none;
+    color: #ffffff;
+    filter: brightness(0.95);
+  }
+
+  .status-pill--out,
+  .status-pill--out:hover {
+    background-color: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.5);
+  }
+
+  .status-pill--low,
+  .status-pill--low:hover {
+    background-color: #fde68a;
+    color: #451a03;
+    box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.3);
+  }
+
+  .status-pill--in_stock,
+  .status-pill--in_stock:hover {
+    background-color: #16a34a;
+    color: #ffffff;
+    box-shadow: 0 6px 14px -6px rgba(22, 163, 74, 0.5);
+  }
+
+  .status-pill__chevron {
+    width: 16px;
+    height: 16px;
   }
 
   .status-dropdown__menu {
     left: 0;
     right: auto;
+    transform: none;
   }
 }

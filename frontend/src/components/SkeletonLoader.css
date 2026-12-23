@@ -118,6 +118,31 @@
   gap: 12px;
 }
 
+.sk-product-card--compact {
+  padding: 10px 12px 10px 16px;
+  border-radius: 13px;
+  gap: 8px;
+}
+
+.sk-product-card--compact::before {
+  width: 4px;
+}
+
+.sk-product-card--compact .sk-product-card__header {
+  gap: 10px;
+  align-items: center;
+}
+
+.sk-product-card--compact .sk-product-card__thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+
+.sk-product-card--compact .sk-product-card__main {
+  gap: 6px;
+}
+
 .sk-product-card__stepper {
   display: flex;
   align-items: center;

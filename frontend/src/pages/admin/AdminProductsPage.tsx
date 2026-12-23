@@ -4,14 +4,11 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
 import {
-  loadSavedProductViewMode,
   ProductSortDropdown,
-  ProductViewToggle,
-  saveProductViewMode,
   sortProducts,
   type ProductSortOption,
-  type ProductViewMode,
 } from '../../components/ProductToolbarControls';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { ProductCardSkeletonList } from '../../components/SkeletonLoader';
 import StatusFilterDropdown, {
   type ProductStatusFilter,
@@ -145,15 +142,8 @@ export default function AdminProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
   const [sortBy, setSortBy] = useState<ProductSortOption>('status');
-  const [viewMode, setViewMode] = useState<ProductViewMode>(() =>
-    loadSavedProductViewMode(),
-  );
+  const isCompactView = useIsMobileViewport();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-
-  const handleChangeViewMode = (next: ProductViewMode) => {
-    setViewMode(next);
-    saveProductViewMode(next);
-  };
 
   // Admin Hide / Restore Mode state
   const [selectMode, setSelectMode] = useState(false);
@@ -473,6 +463,11 @@ export default function AdminProductsPage() {
   const defaultModalCategory: ProductCategory =
     selectedCategory === 'all' ? 'uncategorized' : selectedCategory;
 
+  const hasActiveFilter =
+    searchQuery.trim().length > 0 ||
+    selectedCategory !== 'all' ||
+    (!showHiddenOnly && statusFilter !== 'all');
+
   return (
     <AdminLayout restockCount={stats.restockCount}>
       <main className="admin-products-content">
@@ -530,7 +525,9 @@ export default function AdminProductsPage() {
               <div className="category-dropdown" ref={dropdownRef}>
                 <button
                   type="button"
-                  className="category-pill"
+                  className={`category-pill ${
+                    selectedCategory !== 'all' ? 'category-pill--active' : ''
+                  }`}
                   onClick={() => setDropdownOpen((prev) => !prev)}
                   aria-haspopup="listbox"
                   aria-expanded={dropdownOpen}
@@ -585,54 +582,65 @@ export default function AdminProductsPage() {
               <ProductSortDropdown value={sortBy} onChange={setSortBy} />
             </div>
 
-            <div className="admin-products-action-btns" data-tour="products-hide-controls">
-              <ProductViewToggle mode={viewMode} onChange={handleChangeViewMode} />
+            <div className="admin-products-meta-row">
+              <span className="admin-products-mobile-count">
+                {hasActiveFilter
+                  ? `พบ ${filteredProducts.length} รายการ`
+                  : `${filteredProducts.length} รายการ`}
+              </span>
 
-              {(hiddenProducts.length > 0 || showHiddenOnly) && (
+              <div className="admin-products-action-btns" data-tour="products-hide-controls">
+                {(hiddenProducts.length > 0 || showHiddenOnly) && (
+                  <button
+                    type="button"
+                    className={`hidden-view-btn ${
+                      showHiddenOnly ? 'hidden-view-btn--active' : ''
+                    }`}
+                    onClick={handleToggleHiddenView}
+                    aria-pressed={showHiddenOnly}
+                  >
+                    <EyeIcon size={15} />
+                    <span className="hidden-view-btn__label-full">
+                      รายการที่ไม่ใช้งาน ({hiddenProducts.length})
+                    </span>
+                    <span className="hidden-view-btn__label-short">
+                      ดูไม่ใช้งาน ({hiddenProducts.length})
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  className={`hidden-view-btn ${
-                    showHiddenOnly ? 'hidden-view-btn--active' : ''
-                  }`}
-                  onClick={handleToggleHiddenView}
-                  aria-pressed={showHiddenOnly}
+                  className={`hide-mode-btn ${selectMode ? 'hide-mode-btn--active' : ''}`}
+                  onClick={handleToggleSelectMode}
+                  aria-pressed={selectMode}
+                  aria-label={
+                    showHiddenOnly
+                      ? selectMode
+                        ? 'ออกจากโหมดเลือกนำกลับมาใช้งานหลายรายการ'
+                        : 'เลือกนำกลับมาใช้งานหลายรายการ'
+                      : selectMode
+                        ? 'ออกจากโหมดไม่ใช้งาน'
+                        : 'เข้าสู่โหมดตั้งสินค้าไม่ใช้งาน'
+                  }
+                  title={
+                    showHiddenOnly
+                      ? 'เลือกนำกลับมาใช้งานหลายรายการ'
+                      : selectMode
+                        ? 'ออกจากโหมดไม่ใช้งาน'
+                        : 'ตั้งสินค้าไม่ใช้งานหลายรายการ'
+                  }
                 >
-                  <EyeIcon size={16} />
-                  <span>รายการที่ไม่ใช้งาน ({hiddenProducts.length})</span>
+                  {showHiddenOnly ? <EyeIcon size={15} /> : <EyeOffIcon size={15} />}
+                  <span>
+                    {selectMode
+                      ? 'ยกเลิก'
+                      : showHiddenOnly
+                        ? 'เลือกหลายรายการ'
+                        : 'ไม่ใช้งาน'}
+                  </span>
                 </button>
-              )}
-
-              <button
-                type="button"
-                className={`hide-mode-btn ${selectMode ? 'hide-mode-btn--active' : ''}`}
-                onClick={handleToggleSelectMode}
-                aria-pressed={selectMode}
-                aria-label={
-                  showHiddenOnly
-                    ? selectMode
-                      ? 'ออกจากโหมดเลือกนำกลับมาใช้งานหลายรายการ'
-                      : 'เลือกนำกลับมาใช้งานหลายรายการ'
-                    : selectMode
-                      ? 'ออกจากโหมดไม่ใช้งาน'
-                      : 'เข้าสู่โหมดตั้งสินค้าไม่ใช้งาน'
-                }
-                title={
-                  showHiddenOnly
-                    ? 'เลือกนำกลับมาใช้งานหลายรายการ'
-                    : selectMode
-                      ? 'ออกจากโหมดไม่ใช้งาน'
-                      : 'ตั้งสินค้าไม่ใช้งานหลายรายการ'
-                }
-              >
-                {showHiddenOnly ? <EyeIcon size={17} /> : <EyeOffIcon size={17} />}
-                <span>
-                  {selectMode
-                    ? 'ยกเลิก'
-                    : showHiddenOnly
-                      ? 'เลือกหลายรายการ'
-                      : 'ไม่ใช้งาน'}
-                </span>
-              </button>
+              </div>
             </div>
           </div>
         </div>
@@ -718,13 +726,13 @@ export default function AdminProductsPage() {
         {/* Product List Grid */}
         <section
           className={`admin-products-grid ${
-            viewMode === 'compact' ? 'admin-products-grid--compact' : ''
+            isCompactView ? 'admin-products-grid--compact' : ''
           }`}
           aria-label="รายการสินค้า"
           data-tour="products-grid"
         >
           {isLoading ? (
-            <ProductCardSkeletonList count={4} />
+            <ProductCardSkeletonList count={4} compact={isCompactView} />
           ) : loadError ? (
             <div className="empty-state">
               <p className="empty-state__title">โหลดข้อมูลไม่สำเร็จ</p>
@@ -746,7 +754,7 @@ export default function AdminProductsPage() {
               <ProductCard
                 key={product.id}
                 product={product}
-                compact={viewMode === 'compact'}
+                compact={isCompactView}
                 onSaveQuantity={handleSaveQuantity}
                 onChangeStatus={handleChangeStatus}
                 onEdit={(target) => {

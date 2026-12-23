@@ -5,35 +5,44 @@ interface SkeletonCountProps {
   label?: string;
 }
 
+interface ProductSkeletonProps extends SkeletonCountProps {
+  compact?: boolean;
+}
+
 export function ProductCardSkeletonList({
   count = 4,
   label = 'กำลังโหลดรายการสินค้า...',
-}: SkeletonCountProps) {
+  compact = false,
+}: ProductSkeletonProps) {
   return (
     <div role="status" aria-busy="true" style={{ display: 'contents' }}>
       <span className="sk-sr-only">{label}</span>
       {Array.from({ length: count }).map((_, idx) => (
-        <div key={idx} className="sk-card sk-product-card" aria-hidden="true">
+        <div
+          key={idx}
+          className={`sk-card sk-product-card ${compact ? 'sk-product-card--compact' : ''}`}
+          aria-hidden="true"
+        >
           <div className="sk-product-card__header">
             <span className="sk-block sk-product-card__thumb" />
             <div className="sk-product-card__main">
               <div className="sk-product-card__title-row">
-                <span className="sk-block" style={{ width: '58%', height: 20 }} />
+                <span className="sk-block" style={{ width: '58%', height: compact ? 17 : 20 }} />
                 <div className="sk-product-card__side">
-                  <span className="sk-block sk-pill" style={{ width: 64, height: 22 }} />
-                  <span className="sk-block" style={{ width: 78, height: 14 }} />
+                  <span className="sk-block sk-pill" style={{ width: compact ? 54 : 64, height: compact ? 20 : 22 }} />
+                  {!compact && <span className="sk-block" style={{ width: 78, height: 14 }} />}
                 </div>
               </div>
-              <span className="sk-block" style={{ width: '74%', height: 30, borderRadius: 11 }} />
+              <span className="sk-block" style={{ width: '74%', height: compact ? 24 : 30, borderRadius: compact ? 8 : 11 }} />
             </div>
           </div>
           <div className="sk-product-card__footer">
             <div className="sk-product-card__stepper">
-              <span className="sk-block" style={{ width: 38, height: 40, borderRadius: 10 }} />
-              <span className="sk-block" style={{ width: 56, height: 40, borderRadius: 10 }} />
-              <span className="sk-block" style={{ width: 38, height: 40, borderRadius: 10 }} />
+              <span className="sk-block" style={{ width: compact ? 32 : 38, height: compact ? 32 : 40, borderRadius: compact ? 8 : 10 }} />
+              <span className="sk-block" style={{ width: compact ? 46 : 56, height: compact ? 32 : 40, borderRadius: compact ? 8 : 10 }} />
+              <span className="sk-block" style={{ width: compact ? 32 : 38, height: compact ? 32 : 40, borderRadius: compact ? 8 : 10 }} />
             </div>
-            <span className="sk-block" style={{ width: 112, height: 36, borderRadius: 10 }} />
+            <span className="sk-block" style={{ width: compact ? 96 : 112, height: compact ? 32 : 36, borderRadius: compact ? 8 : 10 }} />
           </div>
         </div>
       ))}

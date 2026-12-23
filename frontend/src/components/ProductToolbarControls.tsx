@@ -9,10 +9,6 @@ export type ProductSortOption =
   | 'name_asc'
   | 'updated_desc';
 
-export type ProductViewMode = 'card' | 'compact';
-
-const VIEW_MODE_STORAGE_KEY = 'siamit_product_view_mode_v1';
-
 const STATUS_SORT_WEIGHT: Record<StockStatus, number> = {
   out: 0,
   low: 1,
@@ -30,23 +26,6 @@ export const PRODUCT_SORT_OPTIONS: Array<{
   { value: 'name_asc', label: 'ชื่อสินค้า ก–ฮ', shortLabel: 'ก–ฮ' },
   { value: 'updated_desc', label: 'อัปเดตล่าสุด', shortLabel: 'ล่าสุด' },
 ];
-
-export function loadSavedProductViewMode(): ProductViewMode {
-  try {
-    const raw = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
-    return raw === 'compact' ? 'compact' : 'card';
-  } catch {
-    return 'card';
-  }
-}
-
-export function saveProductViewMode(mode: ProductViewMode): void {
-  try {
-    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
-  } catch {
-    // Ignore storage quota or private-mode errors
-  }
-}
 
 function getEffectiveQuantityScore(product: Product): number {
   if (product.trackingType === 'quantity') {
@@ -103,14 +82,15 @@ export function sortProducts(
 function SortIcon() {
   return (
     <svg
-      width="15"
-      height="15"
+      width="14"
+      height="14"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.2"
       strokeLinecap="round"
       strokeLinejoin="round"
+      className="sort-pill__icon"
       aria-hidden="true"
     >
       <path d="m3 16 4 4 4-4" />
@@ -125,8 +105,8 @@ function SortIcon() {
 function ChevronDownIcon({ rotated }: { rotated: boolean }) {
   return (
     <svg
-      width="15"
-      height="15"
+      width="14"
+      height="14"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -137,48 +117,6 @@ function ChevronDownIcon({ rotated }: { rotated: boolean }) {
       aria-hidden="true"
     >
       <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
-function CardViewIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="4" width="18" height="7" rx="2" />
-      <rect x="3" y="13" width="18" height="7" rx="2" />
-    </svg>
-  );
-}
-
-function CompactViewIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <line x1="8" y1="6" x2="21" y2="6" />
-      <line x1="8" y1="12" x2="21" y2="12" />
-      <line x1="8" y1="18" x2="21" y2="18" />
-      <line x1="3" y1="6" x2="3.01" y2="6" />
-      <line x1="3" y1="12" x2="3.01" y2="12" />
-      <line x1="3" y1="18" x2="3.01" y2="18" />
     </svg>
   );
 }
@@ -241,7 +179,7 @@ export function ProductSortDropdown({ value, onChange }: ProductSortDropdownProp
         title={`เรียงตาม: ${current.label}`}
       >
         <SortIcon />
-        <span>{current.shortLabel}</span>
+        <span className="sort-pill__label">{current.shortLabel}</span>
         <ChevronDownIcon rotated={isOpen} />
       </button>
 
@@ -277,48 +215,6 @@ export function ProductSortDropdown({ value, onChange }: ProductSortDropdownProp
           })}
         </ul>
       )}
-    </div>
-  );
-}
-
-interface ProductViewToggleProps {
-  mode: ProductViewMode;
-  onChange: (next: ProductViewMode) => void;
-}
-
-export function ProductViewToggle({ mode, onChange }: ProductViewToggleProps) {
-  return (
-    <div
-      className="view-mode-toggle"
-      role="group"
-      aria-label="สลับมุมมองรายการสินค้า"
-    >
-      <button
-        type="button"
-        className={`view-mode-toggle__btn ${
-          mode === 'card' ? 'view-mode-toggle__btn--active' : ''
-        }`}
-        aria-pressed={mode === 'card'}
-        aria-label="มุมมองการ์ดปกติ"
-        title="มุมมองการ์ดปกติ"
-        onClick={() => onChange('card')}
-      >
-        <CardViewIcon />
-        <span className="view-mode-toggle__label">การ์ด</span>
-      </button>
-      <button
-        type="button"
-        className={`view-mode-toggle__btn ${
-          mode === 'compact' ? 'view-mode-toggle__btn--active' : ''
-        }`}
-        aria-pressed={mode === 'compact'}
-        aria-label="มุมมองกระชับ"
-        title="มุมมองกระชับ (เห็นรายการได้มากขึ้น)"
-        onClick={() => onChange('compact')}
-      >
-        <CompactViewIcon />
-        <span className="view-mode-toggle__label">กระชับ</span>
-      </button>
     </div>
   );
 }

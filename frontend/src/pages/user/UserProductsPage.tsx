@@ -3,14 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
 import {
-  loadSavedProductViewMode,
   ProductSortDropdown,
-  ProductViewToggle,
-  saveProductViewMode,
   sortProducts,
   type ProductSortOption,
-  type ProductViewMode,
 } from '../../components/ProductToolbarControls';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { ProductCardSkeletonList } from '../../components/SkeletonLoader';
 import StatusFilterDropdown, {
   type ProductStatusFilter,
@@ -155,15 +152,8 @@ export default function UserProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
   const [sortBy, setSortBy] = useState<ProductSortOption>('status');
-  const [viewMode, setViewMode] = useState<ProductViewMode>(() =>
-    loadSavedProductViewMode(),
-  );
+  const isCompactView = useIsMobileViewport();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-
-  const handleChangeViewMode = (next: ProductViewMode) => {
-    setViewMode(next);
-    saveProductViewMode(next);
-  };
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
@@ -532,6 +522,11 @@ export default function UserProductsPage() {
   const defaultModalCategory: ProductCategory =
     selectedCategory === 'all' ? 'uncategorized' : selectedCategory;
 
+  const hasActiveFilter =
+    searchQuery.trim().length > 0 ||
+    selectedCategory !== 'all' ||
+    (!(canManageStock && showHiddenOnly) && statusFilter !== 'all');
+
   return (
     <UserLayout
       urgentItems={stats.urgentItems}
@@ -598,7 +593,9 @@ export default function UserProductsPage() {
                   <div className="category-dropdown" ref={dropdownRef}>
                     <button
                       type="button"
-                      className="category-pill"
+                      className={`category-pill ${
+                        selectedCategory !== 'all' ? 'category-pill--active' : ''
+                      }`}
                       onClick={() => setDropdownOpen((prev) => !prev)}
                       aria-haspopup="listbox"
                       aria-expanded={dropdownOpen}
@@ -653,116 +650,125 @@ export default function UserProductsPage() {
                   <ProductSortDropdown value={sortBy} onChange={setSortBy} />
                 </div>
 
-                <div className="admin-products-action-btns" data-tour="products-hide-controls">
-                  <ProductViewToggle mode={viewMode} onChange={handleChangeViewMode} />
+                <div className="admin-products-meta-row">
+                  <span className="admin-products-mobile-count">
+                    {hasActiveFilter
+                      ? `พบ ${filteredProducts.length} รายการ`
+                      : `${filteredProducts.length} รายการ`}
+                  </span>
 
-                  {(hiddenProducts.length > 0 || showHiddenOnly) && (
+                  <div className="admin-products-action-btns" data-tour="products-hide-controls">
+                    {(hiddenProducts.length > 0 || showHiddenOnly) && (
+                      <button
+                        type="button"
+                        className={`hidden-view-btn ${
+                          showHiddenOnly ? 'hidden-view-btn--active' : ''
+                        }`}
+                        onClick={handleToggleHiddenView}
+                        aria-pressed={showHiddenOnly}
+                      >
+                        <EyeIcon size={15} />
+                        <span className="hidden-view-btn__label-full">
+                          รายการที่ไม่ใช้งาน ({hiddenProducts.length})
+                        </span>
+                        <span className="hidden-view-btn__label-short">
+                          ดูไม่ใช้งาน ({hiddenProducts.length})
+                        </span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      className={`hidden-view-btn ${
-                        showHiddenOnly ? 'hidden-view-btn--active' : ''
-                      }`}
-                      onClick={handleToggleHiddenView}
-                      aria-pressed={showHiddenOnly}
+                      className={`hide-mode-btn ${selectMode ? 'hide-mode-btn--active' : ''}`}
+                      onClick={handleToggleSelectMode}
+                      aria-pressed={selectMode}
+                      aria-label={
+                        showHiddenOnly
+                          ? selectMode
+                            ? 'ออกจากโหมดเลือกนำกลับมาใช้งานหลายรายการ'
+                            : 'เลือกนำกลับมาใช้งานหลายรายการ'
+                          : selectMode
+                            ? 'ออกจากโหมดไม่ใช้งาน'
+                            : 'เข้าสู่โหมดตั้งสินค้าไม่ใช้งาน'
+                      }
+                      title={
+                        showHiddenOnly
+                          ? 'เลือกนำกลับมาใช้งานหลายรายการ'
+                          : selectMode
+                            ? 'ออกจากโหมดไม่ใช้งาน'
+                            : 'ตั้งสินค้าไม่ใช้งานหลายรายการ'
+                      }
                     >
-                      <EyeIcon size={16} />
-                      <span>รายการที่ไม่ใช้งาน ({hiddenProducts.length})</span>
+                      {showHiddenOnly ? <EyeIcon size={15} /> : <EyeOffIcon size={15} />}
+                      <span>
+                        {selectMode
+                          ? 'ยกเลิก'
+                          : showHiddenOnly
+                            ? 'เลือกหลายรายการ'
+                            : 'ไม่ใช้งาน'}
+                      </span>
                     </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className={`hide-mode-btn ${selectMode ? 'hide-mode-btn--active' : ''}`}
-                    onClick={handleToggleSelectMode}
-                    aria-pressed={selectMode}
-                    aria-label={
-                      showHiddenOnly
-                        ? selectMode
-                          ? 'ออกจากโหมดเลือกนำกลับมาใช้งานหลายรายการ'
-                          : 'เลือกนำกลับมาใช้งานหลายรายการ'
-                        : selectMode
-                          ? 'ออกจากโหมดไม่ใช้งาน'
-                          : 'เข้าสู่โหมดตั้งสินค้าไม่ใช้งาน'
-                    }
-                    title={
-                      showHiddenOnly
-                        ? 'เลือกนำกลับมาใช้งานหลายรายการ'
-                        : selectMode
-                          ? 'ออกจากโหมดไม่ใช้งาน'
-                          : 'ตั้งสินค้าไม่ใช้งานหลายรายการ'
-                    }
-                  >
-                    {showHiddenOnly ? <EyeIcon size={17} /> : <EyeOffIcon size={17} />}
-                    <span>
-                      {selectMode
-                        ? 'ยกเลิก'
-                        : showHiddenOnly
-                          ? 'เลือกหลายรายการ'
-                          : 'ไม่ใช้งาน'}
-                    </span>
-                  </button>
+                  </div>
                 </div>
               </div>
             ) : (
-              <div className="filter-bar filter-bar--with-view">
-                <div className="filter-bar__group">
-                  <div className="category-dropdown" ref={dropdownRef}>
-                    <button
-                      type="button"
-                      className="category-pill"
-                      onClick={() => setDropdownOpen((prev) => !prev)}
-                      aria-haspopup="listbox"
-                      aria-expanded={dropdownOpen}
+              <div className="filter-bar">
+                <div className="category-dropdown" ref={dropdownRef}>
+                  <button
+                    type="button"
+                    className={`category-pill ${
+                      selectedCategory !== 'all' ? 'category-pill--active' : ''
+                    }`}
+                    onClick={() => setDropdownOpen((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={dropdownOpen}
+                  >
+                    <span>{CATEGORY_LABELS[selectedCategory]}</span>
+                    <ChevronDownIcon rotated={dropdownOpen} />
+                  </button>
+
+                  {dropdownOpen && (
+                    <ul
+                      className="category-menu"
+                      role="listbox"
+                      aria-label="เลือกหมวดหมู่สินค้า"
                     >
-                      <span>{CATEGORY_LABELS[selectedCategory]}</span>
-                      <ChevronDownIcon rotated={dropdownOpen} />
-                    </button>
-
-                    {dropdownOpen && (
-                      <ul
-                        className="category-menu"
-                        role="listbox"
-                        aria-label="เลือกหมวดหมู่สินค้า"
-                      >
-                        {CATEGORY_FILTER_OPTIONS.map((option) => {
-                          const isSelected = selectedCategory === option;
-                          return (
-                            <li key={option} role="option" aria-selected={isSelected}>
-                              <button
-                                type="button"
-                                className={`category-menu__item ${
-                                  isSelected ? 'category-menu__item--active' : ''
-                                }`}
-                                onClick={() => {
-                                  setSelectedCategory(option);
-                                  setDropdownOpen(false);
-                                }}
-                              >
-                                <span>
-                                  {option === 'all' ? 'สินค้าทั้งหมด' : CATEGORY_LABELS[option]}
-                                </span>
-                                {isSelected && <span className="category-menu__check">✓</span>}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-
-                  <StatusFilterDropdown
-                    outCount={stats.outCount}
-                    lowCount={stats.lowCount}
-                    inStockCount={stats.inStockCount}
-                    totalCount={stats.totalCount}
-                    activeStatus={statusFilter}
-                    onChangeStatus={setStatusFilter}
-                  />
-
-                  <ProductSortDropdown value={sortBy} onChange={setSortBy} />
+                      {CATEGORY_FILTER_OPTIONS.map((option) => {
+                        const isSelected = selectedCategory === option;
+                        return (
+                          <li key={option} role="option" aria-selected={isSelected}>
+                            <button
+                              type="button"
+                              className={`category-menu__item ${
+                                isSelected ? 'category-menu__item--active' : ''
+                              }`}
+                              onClick={() => {
+                                setSelectedCategory(option);
+                                setDropdownOpen(false);
+                              }}
+                            >
+                              <span>
+                                {option === 'all' ? 'สินค้าทั้งหมด' : CATEGORY_LABELS[option]}
+                              </span>
+                              {isSelected && <span className="category-menu__check">✓</span>}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
 
-                <ProductViewToggle mode={viewMode} onChange={handleChangeViewMode} />
+                <StatusFilterDropdown
+                  outCount={stats.outCount}
+                  lowCount={stats.lowCount}
+                  inStockCount={stats.inStockCount}
+                  totalCount={stats.totalCount}
+                  activeStatus={statusFilter}
+                  onChangeStatus={setStatusFilter}
+                />
+
+                <ProductSortDropdown value={sortBy} onChange={setSortBy} />
               </div>
             )}
           </div>
@@ -850,13 +856,13 @@ export default function UserProductsPage() {
           {/* Product Cards Responsive Grid */}
           <section
             className={`product-list ${
-              viewMode === 'compact' ? 'product-list--compact' : ''
+              isCompactView ? 'product-list--compact' : ''
             }`}
             aria-label="รายการสินค้า"
             data-tour="products-grid"
           >
             {isLoading ? (
-              <ProductCardSkeletonList count={4} />
+              <ProductCardSkeletonList count={4} compact={isCompactView} />
             ) : loadError ? (
               <div className="empty-state">
                 <p className="empty-state__title">โหลดข้อมูลไม่สำเร็จ</p>
@@ -883,7 +889,7 @@ export default function UserProductsPage() {
                   key={product.id}
                   product={product}
                   readOnly={isReadOnly}
-                  compact={viewMode === 'compact'}
+                  compact={isCompactView}
                   selectionMode={canManageStock && selectMode}
                   selected={selectedIds.includes(product.id)}
                   onToggleSelect={handleToggleSelect}
