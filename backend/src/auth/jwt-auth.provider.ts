@@ -11,12 +11,63 @@ import {
 } from '@nestjs/authentication';
 import type { Request } from 'express';
 import type { PublicUser } from '../db/mappers.js';
+import {
+  StreamRevocations,
+  getRevocationMessage,
+} from '../events/stream-revocations.service.js';
 import { UsersRepository } from '../users/users.repository.js';
+
+async function validateActiveSessionClaims(
+  users: UsersRepository,
+  revocations: StreamRevocations,
+  claims: JwtClaims,
+  challenge?: string,
+): Promise<PublicUser> {
+  if (!claims.sub || typeof claims.ver !== 'number') {
+    throw new AuthenticationError('เซสชันไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่', {
+      code: 'invalid_token',
+      challenge,
+    });
+  }
+
+  const found = await users.findAuthById(claims.sub);
+  if (!found) {
+    throw new AuthenticationError(getRevocationMessage('account_deleted'), {
+      code: 'account_deleted',
+      challenge,
+    });
+  }
+  if (!found.user.is_active) {
+    throw new AuthenticationError(getRevocationMessage('account_disabled'), {
+      code: 'account_disabled',
+      challenge,
+    });
+  }
+  if (found.tokenVersion !== claims.ver) {
+    const revoked = revocations.getRevocationFor(claims.sub, claims.ver);
+    if (revoked) {
+      throw new AuthenticationError(revoked.message, {
+        code: revoked.reason,
+        challenge,
+      });
+    }
+    throw new AuthenticationError(
+      'เซสชันสิ้นสุดลงหรือมีการเข้าสู่ระบบจากที่อื่น กรุณาเข้าสู่ระบบใหม่',
+      {
+        code: 'session_invalidated',
+        challenge,
+      },
+    );
+  }
+
+  return found.user;
+}
 
 @Injectable()
 export class JwtAuth extends JwtBearerProvider<PublicUser> {
   constructor(
     private readonly users: UsersRepository,
+    private readonly revocations: StreamRevocations,
     registry: AuthenticationRegistry,
   ) {
     super();
@@ -24,14 +75,12 @@ export class JwtAuth extends JwtBearerProvider<PublicUser> {
   }
 
   protected async validate(claims: JwtClaims) {
-    if (!claims.sub || typeof claims.ver !== 'number') {
-      return null;
-    }
-    const found = await this.users.findAuthById(claims.sub);
-    if (!found || !found.user.is_active || found.tokenVersion !== claims.ver) {
-      return null;
-    }
-    return found.user;
+    return validateActiveSessionClaims(
+      this.users,
+      this.revocations,
+      claims,
+      `${this.challenge()}, error="invalid_token"`,
+    );
   }
 }
 
@@ -45,6 +94,7 @@ export class SseQueryJwtProvider extends AuthenticationProvider<PublicUser> {
 
   constructor(
     private readonly users: UsersRepository,
+    private readonly revocations: StreamRevocations,
     @Inject(AUTHENTICATION_MODULE_OPTIONS)
     options: AuthenticationModuleOptions,
     registry: AuthenticationRegistry,
@@ -74,17 +124,17 @@ export class SseQueryJwtProvider extends AuthenticationProvider<PublicUser> {
     try {
       claims = await this.verifier.verify(token);
     } catch {
-      throw new AuthenticationError('Invalid or expired token');
+      throw new AuthenticationError('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', {
+        code: 'invalid_token',
+      });
     }
 
-    const found =
-      claims.sub && typeof claims.ver === 'number'
-        ? await this.users.findAuthById(claims.sub)
-        : null;
-    if (!found || !found.user.is_active || found.tokenVersion !== claims.ver) {
-      throw new AuthenticationError('Invalid or expired token');
-    }
-    return { user: found.user, session: claims };
+    const user = await validateActiveSessionClaims(
+      this.users,
+      this.revocations,
+      claims,
+    );
+    return { user, session: claims };
   }
 
   challenge() {

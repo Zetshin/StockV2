@@ -151,10 +151,11 @@ export async function updateMyProfile(
   };
 }
 
-export async function logoutUser(): Promise<void> {
+export async function logoutUser(tokenOverride?: string): Promise<void> {
   try {
     await apiRequest<void>('/auth/logout', {
       method: 'POST',
+      tokenOverride,
       skipUnauthorizedRedirect: true,
     });
   } catch {

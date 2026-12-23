@@ -440,6 +440,94 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
       .expect(200);
   });
 
+  it('enforces a single active session per account, kicks out the previous login, and scopes logout to that session only', async () => {
+    const userRes = await request(app.getHttpServer())
+      .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        username: 'single_session_user',
+        password: 'password123',
+        full_name: 'Single Session User',
+        role: 'STAFF',
+      })
+      .expect(201);
+    const userId = userRes.body.id as string;
+
+    // Session A logs in
+    const loginA = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'single_session_user', password: 'password123' })
+      .expect(200);
+    const tokenA = loginA.body.accessToken as string;
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+
+    // Session B logs into the same account -> Session A is kicked immediately, Session B continues
+    const loginB = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'single_session_user', password: 'password123' })
+      .expect(200);
+    const tokenB = loginB.body.accessToken as string;
+
+    const kickedRes = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(401);
+    expect(kickedRes.body.errorCode).toBe('session_replaced');
+    expect(kickedRes.body.message).toMatch(/เข้าสู่ระบบจากอุปกรณ์หรือหน้าต่างอื่น/);
+
+    // Stale token is also rejected on SSE endpoint
+    await request(app.getHttpServer())
+      .get('/api/events')
+      .query({ token: tokenA })
+      .expect(401);
+
+    // Session B remains fully functional
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+
+    // Stale Session A attempting logout must be rejected and MUST NOT kick Session B
+    await request(app.getHttpServer())
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(401);
+
+    // Even in an internal race where Session A's old tokenVersion reaches AuthService.logout after B logged in,
+    // conditional version matching must keep Session B active.
+    const { AuthService } = await import('../src/auth/auth.service.js');
+    const authService = app.get(AuthService);
+    const decodedA = JSON.parse(
+      Buffer.from(tokenA.split('.')[1], 'base64url').toString('utf8'),
+    ) as { ver: number };
+    await authService.logout(userId, decodedA.ver);
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+
+    // Session B logging out invalidates ONLY Session B and does not affect other accounts
+    await request(app.getHttpServer())
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(204);
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+  });
+
   it('supports persisting and clearing avatar_url via PATCH /api/auth/me and rejects invalid avatar formats', async () => {
     const sampleAvatar =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

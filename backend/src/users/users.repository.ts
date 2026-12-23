@@ -158,6 +158,22 @@ export class UsersRepository {
     return updated?.tokenVersion ?? null;
   }
 
+  async incrementTokenVersionIfMatches(
+    id: string,
+    expectedVersion: number,
+  ): Promise<number | null> {
+    const now = new Date();
+    const [updated] = await this.db
+      .update(users)
+      .set({
+        tokenVersion: sql`${users.tokenVersion} + 1`,
+        updatedAt: now,
+      })
+      .where(and(eq(users.id, id), eq(users.tokenVersion, expectedVersion)))
+      .returning({ tokenVersion: users.tokenVersion });
+    return updated?.tokenVersion ?? null;
+  }
+
   async updateById(
     id: string,
     input: { fullName?: string; role?: UserRole; isActive?: boolean },

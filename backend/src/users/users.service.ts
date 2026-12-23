@@ -79,7 +79,7 @@ export class UsersService {
       isActive: dto.is_active,
     });
     if (dto.is_active === false) {
-      this.revocations.revoke(id);
+      this.revocations.revoke(id, { reason: 'account_disabled' });
     }
     this.events.emit('users');
     return updated;
@@ -87,8 +87,11 @@ export class UsersService {
 
   async setPassword(id: string, password: string): Promise<{ ok: true }> {
     const passwordHash = await this.passwordHasher.hash(password);
-    await this.repo.updatePasswordHash(id, passwordHash);
-    this.revocations.revoke(id);
+    const nextVersion = await this.repo.updatePasswordHash(id, passwordHash);
+    this.revocations.revoke(id, {
+      belowVersion: nextVersion,
+      reason: 'password_reset',
+    });
     this.events.emit('users');
     return { ok: true };
   }
@@ -110,7 +113,7 @@ export class UsersService {
       }
     }
     await this.repo.deleteById(id);
-    this.revocations.revoke(id);
+    this.revocations.revoke(id, { reason: 'account_deleted' });
     this.events.emit('users');
   }
 }

@@ -3,15 +3,22 @@ export const TOKEN_STORAGE_KEY = 'accessToken';
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
   }
 }
 
-type UnauthorizedListener = () => void;
+export interface UnauthorizedInfo {
+  message?: string;
+  code?: string;
+}
+
+type UnauthorizedListener = (info?: UnauthorizedInfo) => void;
 let unauthorizedListener: UnauthorizedListener | null = null;
 
 export function registerUnauthorizedHandler(listener: UnauthorizedListener | null): void {
@@ -45,7 +52,21 @@ interface RequestOptions {
   body?: unknown;
   skipAuth?: boolean;
   skipUnauthorizedRedirect?: boolean;
+  tokenOverride?: string;
   signal?: AbortSignal;
+}
+
+function extractErrorCode(payload: unknown): string | undefined {
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    if (typeof record.errorCode === 'string' && record.errorCode.trim()) {
+      return record.errorCode.trim();
+    }
+    if (typeof record.code === 'string' && record.code.trim()) {
+      return record.code.trim();
+    }
+  }
+  return undefined;
 }
 
 function extractErrorMessage(payload: unknown, status: number): string {
@@ -59,7 +80,11 @@ function extractErrorMessage(payload: unknown, status: number): string {
       if (joined) return joined;
     }
     if (typeof record.message === 'string' && record.message.trim()) {
-      return record.message.trim();
+      const trimmed = record.message.trim();
+      if (status === 401 && trimmed.toLowerCase() === 'unauthorized') {
+        return 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่';
+      }
+      return trimmed;
     }
     if (typeof record.detail === 'string' && record.detail.trim()) {
       return record.detail.trim();
@@ -78,15 +103,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     body,
     skipAuth = false,
     skipUnauthorizedRedirect = false,
+    tokenOverride,
     signal,
   } = options;
 
   const headers: Record<string, string> = {};
-  if (!skipAuth) {
-    const token = getAccessToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
+  const requestToken = !skipAuth ? (tokenOverride ?? getAccessToken()) : '';
+  if (requestToken) {
+    headers.Authorization = `Bearer ${requestToken}`;
   }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -125,10 +149,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    if (response.status === 401 && !skipAuth && !skipUnauthorizedRedirect) {
-      unauthorizedListener?.();
+    const errorMessage = extractErrorMessage(payload, response.status);
+    const errorCode = extractErrorCode(payload);
+    if (
+      response.status === 401 &&
+      !skipAuth &&
+      !skipUnauthorizedRedirect &&
+      (!requestToken || getAccessToken() === requestToken)
+    ) {
+      unauthorizedListener?.({ message: errorMessage, code: errorCode });
     }
-    throw new ApiError(extractErrorMessage(payload, response.status), response.status);
+    throw new ApiError(errorMessage, response.status, errorCode);
   }
 
   return payload as T;

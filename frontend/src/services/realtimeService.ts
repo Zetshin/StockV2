@@ -3,18 +3,45 @@ import { API_BASE_URL, getAccessToken } from './apiClient';
 
 export type LiveTopic = 'products' | 'users' | 'logs' | 'requests' | 'notifications';
 
+export interface SessionRevokedPayload {
+  reason?: string;
+  message?: string;
+}
+
 type TopicListener = (topic: LiveTopic) => void;
+type SessionRevokedListener = (payload: SessionRevokedPayload) => void;
+type RealtimeAuthChecker = (token: string) => Promise<boolean>;
 
 const listeners = new Set<TopicListener>();
+let sessionRevokedListener: SessionRevokedListener | null = null;
+let realtimeAuthChecker: RealtimeAuthChecker | null = null;
 let source: EventSource | null = null;
 let reconnectTimer: number | null = null;
 let activeToken = '';
+
+export function registerSessionRevokedHandler(listener: SessionRevokedListener | null): void {
+  sessionRevokedListener = listener;
+}
+
+export function registerRealtimeAuthCheck(checker: RealtimeAuthChecker | null): void {
+  realtimeAuthChecker = checker;
+}
 
 function clearReconnectTimer(): void {
   if (reconnectTimer !== null) {
     window.clearTimeout(reconnectTimer);
     reconnectTimer = null;
   }
+}
+
+function scheduleReconnect(expectedToken: string): void {
+  clearReconnectTimer();
+  reconnectTimer = window.setTimeout(() => {
+    reconnectTimer = null;
+    if (getAccessToken() === expectedToken && !source) {
+      connectRealtime();
+    }
+  }, 3000);
 }
 
 export function disconnectRealtime(): void {
@@ -46,6 +73,7 @@ export function connectRealtime(): void {
   source = es;
 
   es.addEventListener('change', (event) => {
+    if (source !== es) return;
     try {
       const parsed = JSON.parse(event.data) as { topic?: LiveTopic };
       if (!parsed?.topic) return;
@@ -57,19 +85,41 @@ export function connectRealtime(): void {
     }
   });
 
+  es.addEventListener('session_revoked', (event) => {
+    if (source !== es) return;
+    let payload: SessionRevokedPayload = {};
+    try {
+      const parsed = JSON.parse(event.data) as SessionRevokedPayload;
+      if (parsed && typeof parsed === 'object') {
+        payload = parsed;
+      }
+    } catch {
+      // Fall back to default notice
+    }
+    disconnectRealtime();
+    sessionRevokedListener?.(payload);
+  });
+
   es.onerror = () => {
     if (source !== es) return;
+    const failedToken = activeToken;
     es.close();
     source = null;
     clearReconnectTimer();
     const currentToken = getAccessToken();
-    if (!currentToken) return;
-    reconnectTimer = window.setTimeout(() => {
-      reconnectTimer = null;
-      if (getAccessToken()) {
-        connectRealtime();
+    if (!currentToken || currentToken !== failedToken) return;
+
+    if (!realtimeAuthChecker) {
+      scheduleReconnect(failedToken);
+      return;
+    }
+
+    void realtimeAuthChecker(failedToken).then((shouldRetry) => {
+      if (!shouldRetry) return;
+      if (getAccessToken() === failedToken && !source) {
+        scheduleReconnect(failedToken);
       }
-    }, 3000);
+    });
   };
 }
 

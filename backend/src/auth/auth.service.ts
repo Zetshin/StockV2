@@ -109,11 +109,26 @@ export class AuthService implements OnApplicationBootstrap {
         'บัญชีนี้ถูกปิดการใช้งานแล้ว กรุณาติดต่อผู้ดูแลระบบ',
       );
     }
+
+    // Enforce single active session per account: rotate tokenVersion so any
+    // previously active session for this account is immediately invalidated.
+    const nextTokenVersion = await this.users.incrementTokenVersion(
+      verified.user.id,
+    );
+    if (nextTokenVersion === null) {
+      throw new UnauthorizedException('ไม่พบบัญชีผู้ใช้งานนี้ในระบบ');
+    }
+
+    this.revocations.revoke(verified.user.id, {
+      belowVersion: nextTokenVersion,
+      reason: 'session_replaced',
+    });
+
     const { accessToken, expiresIn } = await this.tokens.issue(
       verified.user.id,
       {
         method: 'password',
-        claims: { ver: verified.tokenVersion },
+        claims: { ver: nextTokenVersion },
       },
     );
     return { accessToken, expiresIn, user: verified.user };
@@ -137,7 +152,11 @@ export class AuthService implements OnApplicationBootstrap {
       },
     );
     if (passwordHash) {
-      this.revocations.revoke(userId);
+      this.revocations.revoke(userId, {
+        belowVersion: tokenVersion,
+        reason: 'password_changed',
+        notifyClient: false,
+      });
     }
     this.events.emit('users');
     if (passwordHash) {
@@ -150,8 +169,21 @@ export class AuthService implements OnApplicationBootstrap {
     return updated;
   }
 
-  async logout(userId: string): Promise<void> {
-    await this.users.incrementTokenVersion(userId);
-    this.revocations.revoke(userId);
+  async logout(userId: string, tokenVersion?: number): Promise<void> {
+    if (typeof tokenVersion !== 'number') {
+      return;
+    }
+    const nextTokenVersion = await this.users.incrementTokenVersionIfMatches(
+      userId,
+      tokenVersion,
+    );
+    if (nextTokenVersion === null) {
+      // Another newer login already superseded this session; leave it intact.
+      return;
+    }
+    this.revocations.revoke(userId, {
+      belowVersion: nextTokenVersion,
+      reason: 'logged_out',
+    });
   }
 }

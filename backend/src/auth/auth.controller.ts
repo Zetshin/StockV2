@@ -9,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { CurrentUser, Public } from '@nestjs/authentication';
+import {
+  CurrentSession,
+  CurrentUser,
+  Public,
+  type JwtClaims,
+} from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import type { Request } from 'express';
 import type { PublicUser } from '../db/mappers.js';
@@ -66,7 +71,12 @@ export class AuthController {
   @Post('logout')
   @Can.Anyone()
   @HttpCode(204)
-  async logout(@CurrentUser('id') userId: string) {
-    await this.auth.logout(userId);
+  async logout(
+    @CurrentUser('id') userId: string,
+    @CurrentSession() session: JwtClaims | null,
+  ) {
+    const tokenVersion =
+      typeof session?.ver === 'number' ? session.ver : undefined;
+    await this.auth.logout(userId, tokenVersion);
   }
 }

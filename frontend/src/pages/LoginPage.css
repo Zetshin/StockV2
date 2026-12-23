@@ -194,6 +194,12 @@
   border: 1px solid var(--success-border);
 }
 
+.form-alert--warning {
+  color: var(--status-low-text);
+  background-color: var(--status-low-bg);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
 .login-submit {
   margin-top: 6px;
   width: 100%;

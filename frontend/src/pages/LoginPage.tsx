@@ -70,7 +70,7 @@ function UserIcon() {
 }
 
 export default function LoginPage() {
-  const { user, setSession } = useAuth();
+  const { user, setSession, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
@@ -100,6 +100,7 @@ export default function LoginPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
+    clearSessionNotice();
 
     if (!validate()) {
       return;
@@ -219,6 +220,12 @@ export default function LoginPage() {
               </p>
             )}
           </div>
+
+          {!formError && sessionNotice && (
+            <div className="form-alert form-alert--warning" role="status">
+              {sessionNotice}
+            </div>
+          )}
 
           {formError && (
             <div className="form-alert form-alert--error" role="alert">
