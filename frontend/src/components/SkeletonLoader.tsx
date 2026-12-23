@@ -228,3 +228,21 @@ export function UpdateStatusSkeleton() {
     </div>
   );
 }
+
+export function RouteContentSkeleton() {
+  return (
+    <main className="sk-route-page" role="status" aria-busy="true">
+      <span className="sk-sr-only">กำลังโหลดหน้าเว็บ...</span>
+      <div className="sk-route-page__header" aria-hidden="true">
+        <span className="sk-block" style={{ width: 160, height: 24 }} />
+        <span className="sk-block" style={{ width: 250, height: 14 }} />
+      </div>
+      <div className="sk-route-page__toolbar" aria-hidden="true">
+        <span className="sk-block sk-pill" style={{ width: 88, height: 38 }} />
+        <span className="sk-block sk-pill" style={{ width: 88, height: 38 }} />
+        <span className="sk-block sk-pill" style={{ width: 96, height: 38 }} />
+      </div>
+      <ProductCardSkeletonList count={3} label="กำลังโหลดหน้าเว็บ..." />
+    </main>
+  );
+}

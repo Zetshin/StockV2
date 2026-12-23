@@ -1,4 +1,5 @@
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -38,6 +39,7 @@ import type { ProductRequest } from '../../types/request';
 import LogoutConfirmModal from '../LogoutConfirmModal';
 import PageTransition from '../PageTransition';
 import ProfileMenu from '../ProfileMenu';
+import { RouteContentSkeleton } from '../SkeletonLoader';
 import ThemeToggleButton from '../ThemeToggleButton';
 import {
   BellIcon,
@@ -716,7 +718,9 @@ export function AdminShellRoute() {
         receiveCount={overrides.receiveCount}
         hideMobileBottomNav={overrides.hideMobileBottomNav}
       >
-        <Outlet />
+        <Suspense fallback={<RouteContentSkeleton />}>
+          <Outlet />
+        </Suspense>
       </AdminShellFrame>
     </AdminShellContext.Provider>
   );

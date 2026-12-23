@@ -145,12 +145,12 @@
 
 @media (min-width: 768px) {
   .status-pill {
-    height: 44px;
-    padding: 0 20px;
+    height: 40px;
+    padding: 0 18px;
   }
 
   .status-dropdown__menu {
-    left: auto;
-    right: 0;
+    left: 0;
+    right: auto;
   }
 }

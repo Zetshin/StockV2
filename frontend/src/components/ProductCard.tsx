@@ -18,6 +18,7 @@ interface ProductCardProps {
   onEdit: (product: Product) => void;
   onOpenStatusPage: (product: Product) => void;
   readOnly?: boolean;
+  compact?: boolean;
   selectionMode?: boolean;
   selected?: boolean;
   onToggleSelect?: (productId: string) => void;
@@ -159,6 +160,7 @@ export default function ProductCard({
   onEdit,
   onOpenStatusPage,
   readOnly = false,
+  compact = false,
   selectionMode = false,
   selected = false,
   onToggleSelect,
@@ -223,6 +225,8 @@ export default function ProductCard({
   return (
     <article
       className={`product-card product-card--${isHidden ? 'hidden' : status} ${
+        compact ? 'product-card--compact' : ''
+      } ${compact && readOnly ? 'product-card--compact-readonly' : ''} ${
         selectionMode && selected ? 'product-card--selected' : ''
       }`}
     >
@@ -372,6 +376,7 @@ export default function ProductCard({
         </div>
       </div>
 
+      {!(compact && readOnly) && (
       <div
         className={`product-card__controls-wrap ${
           selectionMode ? 'product-card__controls-wrap--indented' : ''
@@ -494,6 +499,7 @@ export default function ProductCard({
           </div>
         )}
       </div>
+      )}
       <SaveQuantityConfirmModal
         isOpen={confirmSaveOpen}
         product={product}

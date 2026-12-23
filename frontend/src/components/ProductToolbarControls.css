@@ -1,0 +1,246 @@
+/* ==========================================================================
+   Product Sort Dropdown & Compact/Card View Mode Toggle
+   ========================================================================== */
+
+.sort-dropdown {
+  position: relative;
+}
+
+.sort-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+
+.sort-pill:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.sort-pill:active {
+  transform: scale(0.97);
+}
+
+.sort-pill--active {
+  background-color: var(--brand-primary-soft);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+}
+
+.sort-pill__chevron {
+  transition: transform 0.18s ease;
+}
+
+.sort-pill__chevron--open {
+  transform: rotate(180deg);
+}
+
+.sort-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 34;
+  min-width: 210px;
+  max-width: calc(100vw - 32px);
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  box-shadow: 0 16px 32px -10px rgba(15, 23, 42, 0.18);
+}
+
+.sort-dropdown__menu--right {
+  left: auto;
+  right: 0;
+}
+
+.sort-dropdown__menu--left {
+  left: 0;
+  right: auto;
+}
+
+.sort-dropdown__item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.sort-dropdown__item:hover {
+  background-color: #f1f5f9;
+}
+
+.sort-dropdown__item--active {
+  background-color: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.sort-dropdown__check {
+  font-size: 0.85rem;
+}
+
+/* Card / Compact Segmented View Toggle */
+.view-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  height: 38px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.view-mode-toggle__btn {
+  height: 30px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.view-mode-toggle__btn:hover:not(.view-mode-toggle__btn--active) {
+  color: #0f172a;
+  background-color: #f1f5f9;
+}
+
+.view-mode-toggle__btn--active {
+  background-color: var(--brand-navy);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(18, 43, 88, 0.45);
+}
+
+.view-mode-toggle__label {
+  display: none;
+}
+
+@media (min-width: 440px) {
+  .view-mode-toggle__label {
+    display: inline;
+  }
+}
+
+@media (min-width: 768px) {
+  .sort-pill {
+    height: 40px;
+    padding: 0 14px;
+  }
+
+  .view-mode-toggle {
+    height: 40px;
+  }
+
+  .view-mode-toggle__btn {
+    height: 32px;
+    padding: 0 11px;
+  }
+}
+
+/* ==========================================================================
+   Dark Theme Support
+   ========================================================================== */
+
+:root[data-theme='dark'] .sort-pill {
+  background-color: var(--surface-card);
+  border-color: var(--border-default);
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .sort-pill:hover {
+  background-color: var(--surface-elevated);
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .sort-pill--active {
+  background-color: var(--brand-primary-soft);
+  border-color: var(--brand-primary);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .sort-dropdown__menu {
+  background-color: var(--surface-elevated);
+  border-color: var(--border-default);
+  box-shadow:
+    var(--surface-highlight),
+    0 18px 38px -10px rgba(0, 0, 0, 0.68);
+}
+
+:root[data-theme='dark'] .sort-dropdown__item {
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .sort-dropdown__item:hover {
+  background-color: rgba(148, 163, 184, 0.12);
+}
+
+:root[data-theme='dark'] .sort-dropdown__item--active {
+  background-color: var(--brand-primary-soft);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .view-mode-toggle {
+  background-color: var(--surface-card);
+  border-color: var(--border-default);
+}
+
+:root[data-theme='dark'] .view-mode-toggle__btn {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .view-mode-toggle__btn:hover:not(.view-mode-toggle__btn--active) {
+  background-color: rgba(148, 163, 184, 0.12);
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .view-mode-toggle__btn--active {
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(59, 130, 246, 0.5);
+}

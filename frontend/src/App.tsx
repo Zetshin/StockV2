@@ -1,25 +1,36 @@
-import type { ReactNode } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminShellRoute } from './components/admin/AdminLayout';
 import { UserShellRoute } from './components/UserLayout';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NavigationMotionProvider } from './context/NavigationMotionContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { TourProvider } from './context/TourContext';
-import GameTourOverlay from './components/tour/GameTourOverlay';
-import LoginPage from './pages/LoginPage';
-import ManualPage from './pages/ManualPage';
-import AdminOverviewPage from './pages/admin/AdminOverviewPage';
-import AdminProductsPage from './pages/admin/AdminProductsPage';
-import AdminReportsPage from './pages/admin/AdminReportsPage';
-import AdminRequestsPage from './pages/admin/AdminRequestsPage';
-import AdminUsersPage from './pages/admin/AdminUsersPage';
-import StaffReceivePage from './pages/user/StaffReceivePage';
-import UserHistoryPage from './pages/user/UserHistoryPage';
-import UserProductsPage from './pages/user/UserProductsPage';
-import UserRequestsPage from './pages/user/UserRequestsPage';
-import UserUpdateStatusPage from './pages/user/UserUpdateStatusPage';
+import { TourProvider, useTour } from './context/TourContext';
 import type { UserRole } from './types/auth';
+
+const GameTourOverlay = lazy(() => import('./components/tour/GameTourOverlay'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const ManualPage = lazy(() => import('./pages/ManualPage'));
+const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
+const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage'));
+const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
+const AdminRequestsPage = lazy(() => import('./pages/admin/AdminRequestsPage'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const StaffReceivePage = lazy(() => import('./pages/user/StaffReceivePage'));
+const UserHistoryPage = lazy(() => import('./pages/user/UserHistoryPage'));
+const UserProductsPage = lazy(() => import('./pages/user/UserProductsPage'));
+const UserRequestsPage = lazy(() => import('./pages/user/UserRequestsPage'));
+const UserUpdateStatusPage = lazy(() => import('./pages/user/UserUpdateStatusPage'));
+
+function LazyTourOverlay() {
+  const { activeTour } = useTour();
+  if (!activeTour) return null;
+  return (
+    <Suspense fallback={null}>
+      <GameTourOverlay />
+    </Suspense>
+  );
+}
 
 function AuthLoadingScreen() {
   return (
@@ -91,8 +102,9 @@ export default function App() {
         <BrowserRouter>
           <NavigationMotionProvider>
             <TourProvider>
-              <Routes>
-                <Route path="/login" element={<LoginPage />} />
+              <Suspense fallback={<AuthLoadingScreen />}>
+                <Routes>
+                  <Route path="/login" element={<LoginPage />} />
 
                 {/* User & Assigned Staff Persistent Shell */}
                 <Route
@@ -146,10 +158,11 @@ export default function App() {
                   <Route path="/admin/manual" element={<ManualPage mode="admin" />} />
                 </Route>
 
-                <Route path="/" element={<HomeRedirect />} />
-                <Route path="*" element={<HomeRedirect />} />
-              </Routes>
-              <GameTourOverlay />
+                  <Route path="/" element={<HomeRedirect />} />
+                  <Route path="*" element={<HomeRedirect />} />
+                </Routes>
+              </Suspense>
+              <LazyTourOverlay />
             </TourProvider>
           </NavigationMotionProvider>
         </BrowserRouter>

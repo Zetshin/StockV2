@@ -2,6 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
+import {
+  loadSavedProductViewMode,
+  ProductSortDropdown,
+  ProductViewToggle,
+  saveProductViewMode,
+  sortProducts,
+  type ProductSortOption,
+  type ProductViewMode,
+} from '../../components/ProductToolbarControls';
 import { ProductCardSkeletonList } from '../../components/SkeletonLoader';
 import StatusFilterDropdown, {
   type ProductStatusFilter,
@@ -145,7 +154,16 @@ export default function UserProductsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
+  const [sortBy, setSortBy] = useState<ProductSortOption>('status');
+  const [viewMode, setViewMode] = useState<ProductViewMode>(() =>
+    loadSavedProductViewMode(),
+  );
   const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const handleChangeViewMode = (next: ProductViewMode) => {
+    setViewMode(next);
+    saveProductViewMode(next);
+  };
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
@@ -286,35 +304,32 @@ export default function UserProductsPage() {
     const query = searchQuery.trim().toLowerCase();
     const source = canManageStock && showHiddenOnly ? hiddenProducts : activeProducts;
 
-    return source
-      .filter((item) => {
-        if (selectedCategory !== 'all' && item.category !== selectedCategory) {
-          return false;
-        }
-        if (
-          !(canManageStock && showHiddenOnly) &&
-          statusFilter !== 'all' &&
-          getProductStatus(item) !== statusFilter
-        ) {
-          return false;
-        }
-        if (query) {
-          const haystacks = [
-            item.name,
-            item.categoryLabel ?? '',
-            CATEGORY_LABELS[item.category],
-            item.unit,
-          ]
-            .join(' ')
-            .toLowerCase();
-          return haystacks.includes(query);
-        }
-        return true;
-      })
-      .sort(
-        (a, b) =>
-          STATUS_SORT_WEIGHT[getProductStatus(a)] - STATUS_SORT_WEIGHT[getProductStatus(b)],
-      );
+    const matched = source.filter((item) => {
+      if (selectedCategory !== 'all' && item.category !== selectedCategory) {
+        return false;
+      }
+      if (
+        !(canManageStock && showHiddenOnly) &&
+        statusFilter !== 'all' &&
+        getProductStatus(item) !== statusFilter
+      ) {
+        return false;
+      }
+      if (query) {
+        const haystacks = [
+          item.name,
+          item.categoryLabel ?? '',
+          CATEGORY_LABELS[item.category],
+          item.unit,
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystacks.includes(query);
+      }
+      return true;
+    });
+
+    return sortProducts(matched, sortBy);
   }, [
     activeProducts,
     hiddenProducts,
@@ -323,6 +338,7 @@ export default function UserProductsPage() {
     selectedCategory,
     statusFilter,
     searchQuery,
+    sortBy,
   ]);
 
   const handleSaveQuantity = async (productId: string, nextQuantity: number) => {
@@ -637,9 +653,13 @@ export default function UserProductsPage() {
                       onChangeStatus={setStatusFilter}
                     />
                   )}
+
+                  <ProductSortDropdown value={sortBy} onChange={setSortBy} />
                 </div>
 
                 <div className="admin-products-action-btns" data-tour="products-hide-controls">
+                  <ProductViewToggle mode={viewMode} onChange={handleChangeViewMode} />
+
                   {(hiddenProducts.length > 0 || showHiddenOnly) && (
                     <button
                       type="button"
@@ -688,59 +708,65 @@ export default function UserProductsPage() {
                 </div>
               </div>
             ) : (
-              <div className="filter-bar">
-                <div className="category-dropdown" ref={dropdownRef}>
-                  <button
-                    type="button"
-                    className="category-pill"
-                    onClick={() => setDropdownOpen((prev) => !prev)}
-                    aria-haspopup="listbox"
-                    aria-expanded={dropdownOpen}
-                  >
-                    <span>{CATEGORY_LABELS[selectedCategory]}</span>
-                    <ChevronDownIcon rotated={dropdownOpen} />
-                  </button>
-
-                  {dropdownOpen && (
-                    <ul
-                      className="category-menu"
-                      role="listbox"
-                      aria-label="เลือกหมวดหมู่สินค้า"
+              <div className="filter-bar filter-bar--with-view">
+                <div className="filter-bar__group">
+                  <div className="category-dropdown" ref={dropdownRef}>
+                    <button
+                      type="button"
+                      className="category-pill"
+                      onClick={() => setDropdownOpen((prev) => !prev)}
+                      aria-haspopup="listbox"
+                      aria-expanded={dropdownOpen}
                     >
-                      {CATEGORY_FILTER_OPTIONS.map((option) => {
-                        const isSelected = selectedCategory === option;
-                        return (
-                          <li key={option} role="option" aria-selected={isSelected}>
-                            <button
-                              type="button"
-                              className={`category-menu__item ${
-                                isSelected ? 'category-menu__item--active' : ''
-                              }`}
-                              onClick={() => {
-                                setSelectedCategory(option);
-                                setDropdownOpen(false);
-                              }}
-                            >
-                              <span>
-                                {option === 'all' ? 'สินค้าทั้งหมด' : CATEGORY_LABELS[option]}
-                              </span>
-                              {isSelected && <span className="category-menu__check">✓</span>}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
+                      <span>{CATEGORY_LABELS[selectedCategory]}</span>
+                      <ChevronDownIcon rotated={dropdownOpen} />
+                    </button>
+
+                    {dropdownOpen && (
+                      <ul
+                        className="category-menu"
+                        role="listbox"
+                        aria-label="เลือกหมวดหมู่สินค้า"
+                      >
+                        {CATEGORY_FILTER_OPTIONS.map((option) => {
+                          const isSelected = selectedCategory === option;
+                          return (
+                            <li key={option} role="option" aria-selected={isSelected}>
+                              <button
+                                type="button"
+                                className={`category-menu__item ${
+                                  isSelected ? 'category-menu__item--active' : ''
+                                }`}
+                                onClick={() => {
+                                  setSelectedCategory(option);
+                                  setDropdownOpen(false);
+                                }}
+                              >
+                                <span>
+                                  {option === 'all' ? 'สินค้าทั้งหมด' : CATEGORY_LABELS[option]}
+                                </span>
+                                {isSelected && <span className="category-menu__check">✓</span>}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
+                  <StatusFilterDropdown
+                    outCount={stats.outCount}
+                    lowCount={stats.lowCount}
+                    inStockCount={stats.inStockCount}
+                    totalCount={stats.totalCount}
+                    activeStatus={statusFilter}
+                    onChangeStatus={setStatusFilter}
+                  />
+
+                  <ProductSortDropdown value={sortBy} onChange={setSortBy} />
                 </div>
 
-                <StatusFilterDropdown
-                  outCount={stats.outCount}
-                  lowCount={stats.lowCount}
-                  inStockCount={stats.inStockCount}
-                  totalCount={stats.totalCount}
-                  activeStatus={statusFilter}
-                  onChangeStatus={setStatusFilter}
-                />
+                <ProductViewToggle mode={viewMode} onChange={handleChangeViewMode} />
               </div>
             )}
           </div>
@@ -826,7 +852,13 @@ export default function UserProductsPage() {
           )}
 
           {/* Product Cards Responsive Grid */}
-          <section className="product-list" aria-label="รายการสินค้า" data-tour="products-grid">
+          <section
+            className={`product-list ${
+              viewMode === 'compact' ? 'product-list--compact' : ''
+            }`}
+            aria-label="รายการสินค้า"
+            data-tour="products-grid"
+          >
             {isLoading ? (
               <ProductCardSkeletonList count={4} />
             ) : loadError ? (
@@ -855,6 +887,7 @@ export default function UserProductsPage() {
                   key={product.id}
                   product={product}
                   readOnly={isReadOnly}
+                  compact={viewMode === 'compact'}
                   selectionMode={canManageStock && selectMode}
                   selected={selectedIds.includes(product.id)}
                   onToggleSelect={handleToggleSelect}

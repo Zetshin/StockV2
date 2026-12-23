@@ -1,4 +1,5 @@
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -14,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import type { Product } from '../types/product';
 import BottomNav from './BottomNav';
 import PageTransition from './PageTransition';
+import { RouteContentSkeleton } from './SkeletonLoader';
 import UserHeader from './UserHeader';
 import UserSidebar from './UserSidebar';
 import './UserLayout.css';
@@ -141,7 +143,9 @@ export function UserShellRoute() {
         hideMobileBottomNav={overrides.hideMobileBottomNav}
         shellClassName={overrides.shellClassName}
       >
-        <Outlet />
+        <Suspense fallback={<RouteContentSkeleton />}>
+          <Outlet />
+        </Suspense>
       </UserShellFrame>
     </UserShellContext.Provider>
   );

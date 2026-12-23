@@ -318,6 +318,22 @@
   margin-top: 2px;
 }
 
+.product-list--compact {
+  gap: 8px;
+}
+
+.filter-bar--with-view {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.filter-bar__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .empty-state {
   grid-column: 1 / -1;
   background-color: #ffffff;
@@ -395,24 +411,28 @@
   }
 
   .products-toolbar {
-    flex-direction: row;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     gap: 12px;
   }
 
   .category-pill {
-    height: 44px;
-    padding: 0 20px;
+    height: 40px;
+    padding: 0 18px;
   }
 
   .category-menu {
-    left: auto;
-    right: 0;
+    left: 0;
+    right: auto;
   }
 
   .product-list {
     grid-template-columns: 1fr;
     gap: 14px;
+  }
+
+  .product-list--compact {
+    gap: 8px;
   }
 
   .toast-banner {

@@ -3,6 +3,15 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
+import {
+  loadSavedProductViewMode,
+  ProductSortDropdown,
+  ProductViewToggle,
+  saveProductViewMode,
+  sortProducts,
+  type ProductSortOption,
+  type ProductViewMode,
+} from '../../components/ProductToolbarControls';
 import { ProductCardSkeletonList } from '../../components/SkeletonLoader';
 import StatusFilterDropdown, {
   type ProductStatusFilter,
@@ -30,12 +39,6 @@ import {
 } from '../../types/product';
 import '../user/UserProductsPage.css';
 import './AdminProductsPage.css';
-
-const STATUS_SORT_WEIGHT: Record<StockStatus, number> = {
-  out: 0,
-  low: 1,
-  in_stock: 2,
-};
 
 function ChevronDownIcon({ rotated }: { rotated: boolean }) {
   return (
@@ -141,7 +144,16 @@ export default function AdminProductsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
+  const [sortBy, setSortBy] = useState<ProductSortOption>('status');
+  const [viewMode, setViewMode] = useState<ProductViewMode>(() =>
+    loadSavedProductViewMode(),
+  );
   const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const handleChangeViewMode = (next: ProductViewMode) => {
+    setViewMode(next);
+    saveProductViewMode(next);
+  };
 
   // Admin Hide / Restore Mode state
   const [selectMode, setSelectMode] = useState(false);
@@ -256,35 +268,32 @@ export default function AdminProductsPage() {
     const query = searchQuery.trim().toLowerCase();
     const source = showHiddenOnly ? hiddenProducts : activeProducts;
 
-    return source
-      .filter((item) => {
-        if (selectedCategory !== 'all' && item.category !== selectedCategory) {
-          return false;
-        }
-        if (
-          !showHiddenOnly &&
-          statusFilter !== 'all' &&
-          getProductStatus(item) !== statusFilter
-        ) {
-          return false;
-        }
-        if (query) {
-          const haystacks = [
-            item.name,
-            item.categoryLabel ?? '',
-            CATEGORY_LABELS[item.category],
-            item.unit,
-          ]
-            .join(' ')
-            .toLowerCase();
-          return haystacks.includes(query);
-        }
-        return true;
-      })
-      .sort(
-        (a, b) =>
-          STATUS_SORT_WEIGHT[getProductStatus(a)] - STATUS_SORT_WEIGHT[getProductStatus(b)],
-      );
+    const matched = source.filter((item) => {
+      if (selectedCategory !== 'all' && item.category !== selectedCategory) {
+        return false;
+      }
+      if (
+        !showHiddenOnly &&
+        statusFilter !== 'all' &&
+        getProductStatus(item) !== statusFilter
+      ) {
+        return false;
+      }
+      if (query) {
+        const haystacks = [
+          item.name,
+          item.categoryLabel ?? '',
+          CATEGORY_LABELS[item.category],
+          item.unit,
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystacks.includes(query);
+      }
+      return true;
+    });
+
+    return sortProducts(matched, sortBy);
   }, [
     activeProducts,
     hiddenProducts,
@@ -292,6 +301,7 @@ export default function AdminProductsPage() {
     selectedCategory,
     statusFilter,
     searchQuery,
+    sortBy,
   ]);
 
   const visibleIds = useMemo(
@@ -571,9 +581,13 @@ export default function AdminProductsPage() {
                   onChangeStatus={setStatusFilter}
                 />
               )}
+
+              <ProductSortDropdown value={sortBy} onChange={setSortBy} />
             </div>
 
             <div className="admin-products-action-btns" data-tour="products-hide-controls">
+              <ProductViewToggle mode={viewMode} onChange={handleChangeViewMode} />
+
               {(hiddenProducts.length > 0 || showHiddenOnly) && (
                 <button
                   type="button"
@@ -702,7 +716,13 @@ export default function AdminProductsPage() {
         )}
 
         {/* Product List Grid */}
-        <section className="admin-products-grid" aria-label="รายการสินค้า" data-tour="products-grid">
+        <section
+          className={`admin-products-grid ${
+            viewMode === 'compact' ? 'admin-products-grid--compact' : ''
+          }`}
+          aria-label="รายการสินค้า"
+          data-tour="products-grid"
+        >
           {isLoading ? (
             <ProductCardSkeletonList count={4} />
           ) : loadError ? (
@@ -726,6 +746,7 @@ export default function AdminProductsPage() {
               <ProductCard
                 key={product.id}
                 product={product}
+                compact={viewMode === 'compact'}
                 onSaveQuantity={handleSaveQuantity}
                 onChangeStatus={handleChangeStatus}
                 onEdit={(target) => {

@@ -293,6 +293,10 @@
   gap: 12px;
 }
 
+.admin-products-grid--compact {
+  gap: 8px;
+}
+
 /* Bulk Hide Confirm Dialog */
 .bulk-confirm-backdrop {
   position: fixed;
@@ -412,8 +416,8 @@
   }
 
   .admin-products-filter-row {
-    gap: 10px;
-    flex-wrap: nowrap;
+    gap: 8px 10px;
+    flex-wrap: wrap;
   }
 
   .admin-products-filter-row .category-menu {
@@ -429,6 +433,10 @@
   .admin-products-grid {
     grid-template-columns: 1fr;
     gap: 14px;
+  }
+
+  .admin-products-grid--compact {
+    gap: 8px;
   }
 
   .admin-products-toast {
