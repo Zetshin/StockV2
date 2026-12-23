@@ -16,7 +16,6 @@ interface ProductCardProps {
   onSaveQuantity: (productId: string, nextQuantity: number) => Promise<void> | void;
   onChangeStatus: (productId: string, nextStatus: StockStatus) => Promise<void> | void;
   onEdit: (product: Product) => void;
-  onOpenStatusPage: (product: Product) => void;
   readOnly?: boolean;
   compact?: boolean;
   selectionMode?: boolean;
@@ -158,7 +157,6 @@ export default function ProductCard({
   onSaveQuantity,
   onChangeStatus,
   onEdit,
-  onOpenStatusPage,
   readOnly = false,
   compact = false,
   selectionMode = false,
@@ -283,39 +281,15 @@ export default function ProductCard({
                   <span className="status-badge__dot status-badge__dot--hidden" aria-hidden="true" />
                   <span>ไม่ใช้งาน</span>
                 </span>
-              ) : readOnly ? (
+              ) : (
                 <span className={`status-badge status-badge--${status}`}>
                   <span className={`status-badge__dot status-badge__dot--${status}`} aria-hidden="true" />
                   <span>{STATUS_LABELS[status]}</span>
                 </span>
-              ) : (
-                <button
-                  type="button"
-                  className={`status-badge status-badge--interactive status-badge--${status}`}
-                  onClick={() => onOpenStatusPage(product)}
-                  title="แตะเพื่ออัปเดตสถานะสินค้า"
-                >
-                  <span className={`status-badge__dot status-badge__dot--${status}`} aria-hidden="true" />
-                  <span>{STATUS_LABELS[status]}</span>
-                </button>
               )}
 
               {!readOnly && (
                 <div className="product-card__links">
-                  {!isHidden && (
-                    <>
-                      <button
-                        type="button"
-                        className="product-card__link-btn product-card__link-btn--muted"
-                        onClick={() => onOpenStatusPage(product)}
-                      >
-                        สถานะ
-                      </button>
-                      <span className="product-card__link-sep" aria-hidden="true">
-                        ·
-                      </span>
-                    </>
-                  )}
                   <button
                     type="button"
                     className="product-card__link-btn"

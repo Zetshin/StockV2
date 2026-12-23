@@ -753,9 +753,6 @@ export default function AdminProductsPage() {
                   setEditingProduct(target);
                   setModalOpen(true);
                 }}
-                onOpenStatusPage={(target) =>
-                  navigate(`/admin/products/${target.id}/status`)
-                }
                 selectionMode={selectMode}
                 selected={selectedIds.includes(product.id)}
                 onToggleSelect={handleToggleSelect}

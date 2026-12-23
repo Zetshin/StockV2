@@ -378,10 +378,6 @@ export default function UserProductsPage() {
     setModalOpen(true);
   };
 
-  const handleOpenStatusPage = (product: Product) => {
-    navigate(`/user/products/${product.id}/status`);
-  };
-
   const handleSubmitModal = async (values: ProductFormValues) => {
     if (editingProduct) {
       const updated = await updateProductApi(editingProduct.id, values, {
@@ -894,7 +890,6 @@ export default function UserProductsPage() {
                   onSaveQuantity={handleSaveQuantity}
                   onChangeStatus={handleChangeStatus}
                   onEdit={handleOpenEditModal}
-                  onOpenStatusPage={handleOpenStatusPage}
                   onRestore={
                     canManageStock && showHiddenOnly ? handleRestoreSingle : undefined
                   }
