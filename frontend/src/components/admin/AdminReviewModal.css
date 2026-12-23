@@ -70,6 +70,128 @@
   font-size: 0.82rem;
 }
 
+.review-modal__summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.review-modal__selection-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.review-modal__selection-pill--partial {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.review-modal__select-tip {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.review-modal__select-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.review-modal__select-item {
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  overflow: hidden;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.review-modal__select-item--approve {
+  border-color: #bbf7d0;
+}
+
+.review-modal__select-item--reject {
+  background-color: #fff5f5;
+  border-color: #fecaca;
+}
+
+.review-modal__select-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.review-modal__checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.review-modal__checkbox--checked {
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.review-modal__checkbox--unchecked {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.review-modal__select-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.review-modal__select-item--reject .review-modal__select-name {
+  text-decoration: line-through;
+  color: #64748b;
+}
+
+.review-modal__select-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.review-modal__select-status--approve {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.review-modal__select-status--reject {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
 .review-modal__new-configs {
   display: flex;
   flex-direction: column;
@@ -133,6 +255,12 @@
   background-color: #eff6ff;
   border-color: #bfdbfe;
   color: #1e40af;
+}
+
+.review-modal__info-box--rejected-partial {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
 }
 
 .review-modal__field-row {
@@ -259,4 +387,9 @@
 
 .review-modal__btn--reject:hover {
   background-color: #b91c1c;
+}
+
+.review-modal__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

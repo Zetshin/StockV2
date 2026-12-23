@@ -691,6 +691,10 @@
   background-color: #10b981;
 }
 
+.status-dot--partial {
+  background-color: #0284c7;
+}
+
 .status-dot--rejected {
   background-color: #ef4444;
 }

@@ -138,6 +138,10 @@
   background-color: #10b981;
 }
 
+.admin-req-badge__dot--partial {
+  background-color: #0284c7;
+}
+
 .admin-req-badge__dot--rejected {
   background-color: #ef4444;
 }
@@ -150,6 +154,11 @@
 .admin-req-badge--approved {
   background-color: #dcfce7;
   color: #15803d;
+}
+
+.admin-req-badge--partial {
+  background-color: #e0f2fe;
+  color: #0369a1;
 }
 
 .admin-req-badge--purchased {
@@ -347,6 +356,185 @@
   font-size: 0.78rem;
   font-weight: 600;
   color: #dc2626;
+}
+
+/* Per-Item Approval Selection & History Statuses */
+.admin-req-select-hint {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.admin-req-select-summary {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #0369a1;
+}
+
+.admin-req-select-row {
+  padding: 8px 10px;
+  gap: 8px 10px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.admin-req-select-row--approve {
+  border-color: #bbf7d0;
+  background-color: #ffffff;
+}
+
+.admin-req-select-row--reject {
+  background-color: #fff5f5;
+  border-color: #fecaca;
+}
+
+.admin-req-item-check {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.admin-req-item-check--checked {
+  background-color: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+.admin-req-item-check--checked:hover {
+  background-color: #15803d;
+  border-color: #15803d;
+}
+
+.admin-req-item-check--unchecked {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.admin-req-item-check--unchecked:hover {
+  background-color: #fecaca;
+}
+
+.admin-req-select-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.admin-req-decision-toggle {
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.admin-req-decision-toggle--approve {
+  background-color: #dcfce7;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.admin-req-decision-toggle--approve:hover {
+  background-color: #bbf7d0;
+}
+
+.admin-req-decision-toggle--reject {
+  background-color: #fee2e2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.admin-req-decision-toggle--reject:hover {
+  background-color: #fecaca;
+}
+
+.admin-req-items-row--approved {
+  border-color: #bbf7d0;
+  background-color: #ffffff;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.admin-req-items-row--rejected {
+  border-color: #fecaca;
+  background-color: #fff5f5;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.admin-req-items-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: 100%;
+}
+
+.admin-req-items-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.admin-req-item-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-req-item-status--approved {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.admin-req-item-status--rejected {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.admin-req-item-name--rejected {
+  text-decoration: line-through;
+  color: #64748b;
+}
+
+.admin-req-item-qty--rejected {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.admin-req-item-reason {
+  margin: 0;
+  padding-top: 4px;
+  border-top: 1px dashed #fecaca;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b91c1c;
+  line-height: 1.4;
 }
 
 .admin-req-card__label {

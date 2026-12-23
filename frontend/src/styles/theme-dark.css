@@ -3530,6 +3530,103 @@
   color: #f1f5f9;
 }
 
+/* Per-Item Approval Selection & Partial History Dark Theme */
+:root[data-theme='dark'] .admin-req-badge--partial,
+:root[data-theme='dark'] .req-badge--partial,
+:root[data-theme='dark'] .review-modal__selection-pill--partial {
+  background-color: rgba(14, 165, 233, 0.2);
+  color: #7dd3fc;
+}
+
+:root[data-theme='dark'] .admin-req-badge__dot--partial,
+:root[data-theme='dark'] .req-badge__dot--partial,
+:root[data-theme='dark'] .status-dot--partial {
+  background-color: #38bdf8;
+}
+
+:root[data-theme='dark'] .admin-req-select-hint,
+:root[data-theme='dark'] .review-modal__select-tip {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .admin-req-select-summary {
+  color: #7dd3fc;
+}
+
+:root[data-theme='dark'] .admin-req-select-row--approve,
+:root[data-theme='dark'] .admin-req-items-row--approved,
+:root[data-theme='dark'] .request-card__items-row--approved,
+:root[data-theme='dark'] .review-modal__select-item--approve {
+  background-color: #162033;
+  border-color: rgba(74, 222, 128, 0.34);
+}
+
+:root[data-theme='dark'] .admin-req-select-row--reject,
+:root[data-theme='dark'] .admin-req-items-row--rejected,
+:root[data-theme='dark'] .request-card__items-row--rejected,
+:root[data-theme='dark'] .review-modal__select-item--reject {
+  background-color: rgba(239, 68, 68, 0.1);
+  border-color: rgba(248, 113, 113, 0.34);
+}
+
+:root[data-theme='dark'] .admin-req-item-check--unchecked,
+:root[data-theme='dark'] .review-modal__checkbox--unchecked {
+  background-color: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .admin-req-decision-toggle--approve,
+:root[data-theme='dark'] .admin-req-item-status--approved,
+:root[data-theme='dark'] .request-card__item-status--approved,
+:root[data-theme='dark'] .review-modal__select-status--approve,
+:root[data-theme='dark'] .review-modal__selection-pill {
+  background-color: rgba(34, 197, 94, 0.18);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .admin-req-decision-toggle--approve:hover {
+  background-color: rgba(34, 197, 94, 0.28);
+}
+
+:root[data-theme='dark'] .admin-req-decision-toggle--reject,
+:root[data-theme='dark'] .admin-req-item-status--rejected,
+:root[data-theme='dark'] .request-card__item-status--rejected,
+:root[data-theme='dark'] .review-modal__select-status--reject {
+  background-color: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .admin-req-decision-toggle--reject:hover {
+  background-color: rgba(239, 68, 68, 0.28);
+}
+
+:root[data-theme='dark'] .admin-req-item-name--rejected,
+:root[data-theme='dark'] .admin-req-item-qty--rejected,
+:root[data-theme='dark'] .request-card__item-name--rejected,
+:root[data-theme='dark'] .request-card__item-qty--rejected,
+:root[data-theme='dark'] .review-modal__select-item--reject .review-modal__select-name {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .admin-req-item-reason,
+:root[data-theme='dark'] .request-card__item-reason {
+  border-top-color: rgba(248, 113, 113, 0.3);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .review-modal__select-btn {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .review-modal__info-box--rejected-partial {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.32);
+  color: #fca5a5;
+}
+
 :root[data-theme='dark'] .req-draft-pill--existing,
 :root[data-theme='dark'] .request-card__source-pill,
 :root[data-theme='dark'] .admin-req-card__source-pill {

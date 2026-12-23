@@ -150,9 +150,13 @@ async function settleRequestLineOutcome(
   outcome: 'received' | 'cancelled',
   note?: string,
 ): Promise<boolean> {
-  const totalLines = request.items.length;
+  const approvedLines = request.items.filter(
+    (line) => line.status !== 'rejected',
+  );
+  const activeLines = approvedLines.length > 0 ? approvedLines : request.items;
+  const totalLines = activeLines.length;
 
-  // Single-item request: update backend status directly
+  // Single-approved-item request: update backend status directly
   if (totalLines <= 1) {
     if (outcome === 'received') {
       await markProductRequestPurchasedApi(
@@ -165,12 +169,12 @@ async function settleRequestLineOutcome(
     return true;
   }
 
-  // Multi-item request: track per-line completion until all lines are settled
+  // Multi-item request: track per-line completion until all approved lines are settled
   const map = loadPartialReqLinesMap();
   const entry = { ...(map[request.id] ?? {}), [lineItem.id]: outcome };
   map[request.id] = entry;
 
-  const allSettled = request.items.every((line) => Boolean(entry[line.id]));
+  const allSettled = activeLines.every((line) => Boolean(entry[line.id]));
   if (!allSettled) {
     savePartialReqLinesMap(map);
     return false;
@@ -245,6 +249,9 @@ export function buildPurchaseList(
     ) {
       const lines = req.items.length > 0 ? req.items : [];
       for (const line of lines) {
+        if (line.status === 'rejected') {
+          continue;
+        }
         if (isRequestLineHandled(req.id, line.id, partialMap)) {
           continue;
         }
@@ -345,6 +352,9 @@ export function buildPurchaseList(
     ) {
       const lines = req.items.length > 0 ? req.items : [];
       for (const line of lines) {
+        if (line.status === 'rejected') {
+          continue;
+        }
         if (isRequestLineHandled(req.id, line.id, partialMap)) {
           continue;
         }
@@ -391,6 +401,9 @@ export function getSkippedRestockProducts(
       r.approvedStatusText !== 'จัดซื้อแล้ว'
     ) {
       for (const line of r.items) {
+        if (line.status === 'rejected') {
+          continue;
+        }
         if (!isRequestLineHandled(r.id, line.id, partialMap)) {
           approvedNames.add(line.productName.trim().toLowerCase());
         }
@@ -515,11 +528,13 @@ export async function receivePurchaseItemAndSync(
   if (item.sourceType === 'request' && item.request) {
     const req = item.request;
     const lineItem: ProductRequestLineItem = item.requestLineItem ??
+      req.items.find((l) => l.status !== 'rejected') ??
       req.items[0] ?? {
         id: `${req.id}-0`,
         productName: item.productName,
         quantity: item.suggestedQuantity,
         unit: item.unit,
+        status: 'approved',
       };
     const logNote =
       payload.note || `รับเข้าคลังจากคำขอพนักงาน (${req.requesterName})`;
@@ -598,11 +613,13 @@ export async function cancelPurchaseItemAndSync(
 ): Promise<{ toastMessage: string }> {
   if (item.sourceType === 'request' && item.request) {
     const lineItem: ProductRequestLineItem = item.requestLineItem ??
+      item.request.items.find((l) => l.status !== 'rejected') ??
       item.request.items[0] ?? {
         id: `${item.request.id}-0`,
         productName: item.productName,
         quantity: item.suggestedQuantity,
         unit: item.unit,
+        status: 'approved',
       };
     await settleRequestLineOutcome(item.request, lineItem, 'cancelled');
     return {

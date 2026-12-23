@@ -14,7 +14,10 @@ interface DraftEditLine {
 
 interface AdminRequestCardProps {
   request: ProductRequest;
-  onApproveClick?: (request: ProductRequest) => void;
+  onApproveClick?: (
+    request: ProductRequest,
+    selectedItemIds?: string[],
+  ) => void;
   onRejectClick?: (request: ProductRequest) => void;
   onSaveItems?: (
     requestId: string,
@@ -34,12 +37,31 @@ export default function AdminRequestCard({
   const [draftLines, setDraftLines] = useState<DraftEditLine[]>([]);
   const [editError, setEditError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [unselectedIds, setUnselectedIds] = useState<string[]>([]);
 
   const isPending = request.status === 'pending';
   const isApproved = request.status === 'approved';
   const isRejected = request.status === 'rejected';
   const isPurchased = Boolean(request.isPurchased);
-  const canEditItems = isPending && Boolean(onSaveItems) && request.items.length > 1;
+  const isPartiallyApproved = Boolean(request.isPartiallyApproved);
+  const isMultiItem = request.items.length > 1;
+  const canEditItems = isPending && Boolean(onSaveItems) && isMultiItem;
+  const canSelectItems = isPending && isMultiItem && !isEditing;
+
+  const unselectedSet = new Set(unselectedIds);
+  const selectedIds = request.items
+    .filter((line) => !unselectedSet.has(line.id))
+    .map((line) => line.id);
+  const selectedCount = selectedIds.length;
+  const rejectedSelectionCount = request.items.length - selectedCount;
+
+  const handleToggleItemApproval = (lineId: string) => {
+    setUnselectedIds((prev) =>
+      prev.includes(lineId)
+        ? prev.filter((id) => id !== lineId)
+        : [...prev, lineId],
+    );
+  };
 
   const handleStartEdit = () => {
     setDraftLines(
@@ -96,6 +118,7 @@ export default function AdminRequestCard({
       await onSaveItems(request.id, nextItems);
       setIsEditing(false);
       setDraftLines([]);
+      setUnselectedIds([]);
     } catch (err) {
       setEditError(
         err instanceof Error ? err.message : 'ไม่สามารถบันทึกการแก้ไขคำขอได้',
@@ -107,6 +130,11 @@ export default function AdminRequestCard({
 
   const keptCount = draftLines.filter((entry) => entry.kept).length;
   const removedCount = draftLines.length - keptCount;
+
+  const badgeVariant = isPartiallyApproved ? 'partial' : request.status;
+  const badgeLabel = isPartiallyApproved
+    ? `อนุมัติบางส่วน (${request.approvedItemCount}/${request.items.length})`
+    : REQUEST_STATUS_BADGE_LABELS[request.status];
 
   return (
     <article
@@ -123,25 +151,26 @@ export default function AdminRequestCard({
               <span className="admin-req-card__dept">{request.department}</span>
             )}
 
-            <span className={`admin-req-badge admin-req-badge--${request.status}`}>
+            <span className={`admin-req-badge admin-req-badge--${badgeVariant}`}>
               <span
-                className={`admin-req-badge__dot admin-req-badge__dot--${request.status}`}
+                className={`admin-req-badge__dot admin-req-badge__dot--${badgeVariant}`}
                 aria-hidden="true"
               />
-              <span>{REQUEST_STATUS_BADGE_LABELS[request.status]}</span>
+              <span>{badgeLabel}</span>
             </span>
           </div>
 
           {canEditItems &&
             (isEditing ? (
-              <span className="admin-req-editing-pill">กำลังแก้ไขรายการ</span>
+              <span className="admin-req-editing-pill">โหมดลบรายการ</span>
             ) : (
               <button
                 type="button"
                 className="admin-req-edit-trigger"
                 onClick={handleStartEdit}
+                title="ลบรายการสินค้าออกจากคำขอ"
               >
-                ✎ แก้ไข
+                ✎ ลบรายการ
               </button>
             ))}
         </div>
@@ -155,7 +184,7 @@ export default function AdminRequestCard({
             <span className="admin-req-card__label">
               {isEditing
                 ? `รายการสินค้า (${keptCount}/${draftLines.length} รายการ)`
-                : request.items.length > 1
+                : isMultiItem
                   ? `รายการสินค้า (${request.items.length} รายการ)`
                   : 'รายการสินค้า'}
             </span>
@@ -166,7 +195,18 @@ export default function AdminRequestCard({
               </span>
             )}
 
-            {!isEditing && request.items.length <= 1 && (
+            {canSelectItems &&
+              (rejectedSelectionCount > 0 ? (
+                <span className="admin-req-select-summary">
+                  อนุมัติ {selectedCount} · ไม่อนุมัติ {rejectedSelectionCount}
+                </span>
+              ) : (
+                <span className="admin-req-select-hint">
+                  เลือกอนุมัติรายสินค้าได้
+                </span>
+              ))}
+
+            {!isEditing && !isMultiItem && (
               <div className="admin-req-card__pills">
                 {request.items[0]?.isExistingProduct && (
                   <span className="admin-req-card__source-pill">สินค้าเดิม</span>
@@ -243,27 +283,146 @@ export default function AdminRequestCard({
                 );
               })}
             </ul>
-          ) : request.items.length > 1 ? (
-            <ul className="admin-req-items-list">
-              {request.items.map((line, idx) => (
-                <li key={line.id} className="admin-req-items-row">
-                  <div className="admin-req-items-left">
-                    <span className="admin-req-items-num">{idx + 1}.</span>
-                    <strong>{line.productName}</strong>
-                    {line.isExistingProduct && (
-                      <span className="admin-req-card__source-pill">สินค้าเดิม</span>
-                    )}
-                    {line.category && line.category !== 'uncategorized' && (
-                      <span className="admin-req-card__category-pill">
-                        {CATEGORY_LABELS[line.category]}
+          ) : canSelectItems ? (
+            <ul className="admin-req-items-list admin-req-items-list--selectable">
+              {request.items.map((line, idx) => {
+                const isSelected = !unselectedSet.has(line.id);
+                return (
+                  <li
+                    key={line.id}
+                    className={`admin-req-items-row admin-req-select-row ${
+                      isSelected
+                        ? 'admin-req-select-row--approve'
+                        : 'admin-req-select-row--reject'
+                    }`}
+                  >
+                    <div className="admin-req-items-left">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isSelected}
+                        aria-label={`${
+                          isSelected ? 'เลือกอนุมัติ' : 'ไม่อนุมัติ'
+                        } ${line.productName}`}
+                        className={`admin-req-item-check ${
+                          isSelected
+                            ? 'admin-req-item-check--checked'
+                            : 'admin-req-item-check--unchecked'
+                        }`}
+                        onClick={() => handleToggleItemApproval(line.id)}
+                      >
+                        {isSelected ? '✓' : '✕'}
+                      </button>
+                      <span className="admin-req-items-num">{idx + 1}.</span>
+                      <strong
+                        className={
+                          !isSelected ? 'admin-req-item-name--rejected' : undefined
+                        }
+                      >
+                        {line.productName}
+                      </strong>
+                      {line.isExistingProduct && (
+                        <span className="admin-req-card__source-pill">
+                          สินค้าเดิม
+                        </span>
+                      )}
+                      {line.category && line.category !== 'uncategorized' && (
+                        <span className="admin-req-card__category-pill">
+                          {CATEGORY_LABELS[line.category]}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="admin-req-select-controls">
+                      <span
+                        className={`admin-req-card__qty ${
+                          !isSelected ? 'admin-req-item-qty--rejected' : ''
+                        }`}
+                      >
+                        {line.quantity} {line.unit}
                       </span>
+                      <button
+                        type="button"
+                        className={`admin-req-decision-toggle ${
+                          isSelected
+                            ? 'admin-req-decision-toggle--approve'
+                            : 'admin-req-decision-toggle--reject'
+                        }`}
+                        onClick={() => handleToggleItemApproval(line.id)}
+                      >
+                        {isSelected ? '✓ อนุมัติ' : '✕ ไม่อนุมัติ'}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : isMultiItem ? (
+            <ul className="admin-req-items-list">
+              {request.items.map((line, idx) => {
+                const lineApproved = line.status === 'approved';
+                const lineRejected = line.status === 'rejected';
+                return (
+                  <li
+                    key={line.id}
+                    className={`admin-req-items-row ${
+                      lineApproved
+                        ? 'admin-req-items-row--approved'
+                        : lineRejected
+                          ? 'admin-req-items-row--rejected'
+                          : ''
+                    }`}
+                  >
+                    <div className="admin-req-items-row-main">
+                      <div className="admin-req-items-left">
+                        <span className="admin-req-items-num">{idx + 1}.</span>
+                        <strong
+                          className={
+                            lineRejected ? 'admin-req-item-name--rejected' : undefined
+                          }
+                        >
+                          {line.productName}
+                        </strong>
+                        {line.isExistingProduct && (
+                          <span className="admin-req-card__source-pill">
+                            สินค้าเดิม
+                          </span>
+                        )}
+                        {line.category && line.category !== 'uncategorized' && (
+                          <span className="admin-req-card__category-pill">
+                            {CATEGORY_LABELS[line.category]}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="admin-req-items-right">
+                        <span
+                          className={`admin-req-card__qty ${
+                            lineRejected ? 'admin-req-item-qty--rejected' : ''
+                          }`}
+                        >
+                          {line.quantity} {line.unit}
+                        </span>
+                        {!isPending && (lineApproved || lineRejected) && (
+                          <span
+                            className={`admin-req-item-status admin-req-item-status--${
+                              lineApproved ? 'approved' : 'rejected'
+                            }`}
+                          >
+                            {lineApproved ? '✓ อนุมัติ' : '✕ ไม่อนุมัติ'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {lineRejected && line.reviewNote && (
+                      <p className="admin-req-item-reason">
+                        เหตุผลที่ไม่อนุมัติ: {line.reviewNote}
+                      </p>
                     )}
-                  </div>
-                  <span className="admin-req-card__qty">
-                    {line.quantity} {line.unit}
-                  </span>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="admin-req-card__item">
@@ -274,6 +433,11 @@ export default function AdminRequestCard({
             </p>
           )}
 
+          {canSelectItems && selectedCount === 0 && (
+            <p className="admin-req-edit-error" role="alert">
+              ไม่ได้เลือกสินค้าที่จะอนุมัติ — กดปุ่ม “ปฏิเสธทั้งหมด” เพื่อไม่อนุมัติทุกรายการ
+            </p>
+          )}
           {isEditing && keptCount === 0 && !editError && (
             <p className="admin-req-edit-error" role="alert">
               ต้องเหลือสินค้าอย่างน้อย 1 รายการ (หากไม่ต้องการทั้งหมดให้กด “ปฏิเสธ”)
@@ -351,14 +515,24 @@ export default function AdminRequestCard({
               className="admin-req-btn admin-req-btn--reject"
               onClick={() => onRejectClick?.(request)}
             >
-              ✕ ปฏิเสธ
+              {isMultiItem && rejectedSelectionCount > 0
+                ? '✕ ปฏิเสธทั้งหมด'
+                : '✕ ปฏิเสธ'}
             </button>
             <button
               type="button"
               className="admin-req-btn admin-req-btn--approve"
-              onClick={() => onApproveClick?.(request)}
+              disabled={isMultiItem && selectedCount === 0}
+              onClick={() =>
+                onApproveClick?.(
+                  request,
+                  isMultiItem ? selectedIds : undefined,
+                )
+              }
             >
-              ✓ อนุมัติคำขอ
+              {isMultiItem && rejectedSelectionCount > 0
+                ? `✓ อนุมัติที่เลือก (${selectedCount}/${request.items.length})`
+                : '✓ อนุมัติคำขอ'}
             </button>
           </div>
         )

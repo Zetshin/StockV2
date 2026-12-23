@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7fe80c0c-ad8f-4d5c-9654-b05ca5a4dbcc",
+  "prevIds": [
+    "e4a91d2c-7f43-4c1b-9e6a-5b8d21f0c3a4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_request_items",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.product_request_items.status",
+        "n|col|public.product_request_items.status",
+        "e|col|public.product_request_items.status"
+      ],
+      "reads": [
+        "n|tbl|public.product_request_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_request_items",
+        "review_note"
+      ],
+      "writes": [
+        "s|col|public.product_request_items.review_note",
+        "n|col|public.product_request_items.review_note",
+        "e|col|public.product_request_items.review_note"
+      ],
+      "reads": [
+        "n|tbl|public.product_request_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_request_items",
+        "sort_order"
+      ],
+      "writes": [
+        "s|col|public.product_request_items.sort_order",
+        "n|col|public.product_request_items.sort_order",
+        "e|col|public.product_request_items.sort_order"
+      ],
+      "reads": [
+        "n|tbl|public.product_request_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_request_items",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PENDING'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_request_items",
+        "name": "review_note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_request_items",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

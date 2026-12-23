@@ -24,6 +24,7 @@ import type { Product } from '../../types/product';
 import type {
   AdminHistoryFilter,
   ProductRequest,
+  ProductRequestItemDecisionInput,
   ProductRequestLineItem,
 } from '../../types/request';
 import './AdminRequestsPage.css';
@@ -62,6 +63,7 @@ export default function AdminRequestsPage() {
   const [reviewState, setReviewState] = useState<{
     mode: 'approve' | 'reject' | null;
     request: ProductRequest | null;
+    selectedItemIds?: string[];
   }>({ mode: null, request: null });
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export default function AdminRequestsPage() {
 
   const historyPillsIndicator = useSlidingIndicator<HTMLDivElement>(
     { activeSelector: '.admin-history-pill--active', axis: 'both' },
-    [activeTab, historyFilter, requests.length],
+    [activeTab, historyFilter, requests],
   );
 
   useEffect(() => {
@@ -132,14 +134,20 @@ export default function AdminRequestsPage() {
 
   const historyCounts = useMemo(() => {
     let approved = 0;
+    let partial = 0;
     let rejected = 0;
     for (const item of historyRequests) {
-      if (item.status === 'approved') approved += 1;
-      else if (item.status === 'rejected') rejected += 1;
+      if (item.status === 'approved') {
+        if (item.isPartiallyApproved) partial += 1;
+        else approved += 1;
+      } else if (item.status === 'rejected') {
+        rejected += 1;
+      }
     }
     return {
       all: historyRequests.length,
       approved,
+      partial,
       rejected,
     };
   }, [historyRequests]);
@@ -147,11 +155,13 @@ export default function AdminRequestsPage() {
   const matchesSearch = (item: ProductRequest, query: string) => {
     if (!query) return true;
     const itemNames = item.items.map((line) => line.productName).join(' ');
+    const itemNotes = item.items.map((line) => line.reviewNote ?? '').join(' ');
     const searchable = [
       item.requesterName,
       item.department ?? '',
       item.productName,
       itemNames,
+      itemNotes,
       item.unit,
       item.reason ?? '',
       item.extraNote ?? '',
@@ -172,8 +182,12 @@ export default function AdminRequestsPage() {
   const filteredHistory = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return historyRequests.filter((item) => {
-      if (historyFilter !== 'all' && item.status !== historyFilter) {
-        return false;
+      if (historyFilter === 'approved') {
+        if (item.status !== 'approved' || item.isPartiallyApproved) return false;
+      } else if (historyFilter === 'partial') {
+        if (item.status !== 'approved' || !item.isPartiallyApproved) return false;
+      } else if (historyFilter === 'rejected') {
+        if (item.status !== 'rejected') return false;
       }
       return matchesSearch(item, query);
     });
@@ -182,19 +196,34 @@ export default function AdminRequestsPage() {
   const handleConfirmReview = async (
     note: string,
     approveConfigs?: Record<string, ApproveProductConfig>,
+    itemDecisions?: ProductRequestItemDecisionInput[],
   ) => {
     if (!reviewState.mode || !reviewState.request) return;
     const target = reviewState.request;
 
     if (reviewState.mode === 'approve') {
-      const lines = target.items.length > 0 ? target.items : [];
+      const approvedIdSet =
+        itemDecisions && itemDecisions.length > 0
+          ? new Set(
+              itemDecisions
+                .filter((d) => d.status === 'APPROVED')
+                .map((d) => d.id),
+            )
+          : new Set(target.items.map((line) => line.id));
+
+      const approvedLines = target.items.filter((line) =>
+        approvedIdSet.has(line.id),
+      );
+      const rejectedLines = target.items.filter(
+        (line) => !approvedIdSet.has(line.id),
+      );
       const createdProducts: Product[] = [];
       const unhideIds: string[] = [];
       const knownNames = new Set(
         products.map((prod) => prod.name.trim().toLowerCase()),
       );
 
-      for (const line of lines) {
+      for (const line of approvedLines) {
         const key = line.productName.trim().toLowerCase();
         const existing = products.find(
           (prod) => prod.name.trim().toLowerCase() === key,
@@ -244,19 +273,31 @@ export default function AdminRequestsPage() {
         setProducts((prev) => [...createdProducts, ...prev]);
       }
 
-      const approveComment =
-        createdProducts.length > 0
+      const isPartial = rejectedLines.length > 0;
+      const approveComment = isPartial
+        ? createdProducts.length > 0
+          ? `อนุมัติ ${approvedLines.length}/${target.items.length} รายการ · เพิ่มสินค้าใหม่ ${createdProducts.length} รายการรอเติมสต๊อก`
+          : `อนุมัติ ${approvedLines.length}/${target.items.length} รายการ · รอจัดซื้อเพิ่มเข้าคลัง`
+        : createdProducts.length > 0
           ? `อนุมัติแล้ว · เพิ่มสินค้าใหม่ ${createdProducts.length} รายการรอเติมสต๊อก`
           : 'อนุมัติแล้ว · รอจัดซื้อเพิ่มเข้าคลัง';
 
-      const updated = await approveProductRequestApi(target.id, approveComment);
+      const updated = await approveProductRequestApi(
+        target.id,
+        approveComment,
+        itemDecisions,
+      );
       setRequests((prev) =>
         prev.map((item) => (item.id === target.id ? updated : item)),
       );
       showToast(
-        createdProducts.length > 0
-          ? `อนุมัติและเพิ่มสินค้าใหม่ ${createdProducts.length} รายการเข้าหน้าสินค้าแล้ว`
-          : `อนุมัติคำขอ "${target.productName}" แล้ว (แสดงในรายงาน › รายการซื้อ)`,
+        isPartial
+          ? createdProducts.length > 0
+            ? `อนุมัติ ${approvedLines.length} รายการ และไม่อนุมัติ ${rejectedLines.length} รายการ (เพิ่มสินค้าใหม่ ${createdProducts.length} รายการ)`
+            : `อนุมัติ ${approvedLines.length} รายการ และไม่อนุมัติ ${rejectedLines.length} รายการเรียบร้อยแล้ว`
+          : createdProducts.length > 0
+            ? `อนุมัติและเพิ่มสินค้าใหม่ ${createdProducts.length} รายการเข้าหน้าสินค้าแล้ว`
+            : `อนุมัติคำขอ "${target.productName}" แล้ว (แสดงในรายงาน › รายการซื้อ)`,
       );
     } else {
       const updated = await rejectProductRequestApi(target.id, note);
@@ -287,8 +328,10 @@ export default function AdminRequestsPage() {
   };
 
   const handleGoToPurchaseList = (target: ProductRequest) => {
+    const firstApproved =
+      target.items.find((line) => line.status !== 'rejected') ?? target.items[0];
     navigate('/admin/reports', {
-      state: { highlightQuery: target.productName },
+      state: { highlightQuery: firstApproved?.productName || target.productName },
     });
   };
 
@@ -401,6 +444,18 @@ export default function AdminRequestsPage() {
               อนุมัติแล้ว ({historyCounts.approved})
             </button>
 
+            {(historyCounts.partial > 0 || historyFilter === 'partial') && (
+              <button
+                type="button"
+                className={`admin-history-pill ${
+                  historyFilter === 'partial' ? 'admin-history-pill--active' : ''
+                }`}
+                onClick={() => setHistoryFilter('partial')}
+              >
+                อนุมัติบางส่วน ({historyCounts.partial})
+              </button>
+            )}
+
             <button
               type="button"
               className={`admin-history-pill ${
@@ -442,8 +497,12 @@ export default function AdminRequestsPage() {
                 <AdminRequestCard
                   key={item.id}
                   request={item}
-                  onApproveClick={(req) =>
-                    setReviewState({ mode: 'approve', request: req })
+                  onApproveClick={(req, selectedIds) =>
+                    setReviewState({
+                      mode: 'approve',
+                      request: req,
+                      selectedItemIds: selectedIds,
+                    })
                   }
                   onRejectClick={(req) =>
                     setReviewState({ mode: 'reject', request: req })
@@ -474,6 +533,7 @@ export default function AdminRequestsPage() {
       <AdminReviewModal
         mode={reviewState.mode}
         request={reviewState.request}
+        initialSelectedItemIds={reviewState.selectedItemIds}
         products={products}
         onClose={() => setReviewState({ mode: null, request: null })}
         onConfirm={handleConfirmReview}

@@ -69,6 +69,10 @@
   background-color: #10b981;
 }
 
+.req-badge__dot--partial {
+  background-color: #0284c7;
+}
+
 .req-badge__dot--rejected {
   background-color: #ef4444;
 }
@@ -81,6 +85,11 @@
 .req-badge--approved {
   background-color: #dcfce7;
   color: #15803d;
+}
+
+.req-badge--partial {
+  background-color: #e0f2fe;
+  color: #0369a1;
 }
 
 .req-badge--purchased {
@@ -160,14 +169,77 @@
 
 .request-card__items-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+  flex-direction: column;
+  gap: 5px;
   padding: 7px 10px;
   border-radius: 10px;
   background-color: #ffffff;
   border: 1px solid #e6edf7;
+}
+
+.request-card__items-row--approved {
+  border-color: #bbf7d0;
+}
+
+.request-card__items-row--rejected {
+  background-color: #fff5f5;
+  border-color: #fecaca;
+}
+
+.request-card__items-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: 100%;
+}
+
+.request-card__items-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.request-card__item-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.request-card__item-status--approved {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.request-card__item-status--rejected {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.request-card__item-name--rejected {
+  text-decoration: line-through;
+  color: #64748b;
+}
+
+.request-card__item-qty--rejected {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.request-card__item-reason {
+  margin: 0;
+  padding-top: 4px;
+  border-top: 1px dashed #fecaca;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b91c1c;
+  line-height: 1.4;
 }
 
 .request-card__items-left {
@@ -272,6 +344,12 @@
 .request-card__footer {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.request-card__action--partial-resubmit {
+  height: 38px;
+  font-size: 0.82rem;
 }
 
 .request-card__action {

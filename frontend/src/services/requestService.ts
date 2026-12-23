@@ -2,7 +2,9 @@ import { CATEGORY_LABELS, type ProductCategory } from '../types/product';
 import type {
   NewProductRequestValues,
   ProductRequest,
+  ProductRequestItemDecisionInput,
   ProductRequestLineItem,
+  RequestItemStatus,
   RequestStatus,
 } from '../types/request';
 import { apiRequest } from './apiClient';
@@ -15,6 +17,8 @@ export type BackendRequestStatus =
   | 'CANCELLED'
   | 'PURCHASED';
 
+export type BackendRequestItemStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
 export interface BackendProductRequestItemDto {
   id: string;
   request_id: string;
@@ -22,6 +26,8 @@ export interface BackendProductRequestItemDto {
   quantity: number;
   unit: string;
   item_detail: string | null;
+  status?: BackendRequestItemStatus;
+  review_note?: string | null;
 }
 
 export interface BackendProductRequestDto {
@@ -82,6 +88,22 @@ function parseItemDetail(detail: string | null | undefined): {
   };
 }
 
+function mapItemStatus(
+  itemStatus: BackendRequestItemStatus | undefined,
+  parentStatus: BackendRequestStatus,
+): RequestItemStatus {
+  if (itemStatus === 'APPROVED') return 'approved';
+  if (itemStatus === 'REJECTED') return 'rejected';
+  if (itemStatus === 'PENDING') return 'pending';
+  if (parentStatus === 'APPROVED' || parentStatus === 'PURCHASED') {
+    return 'approved';
+  }
+  if (parentStatus === 'REJECTED') {
+    return 'rejected';
+  }
+  return 'pending';
+}
+
 function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null {
   if (dto.status === 'CANCELLED') {
     return null;
@@ -97,6 +119,8 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
       category,
       isExistingProduct,
       itemDetail: item.item_detail?.trim() || undefined,
+      status: mapItemStatus(item.status, dto.status),
+      reviewNote: item.review_note?.trim() || undefined,
     };
   });
 
@@ -117,19 +141,6 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
   let approvedStatusText: string | undefined;
   let rejectReason: string | undefined;
 
-  if (dto.status === 'APPROVED') {
-    status = 'approved';
-    adminComment = dto.admin_note?.trim() || 'อนุมัติคำขอสินค้าแล้ว · รอจัดซื้อ';
-    approvedStatusText = 'อนุมัติแล้ว · รอจัดซื้อ';
-  } else if (dto.status === 'PURCHASED') {
-    status = 'approved';
-    adminComment = dto.admin_note?.trim() || 'จัดซื้อสินค้าเรียบร้อยแล้ว';
-    approvedStatusText = 'จัดซื้อแล้ว';
-  } else if (dto.status === 'REJECTED') {
-    status = 'rejected';
-    rejectReason = dto.admin_note?.trim() || 'ไม่อนุมัติคำขอ';
-  }
-
   const cleanReason = dto.reason?.trim() || undefined;
   const rawNote = dto.note?.trim();
   const distinctNote =
@@ -145,8 +156,48 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
             quantity,
             unit,
             category,
+            status: mapItemStatus(undefined, dto.status),
           },
         ];
+
+  const approvedItemCount = fallbackItems.filter(
+    (item) => item.status === 'approved',
+  ).length;
+  const rejectedItemCount = fallbackItems.filter(
+    (item) => item.status === 'rejected',
+  ).length;
+
+  if (dto.status === 'APPROVED') {
+    status = 'approved';
+  } else if (dto.status === 'PURCHASED') {
+    status = 'approved';
+  } else if (dto.status === 'REJECTED') {
+    status = 'rejected';
+    rejectReason = dto.admin_note?.trim() || 'ไม่อนุมัติคำขอ';
+  }
+
+  const isPartiallyApproved =
+    status === 'approved' && approvedItemCount > 0 && rejectedItemCount > 0;
+
+  if (dto.status === 'APPROVED') {
+    adminComment =
+      dto.admin_note?.trim() ||
+      (isPartiallyApproved
+        ? `อนุมัติ ${approvedItemCount}/${fallbackItems.length} รายการ · รอจัดซื้อ`
+        : 'อนุมัติคำขอสินค้าแล้ว · รอจัดซื้อ');
+    approvedStatusText = isPartiallyApproved
+      ? `อนุมัติ ${approvedItemCount}/${fallbackItems.length} รายการ · รอจัดซื้อ`
+      : 'อนุมัติแล้ว · รอจัดซื้อ';
+  } else if (dto.status === 'PURCHASED') {
+    adminComment =
+      dto.admin_note?.trim() ||
+      (isPartiallyApproved
+        ? `จัดซื้อรายการที่อนุมัติแล้ว (${approvedItemCount}/${fallbackItems.length} รายการ)`
+        : 'จัดซื้อสินค้าเรียบร้อยแล้ว');
+    approvedStatusText = isPartiallyApproved
+      ? `จัดซื้อแล้ว (${approvedItemCount}/${fallbackItems.length} รายการ)`
+      : 'จัดซื้อแล้ว';
+  }
 
   return {
     id: dto.id,
@@ -156,6 +207,9 @@ function mapBackendRequest(dto: BackendProductRequestDto): ProductRequest | null
     quantity,
     unit,
     items: fallbackItems,
+    approvedItemCount,
+    rejectedItemCount,
+    isPartiallyApproved,
     reason: cleanReason,
     extraNote: distinctNote,
     status,
@@ -260,15 +314,25 @@ export async function cancelProductRequestApi(requestId: string): Promise<void> 
 export async function approveProductRequestApi(
   requestId: string,
   comment?: string,
+  itemDecisions?: ProductRequestItemDecisionInput[],
 ): Promise<ProductRequest> {
+  const body: {
+    status: 'APPROVED';
+    admin_note: string | null;
+    item_decisions?: ProductRequestItemDecisionInput[];
+  } = {
+    status: 'APPROVED',
+    admin_note: comment?.trim() || null,
+  };
+  if (itemDecisions && itemDecisions.length > 0) {
+    body.item_decisions = itemDecisions;
+  }
+
   const updated = await apiRequest<BackendProductRequestDto>(
     `/product-requests/${encodeURIComponent(requestId)}/review`,
     {
       method: 'PATCH',
-      body: {
-        status: 'APPROVED',
-        admin_note: comment?.trim() || null,
-      },
+      body,
     },
   );
   const mapped = mapBackendRequest(updated);

@@ -73,6 +73,8 @@ export function toProductRequestItemDto(row: ProductRequestItemRow) {
     quantity: row.quantity,
     unit: row.unit,
     item_detail: row.itemDetail,
+    status: row.status,
+    review_note: row.reviewNote ?? null,
   };
 }
 

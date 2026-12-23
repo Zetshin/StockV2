@@ -2,9 +2,11 @@ import type { ProductCategory } from './product';
 
 export type RequestStatus = 'pending' | 'approved' | 'rejected';
 
-export type RequestStatusFilter = 'all' | RequestStatus;
+export type RequestItemStatus = 'pending' | 'approved' | 'rejected';
 
-export type AdminHistoryFilter = 'all' | 'approved' | 'rejected';
+export type RequestStatusFilter = 'all' | RequestStatus | 'partial';
+
+export type AdminHistoryFilter = 'all' | 'approved' | 'partial' | 'rejected';
 
 export interface ProductRequestLineItem {
   id: string;
@@ -14,6 +16,14 @@ export interface ProductRequestLineItem {
   category?: ProductCategory;
   isExistingProduct?: boolean;
   itemDetail?: string;
+  status: RequestItemStatus;
+  reviewNote?: string;
+}
+
+export interface ProductRequestItemDecisionInput {
+  id: string;
+  status: 'APPROVED' | 'REJECTED';
+  review_note?: string | null;
 }
 
 export interface ProductRequest {
@@ -25,6 +35,9 @@ export interface ProductRequest {
   quantity: number;
   unit: string;
   items: ProductRequestLineItem[];
+  approvedItemCount: number;
+  rejectedItemCount: number;
+  isPartiallyApproved: boolean;
   reason?: string;
   extraNote?: string;
   status: RequestStatus;
@@ -60,6 +73,7 @@ export const REQUEST_STATUS_FILTER_LABELS: Record<RequestStatusFilter, string> =
   all: 'ทั้งหมด',
   pending: 'รอตรวจสอบ',
   approved: 'อนุมัติแล้ว',
+  partial: 'อนุมัติบางส่วน',
   rejected: 'ไม่อนุมัติ',
 };
 

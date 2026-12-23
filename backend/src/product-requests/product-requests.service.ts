@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
 import { toProductRequestDto, type PublicUser } from '../db/mappers.js';
 import {
@@ -14,16 +14,24 @@ import {
   productRequests,
   type ProductRequestItemRow,
   type ProductRequestRow,
+  type RequestStatus,
 } from '../db/schema.js';
 import { EventsService } from '../events/events.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type {
   CreateProductRequestDto,
+  ItemReviewDecisionDto,
   ListProductRequestsQuery,
   MarkPurchasedRequestDto,
   ReviewProductRequestDto,
   UpdateProductRequestItemsDto,
 } from './product-requests.schemas.js';
+
+function formatItemsSummary(items: ProductRequestItemRow[]): string {
+  return items
+    .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
+    .join(', ');
+}
 
 @Injectable()
 export class ProductRequestsService {
@@ -39,7 +47,11 @@ export class ProductRequestsService {
     const items = await this.db
       .select()
       .from(productRequestItems)
-      .where(inArray(productRequestItems.requestId, ids));
+      .where(inArray(productRequestItems.requestId, ids))
+      .orderBy(
+        asc(productRequestItems.sortOrder),
+        asc(productRequestItems.id),
+      );
 
     const byRequest = new Map<string, ProductRequestItemRow[]>();
     for (const item of items) {
@@ -108,13 +120,16 @@ export class ProductRequestsService {
       const itemRows = await tx
         .insert(productRequestItems)
         .values(
-          dto.items.map((item) => ({
+          dto.items.map((item, index) => ({
             id: randomUUID(),
             requestId: reqRow.id,
             itemName: item.item_name,
             quantity: Number(item.quantity.toFixed(2)),
             unit: item.unit,
             itemDetail: item.item_detail?.trim() || null,
+            status: 'PENDING' as const,
+            reviewNote: null,
+            sortOrder: index,
           })),
         )
         .returning();
@@ -122,9 +137,7 @@ export class ProductRequestsService {
       return { created: reqRow, items: itemRows };
     });
 
-    const summary = items
-      .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
-      .join(', ');
+    const summary = formatItemsSummary(items);
     await this.notifications.notifyAdmins({
       type: 'REQUEST_SUBMITTED',
       title: `คำขอสินค้าใหม่จาก ${actor.full_name}`,
@@ -138,61 +151,203 @@ export class ProductRequestsService {
 
   async review(id: string, dto: ReviewProductRequestDto, admin: PublicUser) {
     const now = new Date();
-    const [existing] = await this.db
-      .select()
-      .from(productRequests)
-      .where(eq(productRequests.id, id))
-      .limit(1);
+    const { updated, items } = await this.db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(productRequests)
+        .where(eq(productRequests.id, id))
+        .limit(1);
 
-    if (!existing) {
-      throw new NotFoundException('ไม่พบคำขอสินค้า');
-    }
-    if (existing.status === 'CANCELLED') {
-      throw new BadRequestException('คำขอนี้ถูกยกเลิกไปแล้ว');
-    }
+      if (!existing) {
+        throw new NotFoundException('ไม่พบคำขอสินค้า');
+      }
+      if (existing.status === 'CANCELLED') {
+        throw new BadRequestException('คำขอนี้ถูกยกเลิกไปแล้ว');
+      }
 
-    const [updated] = await this.db
-      .update(productRequests)
-      .set({
-        status: dto.status,
-        reviewedBy: admin.id,
-        reviewerName: admin.full_name,
-        adminNote: dto.admin_note?.trim() || null,
-        reviewedAt: now,
-        updatedAt: now,
-      })
-      .where(eq(productRequests.id, id))
-      .returning();
+      const existingItems = await tx
+        .select()
+        .from(productRequestItems)
+        .where(eq(productRequestItems.requestId, id))
+        .orderBy(
+          asc(productRequestItems.sortOrder),
+          asc(productRequestItems.id),
+        );
 
-    const items = await this.db
-      .select()
-      .from(productRequestItems)
-      .where(eq(productRequestItems.requestId, id));
+      const hasItemDecisions = Boolean(
+        dto.item_decisions && dto.item_decisions.length > 0,
+      );
+
+      let finalStatus: RequestStatus = dto.status;
+
+      if (hasItemDecisions) {
+        if (existing.status !== 'PENDING') {
+          throw new BadRequestException(
+            'สามารถเลือกอนุมัติรายสินค้าได้เฉพาะคำขอที่รอตรวจสอบเท่านั้น',
+          );
+        }
+
+        const decisions = dto.item_decisions ?? [];
+        const existingIdSet = new Set(existingItems.map((item) => item.id));
+        const decisionMap = new Map<string, ItemReviewDecisionDto>();
+
+        for (const decision of decisions) {
+          if (!existingIdSet.has(decision.id)) {
+            throw new BadRequestException(
+              'พบรายการสินค้าที่ไม่ตรงกับคำขอนี้',
+            );
+          }
+          if (decisionMap.has(decision.id)) {
+            throw new BadRequestException(
+              'พบรายการสินค้าซ้ำในการพิจารณาคำขอ',
+            );
+          }
+          decisionMap.set(decision.id, decision);
+        }
+
+        if (decisionMap.size !== existingItems.length) {
+          throw new BadRequestException(
+            'กรุณาระบุผลการพิจารณาให้ครบทุกรายการสินค้า',
+          );
+        }
+
+        const approvedCount = decisions.filter(
+          (d) => d.status === 'APPROVED',
+        ).length;
+
+        if (dto.status === 'APPROVED' && approvedCount === 0) {
+          throw new BadRequestException(
+            'กรุณาเลือกอนุมัติสินค้าอย่างน้อย 1 รายการ',
+          );
+        }
+
+        finalStatus =
+          approvedCount === 0
+            ? 'REJECTED'
+            : dto.status === 'PURCHASED'
+              ? 'PURCHASED'
+              : 'APPROVED';
+
+        for (const decision of decisions) {
+          await tx
+            .update(productRequestItems)
+            .set({
+              status: decision.status,
+              reviewNote:
+                decision.status === 'REJECTED'
+                  ? decision.review_note?.trim() || null
+                  : null,
+            })
+            .where(
+              and(
+                eq(productRequestItems.id, decision.id),
+                eq(productRequestItems.requestId, id),
+              ),
+            );
+        }
+      } else if (dto.status === 'APPROVED') {
+        await tx
+          .update(productRequestItems)
+          .set({ status: 'APPROVED', reviewNote: null })
+          .where(eq(productRequestItems.requestId, id));
+      } else if (dto.status === 'REJECTED') {
+        await tx
+          .update(productRequestItems)
+          .set({ status: 'REJECTED', reviewNote: null })
+          .where(eq(productRequestItems.requestId, id));
+      } else if (dto.status === 'PURCHASED') {
+        await tx
+          .update(productRequestItems)
+          .set({ status: 'APPROVED' })
+          .where(
+            and(
+              eq(productRequestItems.requestId, id),
+              eq(productRequestItems.status, 'PENDING'),
+            ),
+          );
+      }
+
+      const [updatedReq] = await tx
+        .update(productRequests)
+        .set({
+          status: finalStatus,
+          reviewedBy: admin.id,
+          reviewerName: admin.full_name,
+          adminNote: dto.admin_note?.trim() || null,
+          reviewedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(productRequests.id, id))
+        .returning();
+
+      const updatedItems = await tx
+        .select()
+        .from(productRequestItems)
+        .where(eq(productRequestItems.requestId, id))
+        .orderBy(
+          asc(productRequestItems.sortOrder),
+          asc(productRequestItems.id),
+        );
+
+      return { updated: updatedReq, items: updatedItems };
+    });
 
     if (
       updated.requesterId &&
-      (dto.status === 'APPROVED' ||
-        dto.status === 'REJECTED' ||
-        dto.status === 'PURCHASED')
+      (updated.status === 'APPROVED' ||
+        updated.status === 'REJECTED' ||
+        updated.status === 'PURCHASED')
     ) {
-      const summary = items
-        .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
-        .join(', ');
-      const isPurchased = dto.status === 'PURCHASED';
-      const approved = dto.status === 'APPROVED' || isPurchased;
-      const title = isPurchased
-        ? 'คำขอสินค้าจัดซื้อเรียบร้อยแล้ว'
-        : approved
-          ? 'คำขอสินค้าได้รับการอนุมัติ'
-          : 'คำขอสินค้าไม่ได้รับการอนุมัติ';
-      await this.notifications.notifyUser(updated.requesterId, {
-        type: approved ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED',
-        title,
-        message: updated.adminNote
-          ? `${summary} · หมายเหตุ: ${updated.adminNote}`
-          : summary,
-        referenceId: updated.id,
-      });
+      const approvedItems = items.filter((i) => i.status === 'APPROVED');
+      const rejectedItems = items.filter((i) => i.status === 'REJECTED');
+      const isPurchased = updated.status === 'PURCHASED';
+      const isPartial =
+        updated.status === 'APPROVED' &&
+        approvedItems.length > 0 &&
+        rejectedItems.length > 0;
+
+      if (isPartial) {
+        const rejectNotes = Array.from(
+          new Set(
+            rejectedItems
+              .map((i) => i.reviewNote?.trim())
+              .filter((note): note is string => Boolean(note)),
+          ),
+        );
+        const parts = [
+          `อนุมัติ: ${formatItemsSummary(approvedItems)}`,
+          `ไม่อนุมัติ: ${formatItemsSummary(rejectedItems)}`,
+        ];
+        if (rejectNotes.length > 0) {
+          parts.push(`เหตุผลที่ไม่อนุมัติ: ${rejectNotes.join(', ')}`);
+        } else if (updated.adminNote) {
+          parts.push(`หมายเหตุ: ${updated.adminNote}`);
+        }
+        await this.notifications.notifyUser(updated.requesterId, {
+          type: 'REQUEST_APPROVED',
+          title: 'คำขอสินค้าได้รับการอนุมัติบางส่วน',
+          message: parts.join(' · '),
+          referenceId: updated.id,
+        });
+      } else {
+        const relevantItems =
+          isPurchased && approvedItems.length > 0 ? approvedItems : items;
+        const summary = formatItemsSummary(relevantItems);
+        const approved = updated.status === 'APPROVED' || isPurchased;
+        const title = isPurchased
+          ? 'คำขอสินค้าจัดซื้อเรียบร้อยแล้ว'
+          : approved
+            ? 'คำขอสินค้าได้รับการอนุมัติ'
+            : 'คำขอสินค้าไม่ได้รับการอนุมัติ';
+        await this.notifications.notifyUser(updated.requesterId, {
+          type: approved ? 'REQUEST_APPROVED' : 'REQUEST_REJECTED',
+          title,
+          message: updated.adminNote
+            ? `${summary} · หมายเหตุ: ${updated.adminNote}`
+            : summary,
+          referenceId: updated.id,
+        });
+      }
     }
 
     this.events.emit('requests');
@@ -230,13 +385,16 @@ export class ProductRequestsService {
       const insertedItems = await tx
         .insert(productRequestItems)
         .values(
-          dto.items.map((item) => ({
+          dto.items.map((item, index) => ({
             id: randomUUID(),
             requestId: id,
             itemName: item.item_name,
             quantity: Number(item.quantity.toFixed(2)),
             unit: item.unit,
             itemDetail: item.item_detail?.trim() || null,
+            status: 'PENDING' as const,
+            reviewNote: null,
+            sortOrder: index,
           })),
         )
         .returning();
@@ -296,12 +454,17 @@ export class ProductRequestsService {
     const items = await this.db
       .select()
       .from(productRequestItems)
-      .where(eq(productRequestItems.requestId, id));
+      .where(eq(productRequestItems.requestId, id))
+      .orderBy(
+        asc(productRequestItems.sortOrder),
+        asc(productRequestItems.id),
+      );
 
     if (updated.requesterId) {
-      const summary = items
-        .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
-        .join(', ');
+      const approvedItems = items.filter((i) => i.status !== 'REJECTED');
+      const summary = formatItemsSummary(
+        approvedItems.length > 0 ? approvedItems : items,
+      );
       await this.notifications.notifyUser(updated.requesterId, {
         type: 'REQUEST_APPROVED',
         title: 'คำขอสินค้าจัดซื้อเรียบร้อยแล้ว',
@@ -358,12 +521,17 @@ export class ProductRequestsService {
     const items = await this.db
       .select()
       .from(productRequestItems)
-      .where(eq(productRequestItems.requestId, id));
+      .where(eq(productRequestItems.requestId, id))
+      .orderBy(
+        asc(productRequestItems.sortOrder),
+        asc(productRequestItems.id),
+      );
 
     if (wasApproved && updated.requesterId && updated.requesterId !== actor.id) {
-      const summary = items
-        .map((i) => `${i.itemName} (${i.quantity} ${i.unit})`)
-        .join(', ');
+      const approvedItems = items.filter((i) => i.status !== 'REJECTED');
+      const summary = formatItemsSummary(
+        approvedItems.length > 0 ? approvedItems : items,
+      );
       await this.notifications.notifyUser(updated.requesterId, {
         type: 'REQUEST_REJECTED',
         title: 'ยกเลิกรายการสั่งซื้อสินค้า',

@@ -19,9 +19,18 @@ export type CreateProductRequestDto = z.infer<
   typeof createProductRequestSchema
 >;
 
+export const itemReviewDecisionSchema = z.object({
+  id: z.string().trim().min(1),
+  status: z.enum(['APPROVED', 'REJECTED']),
+  review_note: z.string().trim().max(500).nullable().optional(),
+});
+
+export type ItemReviewDecisionDto = z.infer<typeof itemReviewDecisionSchema>;
+
 export const reviewProductRequestSchema = z.object({
   status: z.enum(['APPROVED', 'REJECTED', 'PURCHASED']),
   admin_note: z.string().trim().max(1000).nullable().optional(),
+  item_decisions: z.array(itemReviewDecisionSchema).optional(),
 });
 
 export type ReviewProductRequestDto = z.infer<

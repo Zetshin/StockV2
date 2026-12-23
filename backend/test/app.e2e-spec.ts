@@ -765,6 +765,125 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     ).toBe(true);
   });
 
+  it('supports per-item approve/reject decisions on multi-item product requests and preserves rejected item history after purchase', async () => {
+    const reqRes = await request(app.getHttpServer())
+      .post('/api/product-requests')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({
+        reason: 'ขอสินค้าจำนวน 2 รายการ',
+        items: [
+          { item_name: 'ชาไทยกระป๋อง', quantity: 4, unit: 'กระป๋อง' },
+          { item_name: 'ขนมปังกรอบ', quantity: 2, unit: 'กล่อง' },
+        ],
+      })
+      .expect(201);
+    expect(reqRes.body.items).toHaveLength(2);
+    expect(reqRes.body.items[0].status).toBe('PENDING');
+    expect(reqRes.body.items[1].status).toBe('PENDING');
+
+    const [firstItem, secondItem] = reqRes.body.items as Array<{
+      id: string;
+      item_name: string;
+    }>;
+
+    // Incomplete item_decisions must fail validation (400)
+    await request(app.getHttpServer())
+      .patch(`/api/product-requests/${reqRes.body.id}/review`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'APPROVED',
+        item_decisions: [{ id: firstItem.id, status: 'APPROVED' }],
+      })
+      .expect(400);
+
+    // Approving with 0 approved items must fail (400)
+    await request(app.getHttpServer())
+      .patch(`/api/product-requests/${reqRes.body.id}/review`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'APPROVED',
+        item_decisions: [
+          { id: firstItem.id, status: 'REJECTED' },
+          { id: secondItem.id, status: 'REJECTED' },
+        ],
+      })
+      .expect(400);
+
+    // Partial approval: approve item 1, reject item 2 with reason
+    const partialRes = await request(app.getHttpServer())
+      .patch(`/api/product-requests/${reqRes.body.id}/review`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: 'APPROVED',
+        admin_note: 'อนุมัติ 1/2 รายการ · รอจัดซื้อเพิ่มเข้าคลัง',
+        item_decisions: [
+          { id: firstItem.id, status: 'APPROVED' },
+          {
+            id: secondItem.id,
+            status: 'REJECTED',
+            review_note: 'สินค้าในคลังมีเพียงพอแล้ว',
+          },
+        ],
+      })
+      .expect(200);
+
+    expect(partialRes.body.status).toBe('APPROVED');
+    expect(partialRes.body.items).toHaveLength(2);
+    expect(partialRes.body.items[0].id).toBe(firstItem.id);
+    expect(partialRes.body.items[0].status).toBe('APPROVED');
+    expect(partialRes.body.items[0].review_note).toBeNull();
+    expect(partialRes.body.items[1].id).toBe(secondItem.id);
+    expect(partialRes.body.items[1].status).toBe('REJECTED');
+    expect(partialRes.body.items[1].review_note).toBe(
+      'สินค้าในคลังมีเพียงพอแล้ว',
+    );
+
+    // Requester receives partial approval notification mentioning both items
+    const notifsAfterPartial = await request(app.getHttpServer())
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .expect(200);
+    const partialNotif = notifsAfterPartial.body.find(
+      (n: { reference_id: string | null; title: string }) =>
+        n.reference_id === reqRes.body.id &&
+        n.title === 'คำขอสินค้าได้รับการอนุมัติบางส่วน',
+    );
+    expect(partialNotif).toBeDefined();
+    expect(partialNotif.message).toContain('ชาไทยกระป๋อง');
+    expect(partialNotif.message).toContain('ขนมปังกรอบ');
+    expect(partialNotif.message).toContain('สินค้าในคลังมีเพียงพอแล้ว');
+
+    // Marking request as PURCHASED must keep item 2 REJECTED in history
+    const purchasedRes = await request(app.getHttpServer())
+      .patch(`/api/product-requests/${reqRes.body.id}/purchase`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ admin_note: 'รับชาไทยเข้าคลังเรียบร้อยแล้ว' })
+      .expect(200);
+
+    expect(purchasedRes.body.status).toBe('PURCHASED');
+    expect(purchasedRes.body.items[0].id).toBe(firstItem.id);
+    expect(purchasedRes.body.items[0].status).toBe('APPROVED');
+    expect(purchasedRes.body.items[1].id).toBe(secondItem.id);
+    expect(purchasedRes.body.items[1].status).toBe('REJECTED');
+    expect(purchasedRes.body.items[1].review_note).toBe(
+      'สินค้าในคลังมีเพียงพอแล้ว',
+    );
+
+    // Fetching from history still shows exact item order and statuses
+    const historyRes = await request(app.getHttpServer())
+      .get('/api/product-requests')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const saved = historyRes.body.find(
+      (r: { id: string }) => r.id === reqRes.body.id,
+    );
+    expect(saved).toBeDefined();
+    expect(saved.items.map((i: { status: string }) => i.status)).toEqual([
+      'APPROVED',
+      'REJECTED',
+    ]);
+  });
+
   it('bulk-deletes multiple products in one transaction and records DELETE_PRODUCT stock logs', async () => {
     const p1 = await request(app.getHttpServer())
       .post('/api/products')

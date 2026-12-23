@@ -46,6 +46,7 @@ const STATUS_FILTER_OPTIONS: RequestStatusFilter[] = [
   'all',
   'pending',
   'approved',
+  'partial',
   'rejected',
 ];
 
@@ -275,13 +276,27 @@ export default function UserRequestsPage() {
       all: requests.length,
       pending: 0,
       approved: 0,
+      partial: 0,
       rejected: 0,
     };
     for (const item of requests) {
-      result[item.status] += 1;
+      if (item.status === 'approved' && item.isPartiallyApproved) {
+        result.partial += 1;
+      } else {
+        result[item.status] += 1;
+      }
     }
     return result;
   }, [requests]);
+
+  const visibleStatusFilterOptions = useMemo(
+    () =>
+      STATUS_FILTER_OPTIONS.filter(
+        (opt) =>
+          opt !== 'partial' || counts.partial > 0 || statusFilter === 'partial',
+      ),
+    [counts.partial, statusFilter],
+  );
 
   const visibleProducts = useMemo(
     () =>
@@ -345,14 +360,24 @@ export default function UserRequestsPage() {
   const filteredRequests = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return requests.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) {
+      if (statusFilter === 'approved') {
+        if (item.status !== 'approved' || item.isPartiallyApproved) {
+          return false;
+        }
+      } else if (statusFilter === 'partial') {
+        if (item.status !== 'approved' || !item.isPartiallyApproved) {
+          return false;
+        }
+      } else if (statusFilter !== 'all' && item.status !== statusFilter) {
         return false;
       }
       if (!query) return true;
       const itemNames = item.items.map((line) => line.productName).join(' ');
+      const itemNotes = item.items.map((line) => line.reviewNote ?? '').join(' ');
       const searchable = [
         item.productName,
         itemNames,
+        itemNotes,
         item.category ? CATEGORY_LABELS[item.category] : '',
         item.requesterName,
         item.unit,
@@ -570,7 +595,15 @@ export default function UserRequestsPage() {
   };
 
   const handleResubmitRequest = (target: ProductRequest) => {
-    const sourceLines = target.items.length > 0 ? target.items : [];
+    const rejectedOnly = target.isPartiallyApproved
+      ? target.items.filter((line) => line.status === 'rejected')
+      : [];
+    const sourceLines =
+      rejectedOnly.length > 0
+        ? rejectedOnly
+        : target.items.length > 0
+          ? target.items
+          : [];
     if (sourceLines.length > 1) {
       setDraftItems(
         sourceLines.map((line, idx) => ({
@@ -1155,7 +1188,7 @@ export default function UserRequestsPage() {
                       role="listbox"
                       aria-label="กรองตามสถานะคำขอสินค้า"
                     >
-                      {STATUS_FILTER_OPTIONS.map((option) => {
+                      {visibleStatusFilterOptions.map((option) => {
                         const isSelected = statusFilter === option;
                         return (
                           <li key={option} role="option" aria-selected={isSelected}>

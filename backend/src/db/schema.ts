@@ -19,6 +19,7 @@ export type StockActionType =
   | 'DELETE_PRODUCT';
 export type RequestStatus =
   'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'PURCHASED';
+export type RequestItemStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type NotificationType =
   | 'REQUEST_SUBMITTED'
   | 'REQUEST_APPROVED'
@@ -122,6 +123,12 @@ export const productRequestItems = pgTable(
     quantity: doublePrecision('quantity').notNull(),
     unit: text('unit').notNull(),
     itemDetail: text('item_detail'),
+    status: text('status')
+      .$type<RequestItemStatus>()
+      .notNull()
+      .default('PENDING'),
+    reviewNote: text('review_note'),
+    sortOrder: integer('sort_order').notNull().default(0),
   },
   (t) => [index('idx_request_items_request').on(t.requestId)],
 );
