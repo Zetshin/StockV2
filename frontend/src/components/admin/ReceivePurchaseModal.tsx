@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CATEGORY_LABELS,
+  getDisplayCategoryLabel,
   getProductStatus,
   PRODUCT_CATEGORY_OPTIONS,
   STATUS_LABELS,
@@ -10,8 +11,13 @@ import {
   type TrackingType,
 } from '../../types/product';
 import type { ProductRequest, ProductRequestLineItem } from '../../types/request';
+import {
+  normalizeProductNameExact,
+  type ProductNameCandidate,
+} from '../../services/productNameMatchService';
 import { loadUnits, type UnitOption } from '../../services/unitService';
 import CustomSelect, { type CustomSelectOption } from '../CustomSelect';
+import ProductNameCombobox from '../ProductNameCombobox';
 import UnitCombobox from '../UnitCombobox';
 import './ReceivePurchaseModal.css';
 
@@ -33,6 +39,8 @@ export interface PurchaseListItem {
   request?: ProductRequest;
   requestLineItem?: ProductRequestLineItem;
   matchedProduct?: Product;
+  /** True when added via "+ เพิ่มสินค้า" directly on the Receive page (0-stock pending item) */
+  isAddedFromReceive?: boolean;
   /** Approved employee requests linked to an existing out/low product */
   linkedRequests?: ProductRequest[];
   /** Line-item references for linked requests (supports multi-item requests) */
@@ -49,10 +57,12 @@ export interface ReceivePurchasePayload {
   category: ProductCategory;
   targetStatus: StockStatus;
   note: string;
+  hasEditedProductDetails?: boolean;
 }
 
 interface ReceivePurchaseModalProps {
   item: PurchaseListItem | null;
+  existingProducts?: Product[];
   isSubmitting: boolean;
   errorMessage: string | null;
   onClose: () => void;
@@ -85,12 +95,14 @@ function computePreviewStatus(nextQty: number, minStock: number): StockStatus {
 
 export default function ReceivePurchaseModal({
   item,
+  existingProducts = [],
   isSubmitting,
   errorMessage,
   onClose,
   onConfirm,
 }: ReceivePurchaseModalProps) {
   const [syncToInventory, setSyncToInventory] = useState(true);
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [productName, setProductName] = useState('');
   const [trackingType, setTrackingType] = useState<TrackingType>('quantity');
   const [receivedQtyInput, setReceivedQtyInput] = useState('1');
@@ -109,6 +121,7 @@ export default function ReceivePurchaseModal({
       item.sourceType === 'restock' ? item.product : item.matchedProduct;
 
     setSyncToInventory(true);
+    setIsEditingDetails(false);
     setProductName(existingProduct?.name ?? item.productName);
     setTrackingType(existingProduct?.trackingType ?? 'quantity');
     setReceivedQtyInput(String(Math.max(1, item.suggestedQuantity || 1)));
@@ -135,6 +148,8 @@ export default function ReceivePurchaseModal({
         new Set(item.linkedRequests.map((r) => r.requesterName)),
       ).join(', ');
       setNote(`รับเข้าคลังจากรายการซื้อ (คำขอของ ${names})`);
+    } else if (item.isAddedFromReceive) {
+      setNote('รับสินค้าที่ซื้อเพิ่มเติมเข้าคลัง');
     } else {
       setNote('รับเข้าคลังจากรายการซื้อ');
     }
@@ -152,15 +167,43 @@ export default function ReceivePurchaseModal({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [item, isSubmitting, onClose]);
 
+  const currentExistingProductId = item
+    ? item.sourceType === 'restock'
+      ? item.product?.id
+      : item.matchedProduct?.id
+    : undefined;
+
+  const productNameCandidates = useMemo<ProductNameCandidate[]>(() => {
+    return existingProducts
+      .filter((prod) => prod.id !== currentExistingProductId)
+      .map((prod) => ({
+        id: prod.id,
+        name: prod.name,
+        subtitle:
+          prod.trackingType === 'quantity'
+            ? `${getDisplayCategoryLabel(prod)} · คงเหลือ ${prod.quantity} ${prod.unit}`
+            : `${getDisplayCategoryLabel(prod)} · ${STATUS_LABELS[getProductStatus(prod)]}`,
+        badge: prod.isHidden ? 'ไม่ใช้งาน' : undefined,
+        source: 'stock',
+        isHidden: prod.isHidden,
+      }));
+  }, [existingProducts, currentExistingProductId]);
+
   if (!item) return null;
 
   const isRestock = item.sourceType === 'restock';
   const existingProduct = isRestock ? item.product : item.matchedProduct;
   const isCreatingNewProduct = !isRestock && !existingProduct;
-  const effectiveTrackingType: TrackingType = existingProduct
-    ? existingProduct.trackingType
-    : trackingType;
-  const effectiveUnit = existingProduct?.unit || unit.trim() || 'ชิ้น';
+  const showEditableProductFields =
+    isCreatingNewProduct || (Boolean(existingProduct) && isEditingDetails);
+  const effectiveTrackingType: TrackingType = showEditableProductFields
+    ? trackingType
+    : existingProduct
+      ? existingProduct.trackingType
+      : trackingType;
+  const effectiveUnit = showEditableProductFields
+    ? unit.trim() || existingProduct?.unit || 'ชิ้น'
+    : existingProduct?.unit || unit.trim() || 'ชิ้น';
 
   const parsedReceivedQty = Number(receivedQtyInput);
   const validReceivedQty =
@@ -171,14 +214,17 @@ export default function ReceivePurchaseModal({
   const validMinStock =
     Number.isFinite(parsedMinStock) && parsedMinStock >= 0 ? parsedMinStock : 0;
 
-  const existingQty = existingProduct?.quantity ?? 0;
-  const previewNextQty = existingQty + validReceivedQty;
-  const previewStatus = existingProduct
-    ? existingProduct.trackingType === 'quantity'
-      ? computePreviewStatus(previewNextQty, existingProduct.minStock)
-      : targetStatus
-    : effectiveTrackingType === 'quantity'
-      ? computePreviewStatus(validReceivedQty, validMinStock)
+  const existingQty =
+    existingProduct && existingProduct.trackingType === 'quantity'
+      ? existingProduct.quantity
+      : 0;
+  const effectiveMinStock = showEditableProductFields
+    ? validMinStock
+    : existingProduct?.minStock ?? validMinStock;
+  const previewNextQty = Number((existingQty + validReceivedQty).toFixed(2));
+  const previewStatus =
+    effectiveTrackingType === 'quantity'
+      ? computePreviewStatus(previewNextQty, effectiveMinStock)
       : targetStatus;
 
   const handleSubmit = (event: FormEvent) => {
@@ -186,19 +232,46 @@ export default function ReceivePurchaseModal({
     if (isSubmitting) return;
 
     if (syncToInventory) {
-      if (isCreatingNewProduct && !productName.trim()) {
-        setLocalError('กรุณากรอกชื่อสินค้าที่ต้องการเพิ่มเข้าคลัง');
+      if (showEditableProductFields && !productName.trim()) {
+        setLocalError('กรุณากรอกชื่อสินค้าที่ต้องการบันทึกเข้าคลัง');
         return;
+      }
+      if (showEditableProductFields && existingProducts.length > 0) {
+        const normalized = normalizeProductNameExact(productName);
+        const dup = existingProducts.find(
+          (prod) =>
+            prod.id !== existingProduct?.id &&
+            normalizeProductNameExact(prod.name) === normalized,
+        );
+        if (dup) {
+          setLocalError(`มีสินค้าชื่อ "${dup.name}" อยู่ในระบบแล้ว กรุณาใช้ชื่ออื่น`);
+          return;
+        }
       }
       if (effectiveTrackingType === 'quantity' && validReceivedQty <= 0) {
         setLocalError('กรุณาระบุจำนวนที่รับเข้าคลังมากกว่า 0');
         return;
       }
-      if (isCreatingNewProduct && effectiveTrackingType === 'quantity' && !unit.trim()) {
+      if (
+        showEditableProductFields &&
+        effectiveTrackingType === 'quantity' &&
+        !unit.trim()
+      ) {
         setLocalError('กรุณาระบุหน่วยบรรจุภัณฑ์');
         return;
       }
     }
+
+    const hasEditedProductDetails = Boolean(
+      existingProduct &&
+        isEditingDetails &&
+        (productName.trim() !== existingProduct.name ||
+          category !== existingProduct.category ||
+          trackingType !== existingProduct.trackingType ||
+          (trackingType === 'quantity' &&
+            (validMinStock !== existingProduct.minStock ||
+              effectiveUnit !== existingProduct.unit))),
+    );
 
     setLocalError(null);
     void onConfirm({
@@ -206,11 +279,12 @@ export default function ReceivePurchaseModal({
       productName: productName.trim() || item.productName,
       trackingType: effectiveTrackingType,
       receivedQuantity: validReceivedQty,
-      minStock: validMinStock,
+      minStock: effectiveMinStock,
       unit: effectiveUnit,
       category,
       targetStatus,
       note: note.trim(),
+      hasEditedProductDetails,
     });
   };
 
@@ -257,7 +331,24 @@ export default function ReceivePurchaseModal({
               แนะนำ/ขอซื้อ {item.quantityText}
             </span>
           </div>
-          <p className="receive-modal__summary-sub">{item.subDetail}</p>
+          <div className="receive-modal__summary-foot">
+            <p className="receive-modal__summary-sub">{item.subDetail}</p>
+            {existingProduct && syncToInventory && (
+              <button
+                type="button"
+                className={`receive-modal__edit-toggle ${
+                  isEditingDetails ? 'receive-modal__edit-toggle--active' : ''
+                }`}
+                onClick={() => {
+                  setIsEditingDetails((prev) => !prev);
+                  setLocalError(null);
+                }}
+                disabled={isSubmitting}
+              >
+                {isEditingDetails ? 'ซ่อนการแก้ไขข้อมูล' : '✎ แก้ไขข้อมูลสินค้า'}
+              </button>
+            )}
+          </div>
         </div>
 
         <form className="receive-modal__form" onSubmit={handleSubmit} noValidate>
@@ -307,17 +398,24 @@ export default function ReceivePurchaseModal({
           {/* Inventory Sync Fields */}
           {syncToInventory && (
             <>
-              {/* Creating new product fields */}
-              {isCreatingNewProduct && (
+              {/* Editable product details (for new items or when toggling Edit Details) */}
+              {showEditableProductFields && (
                 <>
                   <div className="receive-field">
                     <label htmlFor="rcv-product-name">ชื่อสินค้าในคลัง</label>
-                    <input
+                    <ProductNameCombobox
                       id="rcv-product-name"
-                      type="text"
                       value={productName}
-                      onChange={(e) => setProductName(e.target.value)}
+                      candidates={productNameCandidates}
                       placeholder="ระบุชื่อสินค้า"
+                      variant="outlined"
+                      createNewLabel="ยืนยันใช้ชื่อนี้"
+                      confirmedSuffix=""
+                      disabled={isSubmitting}
+                      onChange={(nextVal) => {
+                        setProductName(nextVal);
+                        setLocalError(null);
+                      }}
                     />
                   </div>
 
@@ -330,6 +428,7 @@ export default function ReceivePurchaseModal({
                       onChange={setTrackingType}
                       ariaLabel="วิธีนับสินค้า"
                       variant="outlined"
+                      disabled={isSubmitting}
                     />
                   </div>
                 </>
@@ -339,7 +438,7 @@ export default function ReceivePurchaseModal({
                 <>
                   <div
                     className={
-                      isCreatingNewProduct
+                      showEditableProductFields
                         ? 'receive-field-row'
                         : 'receive-field'
                     }
@@ -362,7 +461,7 @@ export default function ReceivePurchaseModal({
                       />
                     </div>
 
-                    {isCreatingNewProduct && (
+                    {showEditableProductFields && (
                       <div className="receive-field">
                         <label htmlFor="rcv-min-stock">ขั้นต่ำที่ต้องมี</label>
                         <input
@@ -378,7 +477,7 @@ export default function ReceivePurchaseModal({
                     )}
                   </div>
 
-                  {isCreatingNewProduct && (
+                  {showEditableProductFields && (
                     <div className="receive-field">
                       <label htmlFor="rcv-unit">หน่วยบรรจุภัณฑ์</label>
                       <UnitCombobox
@@ -392,26 +491,24 @@ export default function ReceivePurchaseModal({
                   )}
 
                   {/* Live Stock Preview */}
-                  {existingProduct && (
-                    <div className="receive-preview">
-                      <div className="receive-preview__flow">
-                        <span className="receive-preview__label">ยอดหลังรับเข้า</span>
-                        <strong className="receive-preview__numbers">
-                          {existingQty} → {previewNextQty} {effectiveUnit}
-                        </strong>
-                        {validReceivedQty > 0 && (
-                          <span className="receive-preview__delta">
-                            +{validReceivedQty}
-                          </span>
-                        )}
-                      </div>
-                      <span
-                        className={`receive-preview__status receive-preview__status--${previewStatus}`}
-                      >
-                        {STATUS_LABELS[previewStatus]}
-                      </span>
+                  <div className="receive-preview">
+                    <div className="receive-preview__flow">
+                      <span className="receive-preview__label">ยอดหลังรับเข้า</span>
+                      <strong className="receive-preview__numbers">
+                        {existingQty} → {previewNextQty} {effectiveUnit}
+                      </strong>
+                      {validReceivedQty > 0 && (
+                        <span className="receive-preview__delta">
+                          +{validReceivedQty}
+                        </span>
+                      )}
                     </div>
-                  )}
+                    <span
+                      className={`receive-preview__status receive-preview__status--${previewStatus}`}
+                    >
+                      {STATUS_LABELS[previewStatus]}
+                    </span>
+                  </div>
                 </>
               ) : (
                 <div className="receive-field">
@@ -435,7 +532,7 @@ export default function ReceivePurchaseModal({
                 </div>
               )}
 
-              {isCreatingNewProduct && (
+              {showEditableProductFields && (
                 <div className="receive-field">
                   <label htmlFor="rcv-category">หมวดหมู่สินค้า</label>
                   <CustomSelect
@@ -445,6 +542,7 @@ export default function ReceivePurchaseModal({
                     onChange={setCategory}
                     ariaLabel="หมวดหมู่สินค้า"
                     variant="outlined"
+                    disabled={isSubmitting}
                   />
                 </div>
               )}

@@ -26,43 +26,6 @@
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
 }
 
-/* Mode Switcher */
-.extra-receive-mode-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 13px;
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
-}
-
-.extra-receive-mode-btn {
-  height: 36px;
-  border: none;
-  border-radius: 10px;
-  background-color: transparent;
-  color: #475569;
-  font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.extra-receive-mode-btn:hover:not(.extra-receive-mode-btn--active):not(:disabled) {
-  color: #0f172a;
-}
-
-.extra-receive-mode-btn--active {
-  background-color: #ffffff;
-  color: var(--brand-navy);
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16);
-}
-
 /* Editing Draft Banner */
 .extra-receive-editing-banner {
   display: flex;

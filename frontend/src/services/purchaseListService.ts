@@ -12,12 +12,12 @@ import {
   type TrackingType,
 } from '../types/product';
 import type { ProductRequest, ProductRequestLineItem } from '../types/request';
-import { normalizeProductNameExact } from './productNameMatchService';
 import {
   createProductApi,
   deleteProductApi,
   filterVisibleProducts,
   setProductsHidden,
+  updateProductApi,
   updateProductQuantityApi,
   updateProductStatusApi,
 } from './productService';
@@ -29,6 +29,7 @@ import { incrementUnitUsage, loadUnits } from './unitService';
 
 const SKIPPED_RESTOCK_STORAGE_KEY = 'siamit_skipped_restock_v1';
 const PARTIAL_REQ_LINES_STORAGE_KEY = 'siamit_partial_req_lines_v1';
+const EXTRA_RECEIVE_META_STORAGE_KEY = 'siamit_extra_receive_meta_v1';
 export const SKIPPED_RESTOCK_CHANGE_EVENT = 'siamit:skipped-restock-changed';
 
 interface SkippedRestockSnapshot {
@@ -36,8 +37,54 @@ interface SkippedRestockSnapshot {
   status: StockStatus;
 }
 
+interface ExtraReceiveMetaEntry {
+  plannedQuantity: number;
+}
+
 type SkippedRestockMap = Record<string, SkippedRestockSnapshot>;
 type PartialReqLinesMap = Record<string, Record<string, 'received' | 'cancelled'>>;
+type ExtraReceiveMetaMap = Record<string, ExtraReceiveMetaEntry>;
+
+function loadExtraReceiveMetaMap(): ExtraReceiveMetaMap {
+  try {
+    const raw = localStorage.getItem(EXTRA_RECEIVE_META_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as ExtraReceiveMetaMap;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return {};
+}
+
+function saveExtraReceiveMetaMap(map: ExtraReceiveMetaMap): void {
+  try {
+    localStorage.setItem(EXTRA_RECEIVE_META_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage write errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SKIPPED_RESTOCK_CHANGE_EVENT));
+  }
+}
+
+export function setExtraReceiveMeta(productId: string, plannedQuantity: number): void {
+  if (!productId) return;
+  const map = loadExtraReceiveMetaMap();
+  map[productId] = { plannedQuantity: Math.max(1, Number(plannedQuantity) || 1) };
+  saveExtraReceiveMetaMap(map);
+}
+
+export function clearExtraReceiveMeta(productId: string): void {
+  if (!productId) return;
+  const map = loadExtraReceiveMetaMap();
+  if (productId in map) {
+    delete map[productId];
+    saveExtraReceiveMetaMap(map);
+  }
+}
 
 export function loadSkippedRestockMap(): SkippedRestockMap {
   try {
@@ -188,6 +235,7 @@ export function buildPurchaseList(
   const approvedLinesByName = new Map<string, LinkedRequestLineRef[]>();
   const skippedMap = options?.includeSkipped ? {} : loadSkippedRestockMap();
   const partialMap = loadPartialReqLinesMap();
+  const extraMetaMap = loadExtraReceiveMetaMap();
 
   for (const req of requests) {
     if (
@@ -229,6 +277,12 @@ export function buildPurchaseList(
         consumedRequestNames.add(key);
       }
 
+      const extraMeta =
+        (prod.trackingType === 'quantity' ? prod.quantity === 0 : st === 'out')
+          ? extraMetaMap[prod.id]
+          : undefined;
+      const isAddedFromReceive = Boolean(extraMeta);
+
       const restockNeeded =
         prod.trackingType === 'quantity'
           ? Math.max(1, prod.minStock - prod.quantity)
@@ -239,7 +293,9 @@ export function buildPurchaseList(
       );
       const needed =
         prod.trackingType === 'quantity'
-          ? Math.max(restockNeeded, requestQtySum)
+          ? extraMeta
+            ? Math.max(extraMeta.plannedQuantity, requestQtySum)
+            : Math.max(restockNeeded, requestQtySum)
           : 1;
 
       const baseStockDetail =
@@ -252,7 +308,9 @@ export function buildPurchaseList(
       const subDetail =
         linkedLines.length > 0
           ? `จากคำขอของ ${requesterNames} · ${baseStockDetail}`
-          : baseStockDetail;
+          : isAddedFromReceive
+            ? `เพิ่มจากหน้ารับเข้าคลัง · ${baseStockDetail}`
+            : baseStockDetail;
 
       const uniqueLinkedRequests = Array.from(
         new Map(linkedLines.map((ref) => [ref.request.id, ref.request])).values(),
@@ -271,6 +329,7 @@ export function buildPurchaseList(
         unit: prod.unit,
         subDetail,
         product: prod,
+        isAddedFromReceive,
         linkedRequests:
           uniqueLinkedRequests.length > 0 ? uniqueLinkedRequests : undefined,
         linkedRequestLines: linkedLines.length > 0 ? linkedLines : undefined,
@@ -361,11 +420,41 @@ export async function receivePurchaseItemAndSync(
     const prod = item.product;
     const logNote = payload.note || 'รับเข้าคลังจากรายการซื้อ';
     const linkedLines = item.linkedRequestLines ?? [];
+    const effectiveTracking = payload.hasEditedProductDetails
+      ? payload.trackingType
+      : prod.trackingType;
+    const effectiveName = payload.hasEditedProductDetails
+      ? payload.productName.trim() || prod.name
+      : prod.name;
+    const effectiveUnit = payload.hasEditedProductDetails
+      ? payload.unit.trim() || prod.unit || 'ชิ้น'
+      : prod.unit;
 
-    if (prod.trackingType === 'quantity') {
-      const nextQty = Number((prod.quantity + payload.receivedQuantity).toFixed(2));
-      await updateProductQuantityApi(prod.id, nextQty, logNote);
+    if (effectiveTracking === 'quantity') {
+      const baseQty = prod.trackingType === 'quantity' ? prod.quantity : 0;
+      const nextQty = Number((baseQty + payload.receivedQuantity).toFixed(2));
+      if (payload.hasEditedProductDetails) {
+        await updateProductApi(
+          prod.id,
+          {
+            name: effectiveName,
+            category: payload.category,
+            trackingType: 'quantity',
+            quantity: nextQty,
+            minStock: payload.minStock,
+            unit: effectiveUnit,
+            manualStatus: 'in_stock',
+          },
+          { isAdmin: true, note: logNote },
+        );
+        if (effectiveUnit) {
+          incrementUnitUsage(loadUnits(), effectiveUnit);
+        }
+      } else {
+        await updateProductQuantityApi(prod.id, nextQty, logNote);
+      }
       restoreSkippedRestockProduct(prod.id);
+      clearExtraReceiveMeta(prod.id);
 
       let closedAny = false;
       for (const ref of linkedLines) {
@@ -380,13 +469,30 @@ export async function receivePurchaseItemAndSync(
 
       return {
         toastMessage: closedAny
-          ? `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit}) และปิดคำขอจัดซื้อแล้ว`
-          : `รับ "${prod.name}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${prod.unit} · คงเหลือ ${nextQty} ${prod.unit})`,
+          ? `รับ "${effectiveName}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${effectiveUnit} · คงเหลือ ${nextQty} ${effectiveUnit}) และปิดคำขอจัดซื้อแล้ว`
+          : `รับ "${effectiveName}" เข้าคลังแล้ว (+${payload.receivedQuantity} ${effectiveUnit} · คงเหลือ ${nextQty} ${effectiveUnit})`,
       };
     }
 
-    await updateProductStatusApi(prod.id, payload.targetStatus, logNote);
+    if (payload.hasEditedProductDetails) {
+      await updateProductApi(
+        prod.id,
+        {
+          name: effectiveName,
+          category: payload.category,
+          trackingType: 'status',
+          quantity: 0,
+          minStock: 0,
+          unit: effectiveUnit,
+          manualStatus: payload.targetStatus,
+        },
+        { isAdmin: true, note: logNote },
+      );
+    } else {
+      await updateProductStatusApi(prod.id, payload.targetStatus, logNote);
+    }
     restoreSkippedRestockProduct(prod.id);
+    clearExtraReceiveMeta(prod.id);
 
     let closedAny = false;
     for (const ref of linkedLines) {
@@ -401,8 +507,8 @@ export async function receivePurchaseItemAndSync(
 
     return {
       toastMessage: closedAny
-        ? `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]}) และปิดคำขอจัดซื้อแล้ว`
-        : `รับ "${prod.name}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
+        ? `รับ "${effectiveName}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]}) และปิดคำขอจัดซื้อแล้ว`
+        : `รับ "${effectiveName}" เข้าคลังแล้ว (สถานะ: ${STATUS_LABELS[payload.targetStatus]})`,
     };
   }
 
@@ -513,6 +619,7 @@ export async function cancelPurchaseItemAndSync(
     if (options.removeProductFromStock) {
       await deleteProductApi(item.product.id);
       restoreSkippedRestockProduct(item.product.id);
+      clearExtraReceiveMeta(item.product.id);
       return {
         toastMessage:
           linkedLines.length > 0
@@ -522,6 +629,7 @@ export async function cancelPurchaseItemAndSync(
     }
 
     skipRestockProduct(item.product);
+    clearExtraReceiveMeta(item.product.id);
     return {
       toastMessage:
         linkedLines.length > 0
@@ -630,7 +738,8 @@ export async function cancelPurchaseItemsBulk(
       const isZeroStockFromRequest =
         item.sourceType === 'restock' &&
         Boolean(item.product) &&
-        Boolean(item.linkedRequestLines && item.linkedRequestLines.length > 0) &&
+        (Boolean(item.linkedRequestLines && item.linkedRequestLines.length > 0) ||
+          Boolean(item.isAddedFromReceive)) &&
         (item.product!.trackingType === 'quantity'
           ? item.product!.quantity === 0
           : getProductStatus(item.product!) === 'out');
@@ -655,182 +764,62 @@ export async function cancelPurchaseItemsBulk(
   return { succeeded, failed };
 }
 
-export type ExtraReceiveItemInput =
-  | {
-      kind: 'existing';
-      productId: string;
-      productName: string;
-      trackingType: TrackingType;
-      receivedQuantity: number;
-      targetStatus: StockStatus;
-    }
-  | {
-      kind: 'new';
-      productName: string;
-      category: ProductCategory;
-      trackingType: TrackingType;
-      receivedQuantity: number;
-      minStock: number;
-      unit: string;
-      targetStatus: StockStatus;
-    };
+export interface ExtraPendingProductInput {
+  productName: string;
+  category: ProductCategory;
+  trackingType: TrackingType;
+  plannedQuantity: number;
+  minStock: number;
+  unit: string;
+}
 
-export interface ExtraReceiveResult {
+export interface ExtraPendingResult {
   succeeded: number;
-  updatedCount: number;
-  createdCount: number;
   failed: Array<{ name: string; reason: string }>;
 }
 
 /**
- * Receives extra purchased items directly into inventory from the Receive page
- * (for items bought on the spot in addition to the planned restock/request list).
- * - Existing products: increments quantity or updates status (restoring hidden items if needed),
- *   and automatically settles any matching pending purchase/request item.
- * - New products: creates the product in inventory with audit log note (and settles any matching
- *   pending employee request of the same name).
+ * Adds new purchased products onto the Receive-to-Stock waiting list
+ * (created with 0 stock / out status — identical to approved employee new-product requests)
+ * so staff/admin can edit details, adjust received quantity, cancel, or receive them normally.
  */
-export async function receiveExtraItemsAndSync(
-  items: ExtraReceiveItemInput[],
-  sharedNote: string,
-  allProducts: Product[],
-  pendingPurchaseItems: PurchaseListItem[],
+export async function addExtraPendingProducts(
+  items: ExtraPendingProductInput[],
   onProgress?: (completed: number, total: number) => void,
-): Promise<ExtraReceiveResult> {
-  const note = sharedNote.trim() || 'รับสินค้าเพิ่มเติมเข้าคลัง';
+): Promise<ExtraPendingResult> {
   let succeeded = 0;
-  let updatedCount = 0;
-  let createdCount = 0;
   const failed: Array<{ name: string; reason: string }> = [];
   const total = items.length;
-
-  // Track latest quantities if the same product appears more than once
-  const runningQtyById = new Map<string, number>();
-  for (const prod of allProducts) {
-    runningQtyById.set(prod.id, prod.quantity);
-  }
-  const settledPendingIds = new Set<string>();
 
   for (let i = 0; i < total; i += 1) {
     const item = items[i];
     try {
-      if (item.kind === 'existing') {
-        const prod = allProducts.find((p) => p.id === item.productId);
-        if (!prod) {
-          throw new Error('ไม่พบสินค้าเดิมในระบบ');
-        }
+      const cleanName = item.productName.trim();
+      const cleanUnit =
+        item.trackingType === 'quantity' ? item.unit.trim() || 'ชิ้น' : 'ชิ้น';
 
-        const latestQty = runningQtyById.get(prod.id) ?? prod.quantity;
-        const effectiveProd: Product = { ...prod, quantity: latestQty };
+      const created = await createProductApi(
+        {
+          name: cleanName,
+          category: item.category,
+          trackingType: item.trackingType,
+          quantity: 0,
+          minStock: item.trackingType === 'quantity' ? Math.max(0, item.minStock) : 0,
+          unit: cleanUnit,
+          manualStatus: 'out',
+        },
+        'เพิ่มสินค้าใหม่รอรับเข้าคลัง',
+      );
 
-        const pendingMatch = pendingPurchaseItems.find(
-          (pending) =>
-            !settledPendingIds.has(pending.id) &&
-            ((pending.sourceType === 'restock' &&
-              pending.product?.id === prod.id) ||
-              (pending.sourceType === 'request' &&
-                pending.matchedProduct?.id === prod.id)),
-        );
-
-        if (pendingMatch) {
-          const syncedPending: PurchaseListItem =
-            pendingMatch.sourceType === 'restock'
-              ? { ...pendingMatch, product: effectiveProd }
-              : { ...pendingMatch, matchedProduct: effectiveProd };
-
-          await receivePurchaseItemAndSync(
-            syncedPending,
-            {
-              syncToInventory: true,
-              productName: effectiveProd.name,
-              trackingType: effectiveProd.trackingType,
-              receivedQuantity: item.receivedQuantity,
-              minStock: effectiveProd.minStock,
-              unit: effectiveProd.unit,
-              category: effectiveProd.category,
-              targetStatus: item.targetStatus,
-              note,
-            },
-            allProducts,
-          );
-          settledPendingIds.add(pendingMatch.id);
-          if (effectiveProd.trackingType === 'quantity') {
-            runningQtyById.set(
-              prod.id,
-              Number((latestQty + item.receivedQuantity).toFixed(2)),
-            );
-          }
-        } else {
-          if (effectiveProd.isHidden) {
-            setProductsHidden(allProducts, [effectiveProd.id], false);
-          }
-          if (effectiveProd.trackingType === 'quantity') {
-            const nextQty = Number(
-              (latestQty + item.receivedQuantity).toFixed(2),
-            );
-            await updateProductQuantityApi(effectiveProd.id, nextQty, note);
-            restoreSkippedRestockProduct(effectiveProd.id);
-            runningQtyById.set(prod.id, nextQty);
-          } else {
-            await updateProductStatusApi(
-              effectiveProd.id,
-              item.targetStatus,
-              note,
-            );
-            restoreSkippedRestockProduct(effectiveProd.id);
-          }
-        }
-
-        updatedCount += 1;
-        succeeded += 1;
-      } else {
-        const normalizedNewName = normalizeProductNameExact(item.productName);
-        const pendingReqMatch = pendingPurchaseItems.find(
-          (pending) =>
-            !settledPendingIds.has(pending.id) &&
-            pending.sourceType === 'request' &&
-            !pending.matchedProduct &&
-            normalizeProductNameExact(pending.productName) === normalizedNewName,
-        );
-
-        if (pendingReqMatch) {
-          await receivePurchaseItemAndSync(
-            pendingReqMatch,
-            {
-              syncToInventory: true,
-              productName: item.productName.trim(),
-              trackingType: item.trackingType,
-              receivedQuantity: item.receivedQuantity,
-              minStock: item.minStock,
-              unit: item.unit.trim() || 'ชิ้น',
-              category: item.category,
-              targetStatus: item.targetStatus,
-              note,
-            },
-            allProducts,
-          );
-          settledPendingIds.add(pendingReqMatch.id);
-        } else {
-          await createProductApi(
-            {
-              name: item.productName.trim(),
-              category: item.category,
-              trackingType: item.trackingType,
-              quantity: item.receivedQuantity,
-              minStock: item.minStock,
-              unit: item.trackingType === 'quantity' ? item.unit.trim() || 'ชิ้น' : 'ชิ้น',
-              manualStatus: item.targetStatus,
-            },
-            note,
-          );
-          if (item.trackingType === 'quantity' && item.unit.trim()) {
-            incrementUnitUsage(loadUnits(), item.unit.trim());
-          }
-        }
-
-        createdCount += 1;
-        succeeded += 1;
+      if (item.trackingType === 'quantity' && cleanUnit) {
+        incrementUnitUsage(loadUnits(), cleanUnit);
       }
+
+      setExtraReceiveMeta(
+        created.id,
+        item.trackingType === 'quantity' ? Math.max(1, item.plannedQuantity) : 1,
+      );
+      succeeded += 1;
     } catch (err) {
       failed.push({
         name: item.productName,
@@ -840,5 +829,5 @@ export async function receiveExtraItemsAndSync(
     onProgress?.(i + 1, total);
   }
 
-  return { succeeded, updatedCount, createdCount, failed };
+  return { succeeded, failed };
 }

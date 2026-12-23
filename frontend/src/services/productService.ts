@@ -303,14 +303,16 @@ export async function createProductsBulkApi(
 export async function updateProductApi(
   productId: string,
   values: ProductFormValues,
-  options?: { isAdmin?: boolean },
+  options?: { isAdmin?: boolean; note?: string },
 ): Promise<Product> {
   const isQuantity = values.trackingType === 'quantity';
   const isAdmin = options?.isAdmin ?? true;
+  const cleanNote = options?.note?.trim();
 
   const body: Record<string, unknown> = {
     name: values.name.trim(),
     category: mapFrontendCategoryToApi(values.category, values.categoryLabel),
+    ...(cleanNote ? { note: cleanNote } : {}),
   };
 
   if (values.imageUrl !== undefined) {

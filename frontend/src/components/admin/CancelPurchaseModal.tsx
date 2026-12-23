@@ -22,11 +22,12 @@ export default function CancelPurchaseModal({
 
   useEffect(() => {
     if (!item) return;
-    // Default checked when this is a brand-new 0-stock product created from a linked request
+    // Default checked when this is a brand-new 0-stock product created from a linked request or added from Receive page
     const isZeroStockFromRequest =
       item.sourceType === 'restock' &&
       Boolean(item.product) &&
-      Boolean(item.linkedRequests && item.linkedRequests.length > 0) &&
+      (Boolean(item.linkedRequests && item.linkedRequests.length > 0) ||
+        Boolean(item.isAddedFromReceive)) &&
       (item.product!.trackingType === 'quantity'
         ? item.product!.quantity === 0
         : getProductStatus(item.product!) === 'out');

@@ -9,29 +9,39 @@ import ReceivePurchaseModal, {
   type PurchaseListItem,
   type ReceivePurchasePayload,
 } from '../../components/admin/ReceivePurchaseModal';
+import ProductFormModal from '../../components/ProductFormModal';
 import UserLayout from '../../components/UserLayout';
 import { ListRowSkeletonList } from '../../components/SkeletonLoader';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
-import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import {
+  fetchProducts,
+  filterVisibleProducts,
+  updateProductApi,
+} from '../../services/productService';
+import {
+  addExtraPendingProducts,
   buildPurchaseList,
   cancelPurchaseItemAndSync,
   cancelPurchaseItemsBulk,
+  clearExtraReceiveMeta,
   getSkippedRestockProducts,
-  receiveExtraItemsAndSync,
   receivePurchaseItemAndSync,
   receivePurchaseItemsBulk,
   restoreAllSkippedRestockProducts,
   restoreSkippedRestockProduct,
   SKIPPED_RESTOCK_CHANGE_EVENT,
-  type ExtraReceiveItemInput,
+  type ExtraPendingProductInput,
 } from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   fetchAllRequests,
   fetchApprovedRequests,
 } from '../../services/requestService';
-import { getProductStatus, type Product } from '../../types/product';
+import {
+  getProductStatus,
+  type Product,
+  type ProductFormValues,
+} from '../../types/product';
 import type { ProductRequest } from '../../types/request';
 import './UserProductsPage.css';
 import './StaffReceivePage.css';
@@ -121,7 +131,7 @@ export default function StaffReceivePage({
   } | null>(null);
   const [bulkCancelError, setBulkCancelError] = useState<string | null>(null);
 
-  // Extra purchased items (direct receive modal)
+  // Extra new products added to the receive list
   const [extraReceiveOpen, setExtraReceiveOpen] = useState(false);
   const [isExtraReceiving, setIsExtraReceiving] = useState(false);
   const [extraProgress, setExtraProgress] = useState<{
@@ -129,6 +139,9 @@ export default function StaffReceivePage({
     total: number;
   } | null>(null);
   const [extraError, setExtraError] = useState<string | null>(null);
+
+  // Edit existing product directly from receive list row
+  const [editingRowProduct, setEditingRowProduct] = useState<Product | null>(null);
 
   const [skippedRev, setSkippedRev] = useState(0);
 
@@ -427,9 +440,8 @@ export default function StaffReceivePage({
     }
   };
 
-  const handleConfirmExtraReceive = async (
-    items: ExtraReceiveItemInput[],
-    sharedNote: string,
+  const handleConfirmAddExtraPending = async (
+    items: ExtraPendingProductInput[],
   ) => {
     if (isExtraReceiving || items.length === 0) return;
     setIsExtraReceiving(true);
@@ -437,51 +449,51 @@ export default function StaffReceivePage({
     setExtraProgress({ done: 0, total: items.length });
 
     try {
-      const result = await receiveExtraItemsAndSync(
-        items,
-        sharedNote,
-        products,
-        purchaseItems,
-        (done, total) => setExtraProgress({ done, total }),
+      const result = await addExtraPendingProducts(items, (done, total) =>
+        setExtraProgress({ done, total }),
       );
       setSkippedRev((rev) => rev + 1);
       await refreshData(false);
 
       if (result.failed.length === 0) {
-        if (items.length === 1) {
-          showToast(
-            `รับ "${items[0].productName}" เข้าคลังเพิ่มเติมเรียบร้อยแล้ว`,
-          );
-        } else {
-          const parts: string[] = [];
-          if (result.updatedCount > 0) {
-            parts.push(`เติมสต๊อกเดิม ${result.updatedCount}`);
-          }
-          if (result.createdCount > 0) {
-            parts.push(`เพิ่มสินค้าใหม่ ${result.createdCount}`);
-          }
-          showToast(
-            `รับสินค้าเพิ่มเติมเข้าคลัง ${result.succeeded} รายการเรียบร้อยแล้ว${
-              parts.length > 0 ? ` (${parts.join(' · ')})` : ''
-            }`,
-          );
-        }
+        showToast(
+          items.length === 1
+            ? `เพิ่ม "${items[0].productName}" เข้ารายการรอรับเข้าคลังแล้ว`
+            : `เพิ่มสินค้าใหม่ ${result.succeeded} รายการเข้ารายการรอรับเข้าคลังแล้ว`,
+        );
         setExtraReceiveOpen(false);
       } else {
         setExtraError(
-          `รับเข้าคลังสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
+          `เพิ่มสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
         );
       }
     } catch (err) {
       setExtraError(
         err instanceof Error
           ? err.message
-          : 'ไม่สามารถรับสินค้าเพิ่มเติมเข้าคลังได้',
+          : 'ไม่สามารถเพิ่มสินค้าใหม่ลงรายการรับเข้าคลังได้',
       );
     } finally {
       setIsExtraReceiving(false);
       setExtraProgress(null);
     }
+  };
+
+  const handleSubmitEditRowProduct = async (values: ProductFormValues) => {
+    if (!editingRowProduct) return;
+    const updated = await updateProductApi(editingRowProduct.id, values, {
+      isAdmin: true,
+    });
+    if (
+      (updated.trackingType === 'quantity' && updated.quantity > 0) ||
+      (updated.trackingType === 'status' && updated.manualStatus !== 'out')
+    ) {
+      clearExtraReceiveMeta(updated.id);
+    }
+    setEditingRowProduct(null);
+    setSkippedRev((rev) => rev + 1);
+    await refreshData(false);
+    showToast(`แก้ไขข้อมูล "${updated.name}" เรียบร้อยแล้ว`);
   };
 
   const pageMain = (
@@ -491,44 +503,118 @@ export default function StaffReceivePage({
         <p>รายการสินค้าที่ต้องเติมและคำขอที่แอดมินอนุมัติแล้ว</p>
       </header>
 
-      {/* Summary Card */}
-      <section
-        className="staff-receive-summary"
-        aria-label="สรุปรายการรอรับเข้าคลัง"
-        data-tour="receive-summary"
-      >
-        <div className="staff-receive-summary__main">
-          <span className="staff-receive-summary__icon" aria-hidden="true">
-            <PackageCheckIcon />
-          </span>
-          <div className="staff-receive-summary__text">
-            <div className="staff-receive-summary__count-row">
-              <span className="staff-receive-summary__count">
-                {purchaseItems.length}
-              </span>
-              <span className="staff-receive-summary__label">
-                รายการรอเติม / รับเข้าคลัง
+      {/* Top Overview + Add New Product CTA (mirrors Products page top row) */}
+      <div className="staff-receive-top-row">
+        <section
+          className="staff-receive-summary"
+          aria-label="สรุปรายการรอรับเข้าคลัง"
+          data-tour="receive-summary"
+        >
+          <div className="staff-receive-summary__main">
+            <span className="staff-receive-summary__icon" aria-hidden="true">
+              <PackageCheckIcon />
+            </span>
+            <div className="staff-receive-summary__text">
+              <div className="staff-receive-summary__count-row">
+                <span className="staff-receive-summary__count">
+                  {purchaseItems.length}
+                </span>
+                <span className="staff-receive-summary__label">
+                  รายการรอเติม / รับเข้าคลัง
+                </span>
+              </div>
+              <span className="staff-receive-summary__sub">
+                กด “รับเข้าคลัง” เมื่อของมาส่ง หรือ “ยกเลิก” หากไม่ได้ซื้อสินค้ามา
               </span>
             </div>
-            <span className="staff-receive-summary__sub">
-              กด “รับเข้าคลัง” เมื่อของมาส่ง “ยกเลิก” หากไม่ได้ซื้อ หรือ “+ เพิ่มสินค้า” หากมีของซื้อมาเพิ่ม
-            </span>
           </div>
+        </section>
+
+        <button
+          type="button"
+          className="staff-add-receive-btn"
+          onClick={() => {
+            setExtraError(null);
+            setExtraReceiveOpen(true);
+          }}
+        >
+          + เพิ่มสินค้า
+        </button>
+      </div>
+
+      {/* Search, Source Filter & Batch Mode Toggles */}
+      <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง" data-tour="receive-controls">
+        <div className="staff-receive-search">
+          <span className="staff-receive-search__icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          <input
+            type="search"
+            className="staff-receive-search__input"
+            placeholder="ค้นหาชื่อสินค้า หรือชื่อผู้ขอ..."
+            aria-label="ค้นหาชื่อสินค้า หรือชื่อผู้ขอ"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="staff-receive-search__clear"
+              onClick={() => setSearchQuery('')}
+              aria-label="ล้างคำค้นหา"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
-        <div className="staff-receive-summary__actions">
-          <button
-            type="button"
-            className="staff-add-receive-btn"
-            onClick={() => {
-              setExtraError(null);
-              setExtraReceiveOpen(true);
-            }}
+        <div className="staff-receive-toolbar-row">
+          <div
+            ref={chipIndicator.containerRef}
+            className={`staff-receive-chips sliding-track ${
+              chipIndicator.isReady ? 'staff-receive-chips--has-indicator' : ''
+            }`}
+            role="group"
+            aria-label="กรองที่มา"
           >
-            + เพิ่มสินค้า
-          </button>
+            <span
+              aria-hidden="true"
+              className={`sliding-pill sliding-pill--navy sliding-pill--round ${
+                chipIndicator.isAnimated ? 'sliding-pill--animated' : ''
+              } ${chipIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
+              style={chipIndicator.indicatorStyle}
+            />
+            <button
+              type="button"
+              className={`staff-receive-chip ${
+                sourceFilter === 'all' ? 'staff-receive-chip--active' : ''
+              }`}
+              onClick={() => setSourceFilter('all')}
+            >
+              ทั้งหมด ({counts.all})
+            </button>
+            <button
+              type="button"
+              className={`staff-receive-chip ${
+                sourceFilter === 'restock' ? 'staff-receive-chip--active' : ''
+              }`}
+              onClick={() => setSourceFilter('restock')}
+            >
+              เติมสต๊อก ({counts.restock})
+            </button>
+            <button
+              type="button"
+              className={`staff-receive-chip ${
+                sourceFilter === 'request' ? 'staff-receive-chip--active' : ''
+              }`}
+              onClick={() => setSourceFilter('request')}
+            >
+              คำขอพนักงาน ({counts.request})
+            </button>
+          </div>
+
           {filteredItems.length > 0 && (
-            <>
+            <div className="staff-receive-batch-actions">
               <button
                 type="button"
                 className={`multi-cancel-toggle-btn ${
@@ -547,7 +633,7 @@ export default function StaffReceivePage({
               >
                 {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'รับเข้าหลายรายการ'}
               </button>
-            </>
+            </div>
           )}
         </div>
       </section>
@@ -628,77 +714,6 @@ export default function StaffReceivePage({
         </div>
       )}
 
-          {/* Search & Source Filter */}
-          <section className="staff-receive-controls" aria-label="ค้นหาและตัวกรอง" data-tour="receive-controls">
-            <div className="staff-receive-search">
-              <span className="staff-receive-search__icon" aria-hidden="true">
-                <SearchIcon />
-              </span>
-              <input
-                type="search"
-                className="staff-receive-search__input"
-                placeholder="ค้นหาชื่อสินค้า หรือชื่อผู้ขอ..."
-                aria-label="ค้นหาชื่อสินค้า หรือชื่อผู้ขอ"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="staff-receive-search__clear"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="ล้างคำค้นหา"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            <div
-              ref={chipIndicator.containerRef}
-              className={`staff-receive-chips sliding-track ${
-                chipIndicator.isReady ? 'staff-receive-chips--has-indicator' : ''
-              }`}
-              role="group"
-              aria-label="กรองที่มา"
-            >
-              <span
-                aria-hidden="true"
-                className={`sliding-pill sliding-pill--navy sliding-pill--round ${
-                  chipIndicator.isAnimated ? 'sliding-pill--animated' : ''
-                } ${chipIndicator.isMoving ? 'sliding-pill--moving' : ''}`}
-                style={chipIndicator.indicatorStyle}
-              />
-              <button
-                type="button"
-                className={`staff-receive-chip ${
-                  sourceFilter === 'all' ? 'staff-receive-chip--active' : ''
-                }`}
-                onClick={() => setSourceFilter('all')}
-              >
-                ทั้งหมด ({counts.all})
-              </button>
-              <button
-                type="button"
-                className={`staff-receive-chip ${
-                  sourceFilter === 'restock' ? 'staff-receive-chip--active' : ''
-                }`}
-                onClick={() => setSourceFilter('restock')}
-              >
-                เติมสต๊อก ({counts.restock})
-              </button>
-              <button
-                type="button"
-                className={`staff-receive-chip ${
-                  sourceFilter === 'request' ? 'staff-receive-chip--active' : ''
-                }`}
-                onClick={() => setSourceFilter('request')}
-              >
-                คำขอพนักงาน ({counts.request})
-              </button>
-            </div>
-          </section>
-
           {/* Purchase / Receive List Card */}
           <section className="staff-receive-card" aria-label="รายการรอรับเข้าคลัง" data-tour="receive-list">
             <div className="staff-receive-card__head">
@@ -719,7 +734,7 @@ export default function StaffReceivePage({
                   <div className="staff-receive-empty__inner">
                     <span>ยังไม่มีรายการที่ต้องเติมหรือรอรับเข้าคลังในขณะนี้</span>
                     <span className="staff-receive-empty__hint">
-                      หากมีสินค้าที่ซื้อมาเพิ่มเติม สามารถกดปุ่ม “+ เพิ่มสินค้า” เพื่อรับเข้าคลังได้ทันที
+                      หากมีสินค้าใหม่ที่ซื้อมาเพิ่มเติม สามารถกดปุ่ม “+ เพิ่มสินค้า” เพื่อเพิ่มลงรายการรับเข้าคลังได้ทันที
                     </span>
                   </div>
                 )}
@@ -778,6 +793,11 @@ export default function StaffReceivePage({
                                 คำขอพนักงาน
                               </span>
                             )}
+                            {item.isAddedFromReceive && (
+                              <span className="staff-source-pill staff-source-pill--extra">
+                                ซื้อเพิ่ม
+                              </span>
+                            )}
                           </div>
                           <span className="staff-receive-row__sub">
                             {item.subDetail}
@@ -791,6 +811,15 @@ export default function StaffReceivePage({
                         </span>
                         {!isSelectable && (
                           <div className="staff-receive-row__btns">
+                            {item.product && (
+                              <button
+                                type="button"
+                                className="staff-edit-btn"
+                                onClick={() => setEditingRowProduct(item.product!)}
+                              >
+                                แก้ไข
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="staff-cancel-btn"
@@ -863,6 +892,7 @@ export default function StaffReceivePage({
     <>
       <ReceivePurchaseModal
         item={receivingItem}
+        existingProducts={products}
         isSubmitting={isReceiving}
         errorMessage={receiveError}
         onClose={() => {
@@ -921,7 +951,6 @@ export default function StaffReceivePage({
       <ExtraReceiveModal
         isOpen={extraReceiveOpen}
         products={products}
-        pendingPurchaseItems={purchaseItems}
         isSubmitting={isExtraReceiving}
         progress={extraProgress}
         errorMessage={extraError}
@@ -931,7 +960,16 @@ export default function StaffReceivePage({
             setExtraError(null);
           }
         }}
-        onConfirm={handleConfirmExtraReceive}
+        onConfirm={handleConfirmAddExtraPending}
+      />
+
+      <ProductFormModal
+        isOpen={Boolean(editingRowProduct)}
+        editingProduct={editingRowProduct}
+        existingProducts={products}
+        canEditAdminFields
+        onClose={() => setEditingRowProduct(null)}
+        onSubmit={handleSubmitEditRowProduct}
       />
 
       {toastMessage && (
