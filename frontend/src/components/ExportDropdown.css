@@ -7,9 +7,9 @@
 .export-trigger-btn {
   height: 44px;
   padding: 0 14px;
-  border: 1.5px solid #1d5fe0;
+  border: 1.5px solid var(--brand-primary);
   border-radius: 13px;
-  background-color: #1d5fe0;
+  background-color: var(--brand-primary);
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 700;
@@ -24,13 +24,13 @@
 }
 
 .export-trigger-btn:hover {
-  background-color: #174dc0;
-  border-color: #174dc0;
+  background-color: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
 }
 
 .export-trigger-btn--open {
-  background-color: #174dc0;
-  border-color: #174dc0;
+  background-color: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
 }
 
@@ -277,7 +277,7 @@
 .text-export-btn--download {
   background-color: #ffffff;
   border: 1.5px solid #2563eb;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 .text-export-btn--download:hover {
@@ -285,14 +285,14 @@
 }
 
 .text-export-btn--copy {
-  background-color: #1d5fe0;
+  background-color: var(--brand-primary);
   border: none;
   color: #ffffff;
   box-shadow: 0 8px 18px -6px rgba(29, 95, 224, 0.45);
 }
 
 .text-export-btn--copy:hover {
-  background-color: #174dc0;
+  background-color: var(--brand-primary-hover);
 }
 
 /* Shared Export Toast */

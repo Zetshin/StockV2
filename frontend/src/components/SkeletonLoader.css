@@ -1,0 +1,437 @@
+/* ==========================================================================
+   SiamIT Stock — Theme-Aware Shimmer Skeleton Loaders
+   Uses CSS design tokens from index.css for seamless Light & Dark support.
+   ========================================================================== */
+
+@keyframes sk-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.sk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sk-block {
+  display: block;
+  border-radius: 8px;
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.45s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.sk-pill {
+  border-radius: 999px;
+}
+
+.sk-circle {
+  border-radius: 999px;
+}
+
+.sk-card {
+  position: relative;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--surface-highlight), 0 6px 18px -12px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   1. Product Card Skeleton (matches ProductCard)
+   ========================================================================== */
+
+.sk-product-card {
+  padding: 16px 16px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-product-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4.5px;
+  background-color: var(--skeleton-base);
+}
+
+.sk-product-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sk-product-card__thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 13px;
+}
+
+.sk-product-card__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-product-card__title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sk-product-card__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.sk-product-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sk-product-card__stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   2. Overview Page Skeleton (matches AdminOverviewPage)
+   ========================================================================== */
+
+.sk-overview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-overview-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sk-kpi-card {
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-overview-analytics {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-donut-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sk-donut-body {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.sk-donut-ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+}
+
+.sk-donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-cat-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-cat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-cat-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sk-overview-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 11px;
+}
+
+.sk-overview-item {
+  padding: 14px 16px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-overview-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4.5px;
+  background-color: var(--skeleton-base);
+}
+
+.sk-overview-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   3. Request Card Skeleton (matches RequestCard & AdminRequestCard)
+   ========================================================================== */
+
+.sk-request-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-request-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sk-request-card__body {
+  padding: 14px;
+  border-radius: 13px;
+  background-color: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-request-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   4. List Rows & Day Group Skeleton (Receive / History / Reports)
+   ========================================================================== */
+
+.sk-list-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.sk-list-row:last-child {
+  border-bottom: none;
+}
+
+.sk-list-row__left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-list-row__title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sk-list-row__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sk-day-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-day-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-day-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   5. User Account Card Skeleton (matches AdminUsersPage)
+   ========================================================================== */
+
+.sk-user-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-user-card__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-user-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sk-user-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   6. Update Status Page Skeleton (matches UserUpdateStatusPage)
+   ========================================================================== */
+
+.sk-status-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-status-summary {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sk-status-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-status-choice {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+@media (min-width: 768px) {
+  .sk-product-card__thumb {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+  }
+
+  .sk-overview-wrap {
+    gap: 18px;
+  }
+
+  .sk-overview-kpi-grid {
+    gap: 16px;
+  }
+
+  .sk-kpi-card {
+    padding: 18px 20px;
+  }
+
+  .sk-overview-analytics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .sk-overview-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .sk-overview-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-block {
+    animation: none;
+  }
+}

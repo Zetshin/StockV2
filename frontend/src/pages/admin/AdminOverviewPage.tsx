@@ -4,25 +4,21 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import StockDonutChart, {
   type OverviewStatusFilter,
 } from '../../components/admin/StockDonutChart';
+import { OverviewSkeleton } from '../../components/SkeletonLoader';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
   getDisplayCategoryLabel,
   getProductStatus,
+  STATUS_LABELS,
   type Product,
   type StockStatus,
 } from '../../types/product';
 import './AdminOverviewPage.css';
 
-const OVERVIEW_BADGE_LABELS: Record<StockStatus, string> = {
-  in_stock: 'ปกติ',
-  low: 'ใกล้หมด',
-  out: 'หมด',
-};
-
 const FILTER_TITLES: Record<OverviewStatusFilter, string> = {
   all: 'สินค้าทั้งหมด',
-  normal: 'สินค้าปกติ',
+  normal: 'สินค้ามีพอ',
   restock: 'สินค้าต้องเติม',
   low: 'สินค้าใกล้หมด',
   out: 'สินค้าหมด',
@@ -219,6 +215,10 @@ export default function AdminOverviewPage() {
   return (
     <AdminLayout restockCount={stats.restockCount}>
       <main className="overview-page">
+        {isLoading && products.length === 0 ? (
+          <OverviewSkeleton />
+        ) : (
+        <>
         {/* Top 3 KPI Filter Cards */}
         <section className="overview-kpi-grid" aria-label="ตัวกรองภาพรวมสินค้า" data-tour="overview-kpi">
           <button
@@ -250,7 +250,7 @@ export default function AdminOverviewPage() {
             <span className="kpi-card__value kpi-card__value--green">
               {stats.normalCount}
             </span>
-            <span className="kpi-card__label">ปกติ</span>
+            <span className="kpi-card__label">มีพอ</span>
           </button>
 
           <button
@@ -374,11 +374,7 @@ export default function AdminOverviewPage() {
           aria-label="รายการสินค้าตามตัวกรอง"
           data-tour="overview-products"
         >
-          {isLoading ? (
-            <div className="overview-empty">
-              <p className="overview-empty__title">กำลังโหลดข้อมูลสินค้า...</p>
-            </div>
-          ) : loadError ? (
+          {loadError ? (
             <div className="overview-empty">
               <p className="overview-empty__title">{loadError}</p>
               <button
@@ -415,19 +411,25 @@ export default function AdminOverviewPage() {
                   <div className="overview-product-card__top">
                     <h3 className="overview-product-card__name">{product.name}</h3>
                     <span className={`overview-badge overview-badge--${st}`}>
-                      {OVERVIEW_BADGE_LABELS[st]}
+                      <span
+                        className={`overview-badge__dot overview-badge__dot--${st}`}
+                        aria-hidden="true"
+                      />
+                      <span>{STATUS_LABELS[st]}</span>
                     </span>
                   </div>
                   <p className="overview-product-card__meta">
                     {product.trackingType === 'quantity'
                       ? `เหลือ ${product.quantity} ${product.unit} · ขั้นต่ำ ${product.minStock} ${product.unit} · ${categoryLabel}`
-                      : `สถานะ: ${OVERVIEW_BADGE_LABELS[st]} · ${categoryLabel}`}
+                      : `สถานะ: ${STATUS_LABELS[st]} · ${categoryLabel}`}
                   </p>
                 </button>
               );
             })
           )}
         </section>
+        </>
+        )}
       </main>
     </AdminLayout>
   );

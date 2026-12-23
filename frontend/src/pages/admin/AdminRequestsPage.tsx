@@ -5,6 +5,7 @@ import AdminRequestCard from '../../components/admin/AdminRequestCard';
 import AdminReviewModal, {
   type ApproveProductConfig,
 } from '../../components/admin/AdminReviewModal';
+import { RequestCardSkeletonList } from '../../components/SkeletonLoader';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import {
   createProductApi,
@@ -395,9 +396,9 @@ export default function AdminRequestsPage() {
           data-tour="admin-req-content"
         >
         {isLoading ? (
-          <div className="admin-req-empty">
-            <p>กำลังโหลดคำขอสินค้า...</p>
-          </div>
+          <section className="admin-req-grid" aria-label="กำลังโหลดคำขอสินค้า">
+            <RequestCardSkeletonList count={3} label="กำลังโหลดคำขอสินค้า..." />
+          </section>
         ) : loadError ? (
           <div className="admin-req-empty">
             <p>{loadError}</p>

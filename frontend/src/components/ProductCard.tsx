@@ -275,10 +275,14 @@ export default function ProductCard({
 
             <div className="product-card__side">
               {isHidden ? (
-                <span className="status-badge status-badge--hidden">ไม่ใช้งาน</span>
+                <span className="status-badge status-badge--hidden">
+                  <span className="status-badge__dot status-badge__dot--hidden" aria-hidden="true" />
+                  <span>ไม่ใช้งาน</span>
+                </span>
               ) : readOnly ? (
                 <span className={`status-badge status-badge--${status}`}>
-                  {STATUS_LABELS[status]}
+                  <span className={`status-badge__dot status-badge__dot--${status}`} aria-hidden="true" />
+                  <span>{STATUS_LABELS[status]}</span>
                 </span>
               ) : (
                 <button
@@ -287,7 +291,8 @@ export default function ProductCard({
                   onClick={() => onOpenStatusPage(product)}
                   title="แตะเพื่ออัปเดตสถานะสินค้า"
                 >
-                  {STATUS_LABELS[status]}
+                  <span className={`status-badge__dot status-badge__dot--${status}`} aria-hidden="true" />
+                  <span>{STATUS_LABELS[status]}</span>
                 </button>
               )}
 

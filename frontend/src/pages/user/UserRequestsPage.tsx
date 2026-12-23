@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useNavigate } from 'react-router-dom';
 import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
 import RequestCard from '../../components/RequestCard';
+import { RequestCardSkeletonList } from '../../components/SkeletonLoader';
 import UnitCombobox from '../../components/UnitCombobox';
 import UserLayout from '../../components/UserLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -1163,9 +1164,7 @@ export default function UserRequestsPage() {
               {/* Request Cards Grid */}
               <section className="requests-grid" aria-label="รายการคำขอสินค้าของฉัน">
                 {isLoading ? (
-                  <div className="empty-state">
-                    <p className="empty-state__title">กำลังโหลดรายการคำขอ...</p>
-                  </div>
+                  <RequestCardSkeletonList count={3} label="กำลังโหลดรายการคำขอ..." />
                 ) : filteredRequests.length === 0 ? (
                   <div className="empty-state">
                     <p className="empty-state__title">ไม่พบรายการคำขอสินค้า</p>

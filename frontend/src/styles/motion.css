@@ -205,19 +205,19 @@
 }
 
 .sliding-pill--navy {
-  background: linear-gradient(180deg, #1b3a7a 0%, #132b5e 100%);
+  background: linear-gradient(180deg, #1b3a7a 0%, var(--brand-navy) 100%);
   box-shadow:
     inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
-    0 8px 18px -6px rgba(19, 43, 94, 0.48),
-    0 2px 6px -2px rgba(19, 43, 94, 0.24);
+    0 8px 18px -6px rgba(18, 43, 88, 0.48),
+    0 2px 6px -2px rgba(18, 43, 88, 0.24);
 }
 
 .sliding-pill--blue {
-  background: linear-gradient(180deg, #2b6ef2 0%, #1d5fe0 100%);
+  background: linear-gradient(180deg, #3b82f6 0%, var(--brand-primary) 100%);
   box-shadow:
     inset 0 1px 0.5px rgba(255, 255, 255, 0.3),
-    0 9px 20px -7px rgba(29, 95, 224, 0.54),
-    0 2px 6px -2px rgba(29, 95, 224, 0.26);
+    0 9px 20px -7px rgba(37, 99, 235, 0.52),
+    0 2px 6px -2px rgba(37, 99, 235, 0.26);
 }
 
 .sliding-pill--surface {

@@ -31,7 +31,7 @@ export default function StockDonutChart({
     color: string;
     label: string;
   }> = [
-    { key: 'normal', count: normalCount, color: '#15803d', label: 'ปกติ' },
+    { key: 'normal', count: normalCount, color: '#15803d', label: 'มีพอ' },
     { key: 'low', count: lowCount, color: '#eab308', label: 'ใกล้หมด' },
     { key: 'out', count: outCount, color: '#dc2626', label: 'หมด' },
   ];
@@ -63,7 +63,7 @@ export default function StockDonutChart({
             viewBox={`0 0 ${size} ${size}`}
             className="donut-svg"
             role="img"
-            aria-label={`สต๊อกปกติ ${normalPercent} เปอร์เซ็นต์`}
+            aria-label={`สต๊อกมีพอ ${normalPercent} เปอร์เซ็นต์`}
           >
             {/* Background track */}
             <circle
@@ -110,10 +110,10 @@ export default function StockDonutChart({
             type="button"
             className="donut-center-btn"
             onClick={() => toggleStatus('normal')}
-            aria-label={`กรองสินค้าปกติ ${normalPercent}%`}
+            aria-label={`กรองสินค้ามีพอ ${normalPercent}%`}
           >
             <span className="donut-center-btn__pct">{normalPercent}%</span>
-            <span className="donut-center-btn__label">ปกติ</span>
+            <span className="donut-center-btn__label">มีพอ</span>
           </button>
         </div>
 

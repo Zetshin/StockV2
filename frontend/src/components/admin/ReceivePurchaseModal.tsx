@@ -61,7 +61,7 @@ interface ReceivePurchaseModalProps {
 
 const TRACKING_OPTIONS: CustomSelectOption<TrackingType>[] = [
   { value: 'quantity', label: 'นับเป็นจำนวน (เทียบกับขั้นต่ำ)' },
-  { value: 'status', label: 'เลือกสถานะ (มีในสต๊อก / ใกล้หมด / หมด)' },
+  { value: 'status', label: 'เลือกสถานะ (มีพอ / ใกล้หมด / หมด)' },
 ];
 
 const TARGET_STATUS_OPTIONS: CustomSelectOption<StockStatus>[] = [

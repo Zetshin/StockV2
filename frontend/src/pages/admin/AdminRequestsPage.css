@@ -46,7 +46,7 @@
 }
 
 .admin-req-search__input:focus {
-  border-color: #132b5e;
+  border-color: var(--brand-navy);
   box-shadow: 0 0 0 3px rgba(19, 43, 94, 0.08);
 }
 
@@ -99,11 +99,11 @@
 
 .admin-req-tab:hover:not(.admin-req-tab--active) {
   background-color: #f8fafc;
-  color: #132b5e;
+  color: var(--brand-navy);
 }
 
 .admin-req-tab--active {
-  background-color: #132b5e;
+  background-color: var(--brand-navy);
   color: #ffffff;
   box-shadow: 0 6px 14px -6px rgba(19, 43, 94, 0.45);
 }
@@ -148,8 +148,8 @@
 }
 
 .admin-history-pill--active {
-  background-color: #132b5e;
-  border-color: #132b5e;
+  background-color: var(--brand-navy);
+  border-color: var(--brand-navy);
   color: #ffffff;
   box-shadow: 0 6px 12px -6px rgba(19, 43, 94, 0.45);
 }

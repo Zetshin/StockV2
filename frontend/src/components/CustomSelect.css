@@ -67,7 +67,7 @@
 
 .custom-select--outlined .custom-select__trigger:focus-visible,
 .custom-select--outlined .custom-select__trigger--open {
-  border-color: #132b5e;
+  border-color: var(--brand-navy);
   box-shadow: 0 0 0 3px rgba(19, 43, 94, 0.1);
 }
 

@@ -162,7 +162,7 @@
   border: 1px solid #bfdbfe;
   border-radius: 10px;
   background-color: #ffffff;
-  color: #1d5fe0;
+  color: var(--brand-primary);
   font-size: 0.82rem;
   font-weight: 700;
   display: inline-flex;
@@ -352,7 +352,7 @@
 .profile-modal__pw-toggle--open {
   background-color: #eff6ff;
   border-color: #93c5fd;
-  color: #1d5fe0;
+  color: var(--brand-primary);
   box-shadow: none;
 }
 
@@ -406,7 +406,7 @@
 }
 
 .profile-modal__eye-btn:hover {
-  color: #1d5fe0;
+  color: var(--brand-primary);
   background-color: rgba(29, 95, 224, 0.08);
 }
 
@@ -435,7 +435,7 @@
 .profile-modal__btn--cancel {
   background-color: #ffffff;
   border: 1.5px solid #2563eb;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 .profile-modal__btn--cancel:hover {
@@ -443,12 +443,12 @@
 }
 
 .profile-modal__btn--save {
-  background-color: #1d5fe0;
+  background-color: var(--brand-primary);
   border: none;
   color: #ffffff;
   box-shadow: 0 8px 18px -6px rgba(29, 95, 224, 0.45);
 }
 
 .profile-modal__btn--save:hover {
-  background-color: #174dc0;
+  background-color: var(--brand-primary-hover);
 }

@@ -36,7 +36,7 @@
   height: 46px;
   border: none;
   border-radius: 13px;
-  background-color: #1d5fe0;
+  background-color: var(--brand-primary);
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 700;
@@ -46,7 +46,7 @@
 }
 
 .add-user-cta:hover {
-  background-color: #174dc0;
+  background-color: var(--brand-primary-hover);
 }
 
 .add-user-cta:active {
@@ -313,7 +313,7 @@
 }
 
 .user-action-item--assigned .user-action-item__icon {
-  background-color: #1d5fe0;
+  background-color: var(--brand-primary);
   color: #ffffff;
 }
 

@@ -4,8 +4,8 @@
    ========================================================================== */
 
 :root[data-theme='dark'] body {
-  background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
-  color: #f1f5f9;
+  background: linear-gradient(180deg, var(--bg-page-start) 0%, var(--bg-page-end) 100%);
+  color: var(--text-primary);
 }
 
 /* Logos on dark surfaces */
@@ -21,7 +21,7 @@
 :root[data-theme='dark'] .user-shell,
 :root[data-theme='dark'] .admin-layout,
 :root[data-theme='dark'] .status-page {
-  background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+  background: linear-gradient(180deg, var(--bg-page-start) 0%, var(--bg-page-end) 100%);
 }
 
 /* ==========================================================================
@@ -346,9 +346,11 @@
 :root[data-theme='dark'] .profile-menu__popover,
 :root[data-theme='dark'] .notif-popover,
 :root[data-theme='dark'] .admin-notif-popover {
-  background-color: #162033;
-  border-color: #243247;
-  box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.7);
+  background-color: var(--surface-elevated);
+  border-color: var(--border-default);
+  box-shadow:
+    var(--surface-highlight),
+    0 22px 48px -12px rgba(0, 0, 0, 0.72);
 }
 
 :root[data-theme='dark'] .profile-menu__divider {
@@ -521,9 +523,11 @@
 :root[data-theme='dark'] .restock-card,
 :root[data-theme='dark'] .empty-state,
 :root[data-theme='dark'] .bulk-hide-bar {
-  background-color: #162033;
-  border-color: #243247;
-  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.45);
+  background-color: var(--surface-card);
+  border-color: var(--border-subtle);
+  box-shadow:
+    var(--surface-highlight),
+    0 8px 22px -12px rgba(0, 0, 0, 0.48);
 }
 
 :root[data-theme='dark'] .product-card:hover,
@@ -793,9 +797,11 @@
 :root[data-theme='dark'] .status-filter-menu,
 :root[data-theme='dark'] .date-popover,
 :root[data-theme='dark'] .custom-select__menu {
-  background-color: #162033;
-  border-color: #2b3b54;
-  box-shadow: 0 18px 38px -10px rgba(0, 0, 0, 0.6);
+  background-color: var(--surface-elevated);
+  border-color: var(--border-default);
+  box-shadow:
+    var(--surface-highlight),
+    0 18px 38px -10px rgba(0, 0, 0, 0.65);
 }
 
 :root[data-theme='dark'] .custom-select__trigger {
@@ -1149,9 +1155,11 @@
 :root[data-theme='dark'] .bulk-confirm-dialog,
 :root[data-theme='dark'] .user-delete-dialog,
 :root[data-theme='dark'] .text-export-modal {
-  background-color: #162033;
-  border: 1px solid #2b3b54;
-  box-shadow: 0 28px 60px -14px rgba(0, 0, 0, 0.68);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  box-shadow:
+    var(--surface-highlight),
+    0 28px 60px -14px rgba(0, 0, 0, 0.72);
 }
 
 :root[data-theme='dark'] .modal-title,

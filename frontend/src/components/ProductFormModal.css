@@ -101,7 +101,7 @@
 .modal-hide-link--restore {
   border-color: #bfdbfe;
   background: #eff6ff;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 .modal-hide-link--restore:hover {
@@ -268,7 +268,7 @@
 .modal-btn--cancel {
   background-color: #ffffff;
   border: 1.5px solid #2563eb;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 .modal-btn--cancel:hover {
@@ -276,14 +276,14 @@
 }
 
 .modal-btn--save {
-  background-color: #1d5fe0;
+  background-color: var(--brand-primary);
   border: none;
   color: #ffffff;
   box-shadow: 0 8px 18px -6px rgba(29, 95, 224, 0.48);
 }
 
 .modal-btn--save:hover {
-  background-color: #174dc0;
+  background-color: var(--brand-primary-hover);
 }
 
 .modal-btn:disabled {
@@ -643,7 +643,7 @@
 .modal-image-picker__btn--upload {
   border: 1px solid #bfdbfe;
   background-color: #ffffff;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 .modal-image-picker__btn--upload:hover:not(:disabled) {

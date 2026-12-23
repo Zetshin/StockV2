@@ -168,7 +168,7 @@
 }
 
 .review-modal__field input:focus {
-  border-color: #132b5e;
+  border-color: var(--brand-navy);
   box-shadow: 0 0 0 3px rgba(19, 43, 94, 0.1);
 }
 
@@ -185,7 +185,7 @@
 }
 
 .review-modal__field textarea:focus {
-  border-color: #132b5e;
+  border-color: var(--brand-navy);
   box-shadow: 0 0 0 3px rgba(19, 43, 94, 0.1);
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import UserLayout from '../../components/UserLayout';
+import { UpdateStatusSkeleton } from '../../components/SkeletonLoader';
 import {
   fetchProducts,
   filterVisibleProducts,
@@ -32,12 +33,12 @@ const STATUS_CHOICES: StatusChoice[] = [
   },
   {
     value: 'low',
-    title: 'ใกล้จะหมด',
+    title: 'ใกล้หมด',
     description: 'เหลือน้อยกว่าหรือเท่ากับขั้นต่ำที่กำหนด',
   },
   {
     value: 'in_stock',
-    title: 'มีในสต๊อก',
+    title: 'มีพอ',
     description: 'มีสินค้าคงเหลือเพียงพอ พร้อมใช้งาน',
   },
 ];
@@ -185,9 +186,7 @@ export default function UserUpdateStatusPage({
         </header>
 
         {isLoading ? (
-          <section className="status-not-found">
-            <p>กำลังโหลดข้อมูลสินค้า...</p>
-          </section>
+          <UpdateStatusSkeleton />
         ) : !product ? (
           <section className="status-not-found">
             <p>{errorMessage || 'ไม่พบข้อมูลสินค้าที่เลือก'}</p>

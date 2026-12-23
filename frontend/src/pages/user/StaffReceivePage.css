@@ -206,8 +206,8 @@
 }
 
 .staff-receive-chip--active {
-  background-color: #132b5e;
-  border-color: #132b5e;
+  background-color: var(--brand-navy);
+  border-color: var(--brand-navy);
   color: #ffffff;
 }
 

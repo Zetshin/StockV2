@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import UserLayout from '../../components/UserLayout';
+import { DayGroupSkeletonList } from '../../components/SkeletonLoader';
 import { useAuth } from '../../context/AuthContext';
 import {
   fetchMyStockHistory,
@@ -364,9 +365,7 @@ export default function UserHistoryPage() {
           {/* Date-Grouped History List */}
           <section className="history-groups" aria-label="รายการประวัติย้อนหลัง" data-tour="history-groups">
             {isLoading ? (
-              <div className="empty-state">
-                <p className="empty-state__title">กำลังโหลดประวัติ...</p>
-              </div>
+              <DayGroupSkeletonList count={2} label="กำลังโหลดประวัติ..." />
             ) : loadError ? (
               <div className="empty-state">
                 <p className="empty-state__title">โหลดข้อมูลไม่สำเร็จ</p>

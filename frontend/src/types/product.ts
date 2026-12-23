@@ -79,8 +79,8 @@ export const STATUS_LABELS: Record<StockStatus, string> = {
 
 export const STATUS_DETAIL_LABELS: Record<StockStatus, string> = {
   out: 'หมด',
-  low: 'ใกล้จะหมด',
-  in_stock: 'มีในสต๊อก',
+  low: 'ใกล้หมด',
+  in_stock: 'มีพอ',
 };
 
 export const UNIT_OPTIONS: string[] = [

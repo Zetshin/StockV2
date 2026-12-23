@@ -8,6 +8,10 @@ import DateRangeCalendarModal, {
 } from '../../components/admin/DateRangeCalendarModal';
 import ExportDropdown from '../../components/ExportDropdown';
 import {
+  DayGroupSkeletonList,
+  ListRowSkeletonList,
+} from '../../components/SkeletonLoader';
+import {
   CalendarIcon,
   ChevronDownIcon,
 } from '../../components/admin/ReportIcons';
@@ -188,6 +192,8 @@ export default function AdminReportsPage() {
   const [requests, setRequests] = useState<ProductRequest[]>([]);
   const [historyEntries, setHistoryEntries] = useState<StockHistoryEntry[]>([]);
   const [managedUsers, setManagedUsers] = useState<ManagedUser[]>([]);
+  const [isLoadingBase, setIsLoadingBase] = useState(true);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -211,6 +217,8 @@ export default function AdminReportsPage() {
       setManagedUsers(users);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ไม่สามารถโหลดข้อมูลรายงานได้');
+    } finally {
+      setIsLoadingBase(false);
     }
   }, [showToast]);
 
@@ -225,6 +233,8 @@ export default function AdminReportsPage() {
       setHistoryEntries(logs);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'ไม่สามารถโหลดประวัติการเปลี่ยนแปลงได้');
+    } finally {
+      setIsLoadingHistory(false);
     }
   }, [startDate, endDate, selectedStaffId, showToast]);
 
@@ -1263,7 +1273,9 @@ export default function AdminReportsPage() {
               </div>
 
               <div key={sourceFilter} className="tab-panel-transition">
-              {filteredPurchaseItems.length === 0 ? (
+              {isLoadingBase ? (
+                <ListRowSkeletonList count={4} label="กำลังโหลดรายการซื้อ..." />
+              ) : filteredPurchaseItems.length === 0 ? (
                 <div className="reports-empty-inline">
                   {searchQuery.trim() || sourceFilter !== 'all'
                     ? 'ไม่พบรายการที่ตรงกับตัวกรอง'
@@ -1415,7 +1427,9 @@ export default function AdminReportsPage() {
                 key={`${productCategoryFilter}-${productStatusFilter}-${productSort}-${includeHiddenProducts}`}
                 className="tab-panel-transition"
               >
-                {filteredAllProducts.length === 0 ? (
+                {isLoadingBase ? (
+                  <ListRowSkeletonList count={5} label="กำลังโหลดรายการสินค้าทั้งหมด..." />
+                ) : filteredAllProducts.length === 0 ? (
                   <div className="reports-empty-inline">
                     {searchQuery.trim() ||
                     productCategoryFilter !== 'all' ||
@@ -1473,7 +1487,11 @@ export default function AdminReportsPage() {
                             <span
                               className={`all-products-status-pill all-products-status-pill--${status}`}
                             >
-                              {STATUS_LABELS[status]}
+                              <span
+                                className={`all-products-status-pill__dot all-products-status-pill__dot--${status}`}
+                                aria-hidden="true"
+                              />
+                              <span>{STATUS_LABELS[status]}</span>
                             </span>
                           </div>
                         </li>
@@ -1586,7 +1604,9 @@ export default function AdminReportsPage() {
             </div>
 
             {/* Date-Grouped Change Cards */}
-            {groupedHistory.length === 0 ? (
+            {isLoadingHistory ? (
+              <DayGroupSkeletonList count={2} label="กำลังโหลดประวัติการเปลี่ยนแปลง..." />
+            ) : groupedHistory.length === 0 ? (
               <div className="reports-empty-box">
                 <p>ไม่พบประวัติการเปลี่ยนแปลงตามตัวกรองที่เลือก</p>
               </div>

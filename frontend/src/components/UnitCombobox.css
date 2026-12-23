@@ -205,7 +205,7 @@
   border: 1px dashed #93c5fd;
   border-radius: 10px;
   background-color: #f5f9ff;
-  color: #1d5fe0;
+  color: var(--brand-primary);
   font-size: 0.88rem;
   font-weight: 600;
   display: inline-flex;
@@ -263,14 +263,14 @@
 }
 
 .unit-combo__option--selected .unit-combo__option-name {
-  color: #1d5fe0;
+  color: var(--brand-primary);
   font-weight: 700;
 }
 
 .unit-combo__option-check {
   font-size: 0.84rem;
   font-weight: 700;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 /* Subtle Green Added Pill */

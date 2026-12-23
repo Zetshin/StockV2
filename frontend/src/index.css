@@ -1,18 +1,37 @@
 :root {
   color-scheme: light;
-  --bg-page-start: #edf3fc;
-  --bg-page-end: #e6eefb;
+  /* Page canvas — clean neutral slate-white so cards, photos & badges stand out */
+  --bg-page-start: #f5f7fb;
+  --bg-page-end: #edf2f9;
   --surface-card: #ffffff;
+  --surface-subtle: #f8fafd;
+  --surface-elevated: #ffffff;
+  --border-subtle: #e5ecf6;
+  --border-default: #d7e2f0;
+  --surface-highlight: none;
+
+  /* Unified Brand Palette (1 Primary Blue + 1 Deep Navy) */
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-primary-active: #1e40af;
+  --brand-primary-soft: #eff6ff;
+  --brand-primary-border: #bfdbfe;
   --brand-navy: #122b58;
   --brand-navy-hover: #0c2046;
   --brand-navy-active: #091836;
   --brand-title: #0b224b;
+
+  /* Typography */
   --text-primary: #111827;
   --text-secondary: #5c6b80;
   --text-muted: #8a97ab;
+
+  /* Form Controls */
   --input-bg: #f8fafd;
   --input-border: #dde5f0;
-  --input-focus: #122b58;
+  --input-focus: #2563eb;
+
+  /* Semantic Feedback */
   --error-text: #dc2626;
   --error-bg: #fef2f2;
   --error-border: #fecaca;
@@ -20,23 +39,60 @@
   --success-bg: #f0fdf4;
   --success-border: #bbf7d0;
   --divider: #edf1f7;
+
+  /* Semantic Stock Status Tokens */
+  --status-in-stock-dot: #16a34a;
+  --status-in-stock-bg: #dcfce7;
+  --status-in-stock-text: #15803d;
+  --status-low-dot: #f59e0b;
+  --status-low-bg: #fef3c7;
+  --status-low-text: #b45309;
+  --status-out-dot: #ef4444;
+  --status-out-bg: #fee2e2;
+  --status-out-text: #dc2626;
+  --status-hidden-dot: #64748b;
+  --status-hidden-bg: #f1f5f9;
+  --status-hidden-text: #475569;
+
+  /* Skeleton Loader */
+  --skeleton-base: #e7eef7;
+  --skeleton-highlight: #f5f8fd;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg-page-start: #0b1120;
+  /* 3-step Dark Surface Elevation (Canvas -> Card -> Elevated Modal/Popover) */
+  --bg-page-start: #0a101f;
   --bg-page-end: #0f172a;
-  --surface-card: #162033;
+  --surface-card: #152035;
+  --surface-subtle: #10192b;
+  --surface-elevated: #1b2942;
+  --border-subtle: #25354f;
+  --border-default: #334663;
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Unified Brand Palette (Dark Mode) */
+  --brand-primary: #3b82f6;
+  --brand-primary-hover: #2563eb;
+  --brand-primary-active: #1d4ed8;
+  --brand-primary-soft: rgba(59, 130, 246, 0.16);
+  --brand-primary-border: rgba(96, 165, 250, 0.34);
   --brand-navy: #2563eb;
   --brand-navy-hover: #1d4ed8;
   --brand-navy-active: #1e40af;
   --brand-title: #f1f5f9;
+
+  /* Typography */
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
+
+  /* Form Controls */
   --input-bg: #0f172a;
   --input-border: #334155;
   --input-focus: #60a5fa;
+
+  /* Semantic Feedback */
   --error-text: #f87171;
   --error-bg: rgba(239, 68, 68, 0.14);
   --error-border: rgba(248, 113, 113, 0.32);
@@ -44,6 +100,24 @@
   --success-bg: rgba(34, 197, 94, 0.14);
   --success-border: rgba(74, 222, 128, 0.32);
   --divider: #243247;
+
+  /* Semantic Stock Status Tokens (Dark Mode) */
+  --status-in-stock-dot: #4ade80;
+  --status-in-stock-bg: rgba(34, 197, 94, 0.18);
+  --status-in-stock-text: #86efac;
+  --status-low-dot: #fbbf24;
+  --status-low-bg: rgba(245, 158, 11, 0.18);
+  --status-low-text: #fcd34d;
+  --status-out-dot: #f87171;
+  --status-out-bg: rgba(239, 68, 68, 0.18);
+  --status-out-text: #fca5a5;
+  --status-hidden-dot: #94a3b8;
+  --status-hidden-bg: rgba(148, 163, 184, 0.18);
+  --status-hidden-text: #cbd5e1;
+
+  /* Skeleton Loader */
+  --skeleton-base: #1d2b44;
+  --skeleton-highlight: #2a3d5e;
 }
 
 *,

@@ -9,6 +9,7 @@ import ReceivePurchaseModal, {
   type ReceivePurchasePayload,
 } from '../../components/admin/ReceivePurchaseModal';
 import UserLayout from '../../components/UserLayout';
+import { ListRowSkeletonList } from '../../components/SkeletonLoader';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import {
@@ -626,7 +627,7 @@ export default function StaffReceivePage({
 
             <div key={sourceFilter} className="tab-panel-transition">
             {isLoading ? (
-              <div className="staff-receive-empty">กำลังโหลดรายการ...</div>
+              <ListRowSkeletonList count={4} label="กำลังโหลดรายการรอรับเข้าคลัง..." />
             ) : loadError ? (
               <div className="staff-receive-empty">{loadError}</div>
             ) : filteredItems.length === 0 ? (

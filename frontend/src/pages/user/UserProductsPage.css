@@ -1,7 +1,7 @@
 .user-shell {
   min-height: 100vh;
   width: 100%;
-  background: linear-gradient(180deg, #eff4fc 0%, #e9f0fb 100%);
+  background: linear-gradient(180deg, var(--bg-page-start) 0%, var(--bg-page-end) 100%);
   display: flex;
   flex-direction: column;
 }
@@ -117,18 +117,18 @@
   height: 46px;
   border: none;
   border-radius: 12px;
-  background-color: #0b60c7;
+  background-color: var(--brand-primary);
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 18px -8px rgba(11, 96, 199, 0.55);
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.5);
   transition: background-color 0.16s ease, transform 0.12s ease;
   white-space: nowrap;
 }
 
 .add-product-btn:hover {
-  background-color: #0951ab;
+  background-color: var(--brand-primary-hover);
 }
 
 .add-product-btn:active {

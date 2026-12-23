@@ -3,6 +3,7 @@ import AddUserModal from '../../components/admin/AddUserModal';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ChangePasswordModal from '../../components/admin/ChangePasswordModal';
 import EditUserModal from '../../components/admin/EditUserModal';
+import { UserCardSkeletonList } from '../../components/SkeletonLoader';
 import { useAuth } from '../../context/AuthContext';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
@@ -360,8 +361,8 @@ export default function AdminUsersPage() {
         </div>
 
         {isLoading ? (
-          <section className="admin-users-empty">
-            <p>กำลังโหลดรายชื่อผู้ใช้...</p>
+          <section className="admin-users-grid" aria-label="กำลังโหลดรายชื่อผู้ใช้">
+            <UserCardSkeletonList count={4} />
           </section>
         ) : loadError ? (
           <section className="admin-users-empty">

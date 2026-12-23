@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ProductCard from '../../components/ProductCard';
 import ProductFormModal from '../../components/ProductFormModal';
+import { ProductCardSkeletonList } from '../../components/SkeletonLoader';
 import StatusFilterDropdown, {
   type ProductStatusFilter,
 } from '../../components/StatusFilterDropdown';
@@ -703,9 +704,7 @@ export default function AdminProductsPage() {
         {/* Product List Grid */}
         <section className="admin-products-grid" aria-label="รายการสินค้า" data-tour="products-grid">
           {isLoading ? (
-            <div className="empty-state">
-              <p className="empty-state__title">กำลังโหลดรายการสินค้า...</p>
-            </div>
+            <ProductCardSkeletonList count={4} />
           ) : loadError ? (
             <div className="empty-state">
               <p className="empty-state__title">โหลดข้อมูลไม่สำเร็จ</p>

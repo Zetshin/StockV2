@@ -126,7 +126,7 @@
 }
 
 .user-modal__eye-btn:hover {
-  color: #1d5fe0;
+  color: var(--brand-primary);
   background-color: rgba(29, 95, 224, 0.08);
 }
 
@@ -196,7 +196,7 @@
 .user-modal__btn--cancel {
   background-color: #ffffff;
   border: 1.5px solid #2563eb;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 .user-modal__btn--cancel:hover {
@@ -204,12 +204,12 @@
 }
 
 .user-modal__btn--save {
-  background-color: #1d5fe0;
+  background-color: var(--brand-primary);
   border: none;
   color: #ffffff;
   box-shadow: 0 8px 18px -6px rgba(29, 95, 224, 0.45);
 }
 
 .user-modal__btn--save:hover {
-  background-color: #174dc0;
+  background-color: var(--brand-primary-hover);
 }

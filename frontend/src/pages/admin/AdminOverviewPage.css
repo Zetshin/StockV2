@@ -319,7 +319,8 @@
 .overview-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 11px;
+  gap: 6px;
+  padding: 4px 11px;
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
@@ -327,19 +328,38 @@
   flex-shrink: 0;
 }
 
+.overview-badge__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.overview-badge__dot--in_stock {
+  background-color: var(--status-in-stock-dot);
+}
+
+.overview-badge__dot--low {
+  background-color: var(--status-low-dot);
+}
+
+.overview-badge__dot--out {
+  background-color: var(--status-out-dot);
+}
+
 .overview-badge--in_stock {
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: var(--status-in-stock-bg);
+  color: var(--status-in-stock-text);
 }
 
 .overview-badge--low {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: var(--status-low-bg);
+  color: var(--status-low-text);
 }
 
 .overview-badge--out {
-  background-color: #fee2e2;
-  color: #dc2626;
+  background-color: var(--status-out-bg);
+  color: var(--status-out-text);
 }
 
 .overview-empty {

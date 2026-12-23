@@ -177,7 +177,7 @@
 
 .profile-menu__item:hover {
   background-color: #f1f5f9;
-  color: #1d5fe0;
+  color: var(--brand-primary);
 }
 
 .profile-menu__item--danger {
