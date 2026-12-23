@@ -391,7 +391,7 @@ function SceneBody({ sceneKey }: { sceneKey: TourSceneKey }) {
             <>
               <rect x="448" y="60" width="158" height="46" rx="12" fill="#122b58" />
               <text x="527" y="87" textAnchor="middle" fill="#ffffff" fontSize="10.2" fontWeight="800">
-                + เพิ่มสินค้าใหม่
+                + เพิ่มสินค้า
               </text>
             </>
           )}

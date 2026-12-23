@@ -4,6 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import BulkCancelPurchaseModal from '../../components/admin/BulkCancelPurchaseModal';
 import BulkReceiveModal from '../../components/admin/BulkReceiveModal';
 import CancelPurchaseModal from '../../components/admin/CancelPurchaseModal';
+import ExtraReceiveModal from '../../components/admin/ExtraReceiveModal';
 import ReceivePurchaseModal, {
   type PurchaseListItem,
   type ReceivePurchasePayload,
@@ -17,11 +18,13 @@ import {
   cancelPurchaseItemAndSync,
   cancelPurchaseItemsBulk,
   getSkippedRestockProducts,
+  receiveExtraItemsAndSync,
   receivePurchaseItemAndSync,
   receivePurchaseItemsBulk,
   restoreAllSkippedRestockProducts,
   restoreSkippedRestockProduct,
   SKIPPED_RESTOCK_CHANGE_EVENT,
+  type ExtraReceiveItemInput,
 } from '../../services/purchaseListService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
@@ -117,6 +120,15 @@ export default function StaffReceivePage({
     total: number;
   } | null>(null);
   const [bulkCancelError, setBulkCancelError] = useState<string | null>(null);
+
+  // Extra purchased items (direct receive modal)
+  const [extraReceiveOpen, setExtraReceiveOpen] = useState(false);
+  const [isExtraReceiving, setIsExtraReceiving] = useState(false);
+  const [extraProgress, setExtraProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const [extraError, setExtraError] = useState<string | null>(null);
 
   const [skippedRev, setSkippedRev] = useState(0);
 
@@ -415,6 +427,63 @@ export default function StaffReceivePage({
     }
   };
 
+  const handleConfirmExtraReceive = async (
+    items: ExtraReceiveItemInput[],
+    sharedNote: string,
+  ) => {
+    if (isExtraReceiving || items.length === 0) return;
+    setIsExtraReceiving(true);
+    setExtraError(null);
+    setExtraProgress({ done: 0, total: items.length });
+
+    try {
+      const result = await receiveExtraItemsAndSync(
+        items,
+        sharedNote,
+        products,
+        purchaseItems,
+        (done, total) => setExtraProgress({ done, total }),
+      );
+      setSkippedRev((rev) => rev + 1);
+      await refreshData(false);
+
+      if (result.failed.length === 0) {
+        if (items.length === 1) {
+          showToast(
+            `รับ "${items[0].productName}" เข้าคลังเพิ่มเติมเรียบร้อยแล้ว`,
+          );
+        } else {
+          const parts: string[] = [];
+          if (result.updatedCount > 0) {
+            parts.push(`เติมสต๊อกเดิม ${result.updatedCount}`);
+          }
+          if (result.createdCount > 0) {
+            parts.push(`เพิ่มสินค้าใหม่ ${result.createdCount}`);
+          }
+          showToast(
+            `รับสินค้าเพิ่มเติมเข้าคลัง ${result.succeeded} รายการเรียบร้อยแล้ว${
+              parts.length > 0 ? ` (${parts.join(' · ')})` : ''
+            }`,
+          );
+        }
+        setExtraReceiveOpen(false);
+      } else {
+        setExtraError(
+          `รับเข้าคลังสำเร็จ ${result.succeeded} รายการ · ไม่สำเร็จ ${result.failed.length} รายการ (${result.failed.map((f) => f.name).join(', ')})`,
+        );
+      }
+    } catch (err) {
+      setExtraError(
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถรับสินค้าเพิ่มเติมเข้าคลังได้',
+      );
+    } finally {
+      setIsExtraReceiving(false);
+      setExtraProgress(null);
+    }
+  };
+
   const pageMain = (
     <main className="staff-receive-page">
       <header className="staff-receive-page__heading">
@@ -442,33 +511,45 @@ export default function StaffReceivePage({
               </span>
             </div>
             <span className="staff-receive-summary__sub">
-              กด “รับเข้าคลัง” เมื่อของมาส่ง หรือ “ยกเลิก” หากไม่ได้ซื้อสินค้ามา
+              กด “รับเข้าคลัง” เมื่อของมาส่ง “ยกเลิก” หากไม่ได้ซื้อ หรือ “+ เพิ่มสินค้า” หากมีของซื้อมาเพิ่ม
             </span>
           </div>
         </div>
 
-        {filteredItems.length > 0 && (
-          <div className="staff-receive-summary__actions">
-            <button
-              type="button"
-              className={`multi-cancel-toggle-btn ${
-                selectMode === 'cancel' ? 'multi-cancel-toggle-btn--active' : ''
-              }`}
-              onClick={() => toggleSelectionMode('cancel')}
-            >
-              {selectMode === 'cancel' ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
-            </button>
-            <button
-              type="button"
-              className={`multi-receive-toggle-btn ${
-                selectMode === 'receive' ? 'multi-receive-toggle-btn--active' : ''
-              }`}
-              onClick={() => toggleSelectionMode('receive')}
-            >
-              {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'รับเข้าหลายรายการ'}
-            </button>
-          </div>
-        )}
+        <div className="staff-receive-summary__actions">
+          <button
+            type="button"
+            className="staff-add-receive-btn"
+            onClick={() => {
+              setExtraError(null);
+              setExtraReceiveOpen(true);
+            }}
+          >
+            + เพิ่มสินค้า
+          </button>
+          {filteredItems.length > 0 && (
+            <>
+              <button
+                type="button"
+                className={`multi-cancel-toggle-btn ${
+                  selectMode === 'cancel' ? 'multi-cancel-toggle-btn--active' : ''
+                }`}
+                onClick={() => toggleSelectionMode('cancel')}
+              >
+                {selectMode === 'cancel' ? 'ปิดโหมดยกเลิก' : 'ยกเลิกหลายรายการ'}
+              </button>
+              <button
+                type="button"
+                className={`multi-receive-toggle-btn ${
+                  selectMode === 'receive' ? 'multi-receive-toggle-btn--active' : ''
+                }`}
+                onClick={() => toggleSelectionMode('receive')}
+              >
+                {selectMode === 'receive' ? 'ปิดโหมดรับเข้า' : 'รับเข้าหลายรายการ'}
+              </button>
+            </>
+          )}
+        </div>
       </section>
 
       {selectMode !== 'none' && filteredItems.length > 0 && (
@@ -632,9 +713,16 @@ export default function StaffReceivePage({
               <div className="staff-receive-empty">{loadError}</div>
             ) : filteredItems.length === 0 ? (
               <div className="staff-receive-empty">
-                {searchQuery.trim() || sourceFilter !== 'all'
-                  ? 'ไม่พบรายการที่ตรงกับตัวกรอง'
-                  : 'ยังไม่มีรายการที่ต้องเติมหรือรอรับเข้าคลังในขณะนี้'}
+                {searchQuery.trim() || sourceFilter !== 'all' ? (
+                  'ไม่พบรายการที่ตรงกับตัวกรอง'
+                ) : (
+                  <div className="staff-receive-empty__inner">
+                    <span>ยังไม่มีรายการที่ต้องเติมหรือรอรับเข้าคลังในขณะนี้</span>
+                    <span className="staff-receive-empty__hint">
+                      หากมีสินค้าที่ซื้อมาเพิ่มเติม สามารถกดปุ่ม “+ เพิ่มสินค้า” เพื่อรับเข้าคลังได้ทันที
+                    </span>
+                  </div>
+                )}
               </div>
             ) : (
               <ul className="staff-receive-list">
@@ -828,6 +916,22 @@ export default function StaffReceivePage({
           }
         }}
         onConfirm={handleConfirmBulkCancel}
+      />
+
+      <ExtraReceiveModal
+        isOpen={extraReceiveOpen}
+        products={products}
+        pendingPurchaseItems={purchaseItems}
+        isSubmitting={isExtraReceiving}
+        progress={extraProgress}
+        errorMessage={extraError}
+        onClose={() => {
+          if (!isExtraReceiving) {
+            setExtraReceiveOpen(false);
+            setExtraError(null);
+          }
+        }}
+        onConfirm={handleConfirmExtraReceive}
       />
 
       {toastMessage && (

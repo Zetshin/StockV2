@@ -41,6 +41,30 @@
   gap: 8px;
 }
 
+.staff-add-receive-btn {
+  height: 36px;
+  padding: 0 15px;
+  border: none;
+  border-radius: 10px;
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(29, 95, 224, 0.52);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.staff-add-receive-btn:hover {
+  background-color: var(--brand-primary-hover);
+}
+
+.staff-add-receive-btn:active {
+  transform: scale(0.98);
+}
+
 .staff-receive-all-btn {
   height: 36px;
   padding: 0 14px;
@@ -412,6 +436,19 @@
   font-size: 0.88rem;
   font-weight: 600;
   color: #64748b;
+}
+
+.staff-receive-empty__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.staff-receive-empty__hint {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #94a3b8;
 }
 
 @media (min-width: 768px) {

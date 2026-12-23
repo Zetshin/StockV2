@@ -555,7 +555,7 @@ export default function UserProductsPage() {
                 data-tour="products-add-btn"
                 onClick={handleOpenAddModal}
               >
-                + เพิ่มสินค้าใหม่
+                + เพิ่มสินค้า
               </button>
             )}
           </div>
@@ -880,7 +880,7 @@ export default function UserProductsPage() {
                     ? 'หากคุณตั้งสินค้าเป็นไม่ใช้งาน รายการจะมาแสดงที่นี่เพื่อให้สามารถนำกลับมาใช้งานใหม่ได้'
                     : isReadOnly
                       ? 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือตัวกรองสถานะ'
-                      : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"'}
+                      : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้า"'}
                 </p>
               </div>
             ) : (
@@ -962,11 +962,15 @@ export default function UserProductsPage() {
         <ProductFormModal
           isOpen={modalOpen}
           editingProduct={editingProduct}
+          existingProducts={products}
           defaultCategory={defaultModalCategory}
           canEditAdminFields={canManageStock}
           onClose={() => {
             setModalOpen(false);
             setEditingProduct(null);
+          }}
+          onSelectExistingProduct={(target) => {
+            setEditingProduct(target);
           }}
           onSubmit={handleSubmitModal}
           onSubmitMultiple={handleSubmitMultipleModal}

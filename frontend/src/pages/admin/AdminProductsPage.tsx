@@ -493,7 +493,7 @@ export default function AdminProductsPage() {
               setModalOpen(true);
             }}
           >
-            + เพิ่มสินค้าใหม่
+            + เพิ่มสินค้า
           </button>
         </div>
 
@@ -746,7 +746,7 @@ export default function AdminProductsPage() {
               <p className="empty-state__desc">
                 {showHiddenOnly
                   ? 'หากคุณตั้งสินค้าเป็นไม่ใช้งาน รายการจะมาแสดงที่นี่เพื่อให้สามารถนำกลับมาใช้งานใหม่ได้'
-                  : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้าใหม่"'}
+                  : 'ลองเปลี่ยนคำค้นหา หมวดหมู่ หรือกด "+ เพิ่มสินค้า"'}
               </p>
             </div>
           ) : (
@@ -820,10 +820,14 @@ export default function AdminProductsPage() {
       <ProductFormModal
         isOpen={modalOpen}
         editingProduct={editingProduct}
+        existingProducts={products}
         defaultCategory={defaultModalCategory}
         onClose={() => {
           setModalOpen(false);
           setEditingProduct(null);
+        }}
+        onSelectExistingProduct={(target) => {
+          setEditingProduct(target);
         }}
         onSubmit={handleSubmitModal}
         onSubmitMultiple={handleSubmitMultipleModal}

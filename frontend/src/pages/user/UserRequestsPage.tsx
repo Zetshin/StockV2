@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CustomSelect, { type CustomSelectOption } from '../../components/CustomSelect';
+import ProductNameCombobox from '../../components/ProductNameCombobox';
 import RequestCard from '../../components/RequestCard';
 import { RequestCardSkeletonList } from '../../components/SkeletonLoader';
 import UnitCombobox from '../../components/UnitCombobox';
 import UserLayout from '../../components/UserLayout';
 import { useAuth } from '../../context/AuthContext';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
+import type { ProductNameCandidate } from '../../services/productNameMatchService';
 import { fetchProducts, filterVisibleProducts } from '../../services/productService';
 import { useRealtimeSync } from '../../services/realtimeService';
 import {
@@ -312,6 +314,33 @@ export default function UserRequestsPage() {
     ],
     [visibleProducts],
   );
+
+  const productNameCandidates = useMemo<ProductNameCandidate[]>(() => {
+    const items: ProductNameCandidate[] = [];
+    for (const draft of draftItems) {
+      items.push({
+        id: draft.localId,
+        name: draft.productName,
+        subtitle: `${draft.quantity} ${draft.unit}`,
+        badge: 'ในรายการคำขอ',
+        source: 'draft',
+      });
+    }
+    for (const prod of visibleProducts) {
+      const st = getProductStatus(prod);
+      const stockText =
+        prod.trackingType === 'quantity'
+          ? `คงเหลือ ${prod.quantity} ${prod.unit}`
+          : STATUS_LABELS[st];
+      items.push({
+        id: prod.id,
+        name: prod.name,
+        subtitle: `${getDisplayCategoryLabel(prod)} · ${stockText}`,
+        source: 'stock',
+      });
+    }
+    return items;
+  }, [draftItems, visibleProducts]);
 
   const filteredRequests = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -815,13 +844,29 @@ export default function UserRequestsPage() {
                         <label htmlFor="req-product-name">
                           ชื่อสินค้า <span className="req-required">*</span>
                         </label>
-                        <input
+                        <ProductNameCombobox
                           id="req-product-name"
-                          type="text"
-                          placeholder="เช่น น้ำดื่ม 600 มล."
                           value={productName}
-                          onChange={(e) => {
-                            setProductName(e.target.value);
+                          candidates={productNameCandidates}
+                          placeholder="ค้นหาหรือพิมพ์ชื่อสินค้า เช่น น้ำดื่ม 600 มล."
+                          hasError={Boolean(formErrors.productName)}
+                          disabled={isSubmitting}
+                          variant="outlined"
+                          existingActionVerb="use"
+                          createNewLabel="สร้างสินค้าใหม่"
+                          confirmedSuffix="เป็นสินค้าใหม่"
+                          selectListItemDirectly
+                          canPickExisting={(candidate) => candidate.source === 'stock'}
+                          onPickExisting={(candidate) => {
+                            if (candidate.source !== 'stock') return;
+                            setItemMode('existing');
+                            setSelectedProductId(candidate.id);
+                            setProductName('');
+                            setFormErrors({});
+                            showToast(`เลือกสินค้าเดิม "${candidate.name}" จากคลังแล้ว`);
+                          }}
+                          onChange={(nextValue) => {
+                            setProductName(nextValue);
                             if (formErrors.productName) {
                               setFormErrors((prev) => ({
                                 ...prev,
@@ -829,7 +874,6 @@ export default function UserRequestsPage() {
                               }));
                             }
                           }}
-                          className={formErrors.productName ? 'has-error' : ''}
                         />
                         {formErrors.productName && (
                           <span className="req-field-error" role="alert">

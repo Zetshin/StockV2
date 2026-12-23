@@ -1,4 +1,15 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
+import {
+  normalizeProductNameExact,
+  type ProductNameCandidate,
+} from '../services/productNameMatchService';
 import {
   incrementUnitUsage,
   loadUnits,
@@ -6,8 +17,11 @@ import {
 } from '../services/unitService';
 import {
   CATEGORY_LABELS,
+  getDisplayCategoryLabel,
+  getProductStatus,
   PRODUCT_CATEGORY_OPTIONS,
   STATUS_DETAIL_LABELS,
+  STATUS_LABELS,
   type Product,
   type ProductCategory,
   type ProductFormValues,
@@ -21,6 +35,7 @@ import CameraCaptureModal, {
 } from './CameraCaptureModal';
 import CustomSelect, { type CustomSelectOption } from './CustomSelect';
 import ImageCropModal from './ImageCropModal';
+import ProductNameCombobox from './ProductNameCombobox';
 import UnitCombobox from './UnitCombobox';
 import './ProductFormModal.css';
 
@@ -41,9 +56,11 @@ interface ProductFormErrors {
 interface ProductFormModalProps {
   isOpen: boolean;
   editingProduct: Product | null;
+  existingProducts?: Product[];
   defaultCategory?: ProductCategory;
   canEditAdminFields?: boolean;
   onClose: () => void;
+  onSelectExistingProduct?: (product: Product) => void;
   onSubmit: (values: ProductFormValues) => Promise<void> | void;
   onSubmitMultiple?: (items: ProductFormValues[]) => Promise<void> | void;
   onDelete?: (productId: string) => Promise<void> | void;
@@ -175,9 +192,11 @@ function stripLocalId({ localId: _localId, ...rest }: DraftProductItem): Product
 export default function ProductFormModal({
   isOpen,
   editingProduct,
+  existingProducts = [],
   defaultCategory = 'uncategorized',
   canEditAdminFields = true,
   onClose,
+  onSelectExistingProduct,
   onSubmit,
   onSubmitMultiple,
   onDelete,
@@ -257,6 +276,43 @@ export default function ProductFormModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, cropSource, isCameraOpen, isSubmitting, onClose]);
 
+  const productNameCandidates = useMemo<ProductNameCandidate[]>(() => {
+    const items: ProductNameCandidate[] = [];
+
+    for (const draft of draftItems) {
+      if (draft.localId === editingDraftId) continue;
+      items.push({
+        id: draft.localId,
+        name: draft.name,
+        subtitle:
+          draft.trackingType === 'quantity'
+            ? `${CATEGORY_LABELS[draft.category]} · ${draft.quantity} ${draft.unit}`
+            : `${CATEGORY_LABELS[draft.category]} · ${STATUS_DETAIL_LABELS[draft.manualStatus]}`,
+        badge: 'เตรียมเพิ่ม',
+        source: 'draft',
+      });
+    }
+
+    for (const prod of existingProducts) {
+      if (editingProduct && prod.id === editingProduct.id) continue;
+      const categoryText = getDisplayCategoryLabel(prod);
+      const stockText =
+        prod.trackingType === 'quantity'
+          ? `คงเหลือ ${prod.quantity} ${prod.unit}`
+          : STATUS_LABELS[getProductStatus(prod)];
+      items.push({
+        id: prod.id,
+        name: prod.name,
+        subtitle: `${categoryText} · ${stockText}`,
+        badge: prod.isHidden ? 'ไม่ใช้งาน' : undefined,
+        source: 'stock',
+        isHidden: prod.isHidden,
+      });
+    }
+
+    return items;
+  }, [draftItems, editingDraftId, existingProducts, editingProduct]);
+
   if (!isOpen) return null;
 
   const isEditMode = Boolean(editingProduct);
@@ -292,15 +348,26 @@ export default function ProductFormModal({
 
     if (!trimmedName) {
       nextErrors.name = 'กรุณากรอกชื่อสินค้า';
-    } else if (checkDuplicateInDrafts) {
-      const normalized = trimmedName.toLowerCase();
-      const duplicate = draftItems.find(
+    } else {
+      const normalized = normalizeProductNameExact(trimmedName);
+      const duplicateInStock = existingProducts.find(
         (item) =>
-          item.localId !== editingDraftId &&
-          item.name.trim().toLowerCase() === normalized,
+          item.id !== editingProduct?.id &&
+          normalizeProductNameExact(item.name) === normalized,
       );
-      if (duplicate) {
-        nextErrors.name = `มีสินค้า "${trimmedName}" อยู่ในรายการที่เตรียมเพิ่มแล้ว`;
+      if (duplicateInStock) {
+        nextErrors.name = duplicateInStock.isHidden
+          ? `มีสินค้า "${duplicateInStock.name}" อยู่ในระบบแล้ว (ตั้งเป็นไม่ใช้งาน)`
+          : `มีสินค้า "${duplicateInStock.name}" อยู่ในระบบแล้ว กรุณาใช้ชื่ออื่นหรือแก้ไขสินค้าเดิม`;
+      } else if (checkDuplicateInDrafts) {
+        const duplicate = draftItems.find(
+          (item) =>
+            item.localId !== editingDraftId &&
+            normalizeProductNameExact(item.name) === normalized,
+        );
+        if (duplicate) {
+          nextErrors.name = `มีสินค้า "${duplicate.name}" อยู่ในรายการที่เตรียมเพิ่มแล้ว`;
+        }
       }
     }
 
@@ -800,23 +867,48 @@ export default function ProductFormModal({
             <label htmlFor="product-name">
               ชื่อสินค้า <span className="modal-required">*</span>
             </label>
-            <input
-              ref={nameInputRef}
+            <ProductNameCombobox
               id="product-name"
-              type="text"
-              className={`modal-input modal-input--highlight ${
-                fieldErrors.name ? 'modal-input--error' : ''
-              }`}
-              placeholder="เช่น น้ำดื่ม 600 มล."
+              inputRef={nameInputRef}
               value={name}
-              onChange={(e) => {
-                setName(e.target.value);
+              candidates={productNameCandidates}
+              placeholder="ค้นหาหรือพิมพ์ชื่อสินค้า เช่น น้ำดื่ม 600 มล."
+              hasError={Boolean(fieldErrors.name)}
+              disabled={isSubmitting}
+              autoFocus
+              variant="highlight"
+              existingActionVerb="edit"
+              createNewLabel={isEditMode ? 'ยืนยันใช้ชื่อนี้' : 'สร้างสินค้าใหม่'}
+              confirmedSuffix={isEditMode ? '' : 'เป็นสินค้าใหม่'}
+              canPickExisting={(candidate) => {
+                if (candidate.source === 'draft') return true;
+                return (
+                  !isEditMode &&
+                  draftItems.length === 0 &&
+                  Boolean(onSelectExistingProduct)
+                );
+              }}
+              onPickExisting={(candidate) => {
+                if (candidate.source === 'draft') {
+                  const targetDraft = draftItems.find(
+                    (item) => item.localId === candidate.id,
+                  );
+                  if (targetDraft) handleEditDraft(targetDraft);
+                  return;
+                }
+                if (!onSelectExistingProduct) return;
+                const targetProduct = existingProducts.find(
+                  (item) => item.id === candidate.id,
+                );
+                if (targetProduct) {
+                  onSelectExistingProduct(targetProduct);
+                }
+              }}
+              onChange={(nextValue) => {
+                setName(nextValue);
                 clearFieldError('name');
                 if (error) setError(null);
               }}
-              aria-invalid={Boolean(fieldErrors.name)}
-              disabled={isSubmitting}
-              autoFocus
             />
             {fieldErrors.name && (
               <span className="modal-field-error" role="alert">
