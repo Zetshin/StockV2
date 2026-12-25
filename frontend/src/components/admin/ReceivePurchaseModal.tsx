@@ -88,7 +88,7 @@ const CATEGORY_OPTIONS: CustomSelectOption<ProductCategory>[] = [
 
 function computePreviewStatus(nextQty: number, minStock: number): StockStatus {
   if (nextQty <= 0) return 'out';
-  if (nextQty <= minStock) return 'low';
+  if (nextQty < minStock) return 'low';
   return 'in_stock';
 }
 

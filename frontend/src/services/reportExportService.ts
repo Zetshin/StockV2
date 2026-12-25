@@ -1099,11 +1099,11 @@ function buildManualPdfPrintHtml(options: PdfManualOptions): string {
                     ? `<div class="manual-pdf-status-grid">
                         <div class="manual-pdf-status manual-pdf-status--green">
                           <span class="doc-badge doc-badge--green">มีพอ / ปกติ</span>
-                          <span>จำนวนคงเหลือมากกว่าขั้นต่ำ พร้อมใช้งาน</span>
+                          <span>จำนวนคงเหลือมากกว่าหรือเท่ากับขั้นต่ำ พร้อมใช้งาน</span>
                         </div>
                         <div class="manual-pdf-status manual-pdf-status--amber">
                           <span class="doc-badge doc-badge--amber">ใกล้หมด</span>
-                          <span>คงเหลือน้อยกว่าหรือเท่ากับขั้นต่ำ ควรเตรียมสั่งซื้อ</span>
+                          <span>คงเหลือน้อยกว่าขั้นต่ำ ควรเตรียมสั่งซื้อ</span>
                         </div>
                         <div class="manual-pdf-status manual-pdf-status--red">
                           <span class="doc-badge doc-badge--red">หมด</span>

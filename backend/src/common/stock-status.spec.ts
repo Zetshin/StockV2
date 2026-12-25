@@ -44,6 +44,14 @@ describe('computeStockStatus', () => {
         currentQty: 10,
         minQty: 10,
       }),
+    ).toBe('NORMAL');
+    expect(
+      computeStockStatus({
+        countMethod: 'QUANTITY',
+        currentStatus: null,
+        currentQty: 9,
+        minQty: 10,
+      }),
     ).toBe('LOW');
     expect(
       computeStockStatus({
@@ -51,6 +59,14 @@ describe('computeStockStatus', () => {
         currentStatus: null,
         currentQty: 0,
         minQty: 10,
+      }),
+    ).toBe('OUT_OF_STOCK');
+    expect(
+      computeStockStatus({
+        countMethod: 'QUANTITY',
+        currentStatus: null,
+        currentQty: 0,
+        minQty: 0,
       }),
     ).toBe('OUT_OF_STOCK');
   });
@@ -61,6 +77,14 @@ describe('computeStockStatus', () => {
         countMethod: 'QUANTITY',
         currentStatus: null,
         currentQty: 12,
+        minQty: 6,
+      }),
+    ).toBe(false);
+    expect(
+      needsRestock({
+        countMethod: 'QUANTITY',
+        currentStatus: null,
+        currentQty: 6,
         minQty: 6,
       }),
     ).toBe(false);

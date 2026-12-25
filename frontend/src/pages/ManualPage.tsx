@@ -946,13 +946,13 @@ export default function ManualPage({ mode = 'user' }: ManualPageProps) {
                             <span className="manual-status-pill manual-status-pill--in_stock">
                               มีพอ / ปกติ
                             </span>
-                            <span>จำนวนคงเหลือมากกว่าขั้นต่ำ พร้อมใช้งาน</span>
+                            <span>จำนวนคงเหลือมากกว่าหรือเท่ากับขั้นต่ำ พร้อมใช้งาน</span>
                           </div>
                           <div className="manual-status-item manual-status-item--low">
                             <span className="manual-status-pill manual-status-pill--low">
                               ใกล้หมด
                             </span>
-                            <span>คงเหลือน้อยกว่าหรือเท่ากับขั้นต่ำ ควรเตรียมสั่งซื้อ</span>
+                            <span>คงเหลือน้อยกว่าขั้นต่ำ ควรเตรียมสั่งซื้อ</span>
                           </div>
                           <div className="manual-status-item manual-status-item--out">
                             <span className="manual-status-pill manual-status-pill--out">

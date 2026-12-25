@@ -15,7 +15,7 @@ export function computeStockStatus(p: StockStatusInput): StockStatus {
   const qty = Number(p.currentQty ?? 0);
   const minQty = Number(p.minQty ?? 0);
   if (qty <= 0) return 'OUT_OF_STOCK';
-  if (qty <= minQty) return 'LOW';
+  if (qty < minQty) return 'LOW';
   return 'NORMAL';
 }
 

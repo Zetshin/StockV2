@@ -35,7 +35,7 @@ function ClipboardCheckIcon() {
 
 function getPreviewStatus(nextQuantity: number, minStock: number): StockStatus {
   if (nextQuantity <= 0) return 'out';
-  if (nextQuantity <= minStock) return 'low';
+  if (nextQuantity < minStock) return 'low';
   return 'in_stock';
 }
 

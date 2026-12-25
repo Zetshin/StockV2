@@ -1,3 +1,4 @@
+import { computeStockStatus } from '../common/stock-status.js';
 import type {
   NotificationRow,
   ProductRequestItemRow,
@@ -40,7 +41,7 @@ export function toProductDto(row: ProductRow) {
     current_qty: row.currentQty,
     min_qty: row.minQty,
     unit: row.unit,
-    current_status: row.currentStatus,
+    current_status: computeStockStatus(row),
     image_url: row.imageUrl ?? null,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),

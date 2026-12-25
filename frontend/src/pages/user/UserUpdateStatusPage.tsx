@@ -34,7 +34,7 @@ const STATUS_CHOICES: StatusChoice[] = [
   {
     value: 'low',
     title: 'ใกล้หมด',
-    description: 'เหลือน้อยกว่าหรือเท่ากับขั้นต่ำที่กำหนด',
+    description: 'เหลือน้อยกว่าขั้นต่ำที่กำหนด',
   },
   {
     value: 'in_stock',
@@ -51,10 +51,11 @@ function suggestQuantityForStatus(product: Product, nextStatus: StockStatus): nu
   const min = Math.max(0, product.minStock);
   if (nextStatus === 'out') return 0;
   if (nextStatus === 'low') {
-    if (min <= 0) return 0;
-    return product.quantity > 0 && product.quantity <= min ? product.quantity : min;
+    if (min <= 1) return 0;
+    return product.quantity > 0 && product.quantity < min ? product.quantity : min - 1;
   }
-  return product.quantity > min ? product.quantity : min + 1;
+  const minInStock = Math.max(1, min);
+  return product.quantity >= minInStock ? product.quantity : minInStock;
 }
 
 export default function UserUpdateStatusPage({
@@ -131,7 +132,7 @@ export default function UserUpdateStatusPage({
     const qty = Math.max(0, Number.parseInt(raw || '0', 10) || 0);
     if (qty <= 0) {
       setSelectedStatus('out');
-    } else if (qty <= product.minStock) {
+    } else if (qty < product.minStock) {
       setSelectedStatus('low');
     } else {
       setSelectedStatus('in_stock');

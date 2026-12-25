@@ -107,7 +107,7 @@ export function getProductStatus(product: Product): StockStatus {
   if (product.quantity <= 0) {
     return 'out';
   }
-  if (product.quantity <= product.minStock) {
+  if (product.quantity < product.minStock) {
     return 'low';
   }
   return 'in_stock';

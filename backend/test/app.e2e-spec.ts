@@ -151,6 +151,15 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     expect(statusRes.body.min_qty).toBeNull();
     expect(statusRes.body.unit).toBeNull();
 
+    // Staff sets qty equal to min_qty -> status stays NORMAL
+    const equalMinQty = await request(app.getHttpServer())
+      .patch(`/api/products/${createdProductId}`)
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({ current_qty: 6 })
+      .expect(200);
+    expect(equalMinQty.body.current_qty).toBe(6);
+    expect(equalMinQty.body.current_status).toBe('NORMAL');
+
     // Staff reduces qty below min_qty -> status becomes LOW and admin gets notified
     const updatedQty = await request(app.getHttpServer())
       .patch(`/api/products/${createdProductId}`)
