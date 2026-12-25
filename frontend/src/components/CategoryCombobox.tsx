@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   addCategoryToStore,
   analyzeCategoryQuery,
+  isBuiltInCategory,
+  removeCategoryFromStore,
+  restoreCategoryToStore,
   type CategoryOption,
 } from '../services/categoryService';
 import './UnitCombobox.css';
@@ -111,6 +114,26 @@ function PlusIcon() {
   );
 }
 
+function TrashIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+    </svg>
+  );
+}
+
 export default function CategoryCombobox({
   id = 'product-category',
   value,
@@ -124,16 +147,22 @@ export default function CategoryCombobox({
   const [searchQuery, setSearchQuery] = useState('');
   const [dismissedSimilarFor, setDismissedSimilarFor] = useState<string | null>(null);
   const [recentlyAddedCategory, setRecentlyAddedCategory] = useState<string | null>(null);
+  const [recentlyRemovedCategory, setRecentlyRemovedCategory] =
+    useState<CategoryOption | null>(null);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const addedTimerRef = useRef<number | null>(null);
+  const removedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (addedTimerRef.current !== null) {
         window.clearTimeout(addedTimerRef.current);
+      }
+      if (removedTimerRef.current !== null) {
+        window.clearTimeout(removedTimerRef.current);
       }
     };
   }, []);
@@ -204,6 +233,7 @@ export default function CategoryCombobox({
     const updated = addCategoryToStore(categories, clean);
     onCategoriesChange(updated);
     onChange(clean);
+    setRecentlyRemovedCategory(null);
     setRecentlyAddedCategory(clean);
     if (addedTimerRef.current !== null) {
       window.clearTimeout(addedTimerRef.current);
@@ -214,6 +244,33 @@ export default function CategoryCombobox({
     setSearchQuery('');
     setDismissedSimilarFor(null);
     setIsOpen(false);
+  };
+
+  const handleRemoveCategory = (cat: CategoryOption) => {
+    if (isBuiltInCategory(cat.name)) return;
+    const updated = removeCategoryFromStore(categories, cat.name);
+    onCategoriesChange(updated);
+    if (value.trim().toLowerCase() === cat.name.trim().toLowerCase()) {
+      onChange('');
+    }
+    setRecentlyAddedCategory(null);
+    setRecentlyRemovedCategory(cat);
+    if (removedTimerRef.current !== null) {
+      window.clearTimeout(removedTimerRef.current);
+    }
+    removedTimerRef.current = window.setTimeout(() => {
+      setRecentlyRemovedCategory(null);
+    }, 6000);
+  };
+
+  const handleUndoRemove = () => {
+    if (!recentlyRemovedCategory) return;
+    const restored = restoreCategoryToStore(categories, recentlyRemovedCategory);
+    onCategoriesChange(restored);
+    setRecentlyRemovedCategory(null);
+    if (removedTimerRef.current !== null) {
+      window.clearTimeout(removedTimerRef.current);
+    }
   };
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -335,8 +392,14 @@ export default function CategoryCombobox({
             <ul className="unit-combo__list" role="listbox" aria-label="รายการประเภทสินค้า">
               {filteredCategories.map((cat) => {
                 const isSelected = value.toLowerCase() === cat.name.toLowerCase();
+                const canDelete = !isBuiltInCategory(cat.name);
                 return (
-                  <li key={cat.name} role="option" aria-selected={isSelected}>
+                  <li
+                    key={cat.name}
+                    role="option"
+                    aria-selected={isSelected}
+                    className="unit-combo__option-row"
+                  >
                     <button
                       type="button"
                       className={`unit-combo__option ${
@@ -351,6 +414,20 @@ export default function CategoryCombobox({
                         </span>
                       )}
                     </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className="unit-combo__delete-btn"
+                        aria-label={`ลบประเภท ${cat.name}`}
+                        title="ลบประเภทนี้"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleRemoveCategory(cat);
+                        }}
+                      >
+                        <TrashIcon />
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -364,6 +441,20 @@ export default function CategoryCombobox({
         <div className="unit-combo__added-note" role="status">
           <CheckCircleIcon />
           <span>เพิ่มประเภท &ldquo;{recentlyAddedCategory}&rdquo; ลงในรายการแล้ว</span>
+        </div>
+      )}
+
+      {/* Subtle Removed Confirmation Pill with Undo */}
+      {recentlyRemovedCategory && (
+        <div className="unit-combo__removed-note" role="status">
+          <span>ลบประเภท &ldquo;{recentlyRemovedCategory.name}&rdquo; ออกจากรายการแล้ว</span>
+          <button
+            type="button"
+            className="unit-combo__undo-btn"
+            onClick={handleUndoRemove}
+          >
+            เลิกทำ
+          </button>
         </div>
       )}
     </div>

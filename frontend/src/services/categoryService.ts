@@ -13,6 +13,7 @@ export type CategoryOption = UnitOption;
 export type CategorySearchMatch = UnitSearchMatch;
 
 const STORAGE_KEY = 'siamit_stock_categories_v1';
+const HIDDEN_STORAGE_KEY = 'siamit_hidden_categories_v1';
 
 const INITIAL_CATEGORIES: CategoryOption[] = [
   { name: CATEGORY_LABELS.drink, usageCount: 4 },
@@ -35,6 +36,37 @@ const IGNORED_LABELS = new Set([
   'ไม่ระบุหมวด',
   'ไม่ระบุหมวดหมู่',
 ]);
+
+function loadHiddenCategories(): Set<string> {
+  try {
+    const raw = localStorage.getItem(HIDDEN_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      return new Set(
+        parsed
+          .filter((item): item is string => typeof item === 'string')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+      );
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return new Set();
+}
+
+function saveHiddenCategories(hidden: Set<string>): void {
+  try {
+    localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(Array.from(hidden)));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function isBuiltInCategory(rawName: string): boolean {
+  return Boolean(BUILT_IN_CATEGORY_BY_LABEL[rawName.trim()]);
+}
 
 export function sortCategories(categories: CategoryOption[]): CategoryOption[] {
   return sortUnits(categories);
@@ -82,12 +114,55 @@ export function addCategoryToStore(
   const cleanName = rawName.trim();
   if (!cleanName || IGNORED_LABELS.has(cleanName.toLowerCase())) return existing;
 
-  const already = existing.find(
-    (c) => c.name.toLowerCase() === cleanName.toLowerCase(),
-  );
+  const key = cleanName.toLowerCase();
+  const hidden = loadHiddenCategories();
+  if (hidden.delete(key)) {
+    saveHiddenCategories(hidden);
+  }
+
+  const already = existing.find((c) => c.name.toLowerCase() === key);
   if (already) return existing;
 
   const next = sortCategories([...existing, { name: cleanName, usageCount: 1 }]);
+  saveCategories(next);
+  return next;
+}
+
+export function removeCategoryFromStore(
+  existing: CategoryOption[],
+  rawName: string,
+): CategoryOption[] {
+  const cleanName = rawName.trim();
+  if (!cleanName || isBuiltInCategory(cleanName)) return existing;
+
+  const key = cleanName.toLowerCase();
+  const hidden = loadHiddenCategories();
+  hidden.add(key);
+  saveHiddenCategories(hidden);
+
+  const next = sortCategories(existing.filter((c) => c.name.toLowerCase() !== key));
+  saveCategories(next);
+  return next;
+}
+
+export function restoreCategoryToStore(
+  existing: CategoryOption[],
+  category: CategoryOption,
+): CategoryOption[] {
+  const cleanName = category.name.trim();
+  if (!cleanName || IGNORED_LABELS.has(cleanName.toLowerCase())) return existing;
+
+  const key = cleanName.toLowerCase();
+  const hidden = loadHiddenCategories();
+  if (hidden.delete(key)) {
+    saveHiddenCategories(hidden);
+  }
+
+  if (existing.some((c) => c.name.toLowerCase() === key)) return existing;
+  const next = sortCategories([
+    ...existing,
+    { name: cleanName, usageCount: Math.max(1, category.usageCount || 1) },
+  ]);
   saveCategories(next);
   return next;
 }
@@ -99,13 +174,17 @@ export function incrementCategoryUsage(
   const cleanName = rawName.trim();
   if (!cleanName || IGNORED_LABELS.has(cleanName.toLowerCase())) return existing;
 
-  const exists = existing.some(
-    (c) => c.name.toLowerCase() === cleanName.toLowerCase(),
-  );
+  const key = cleanName.toLowerCase();
+  const hidden = loadHiddenCategories();
+  if (hidden.delete(key)) {
+    saveHiddenCategories(hidden);
+  }
+
+  const exists = existing.some((c) => c.name.toLowerCase() === key);
 
   const next = exists
     ? existing.map((c) =>
-        c.name.toLowerCase() === cleanName.toLowerCase()
+        c.name.toLowerCase() === key
           ? { ...c, usageCount: c.usageCount + 1 }
           : c,
       )
@@ -121,6 +200,7 @@ export function syncCategoriesFromProducts(
   products: Array<{ category?: ProductCategory; categoryLabel?: string | null }>,
 ): CategoryOption[] {
   const existing = loadCategories();
+  const hidden = loadHiddenCategories();
   const map = new Map<string, CategoryOption>();
   for (const cat of existing) {
     map.set(cat.name.toLowerCase(), { ...cat });
@@ -137,6 +217,7 @@ export function syncCategoriesFromProducts(
     const clean = label.trim();
     if (!clean || IGNORED_LABELS.has(clean.toLowerCase())) continue;
     const key = clean.toLowerCase();
+    if (!isBuiltInCategory(clean) && hidden.has(key)) continue;
     if (!map.has(key)) {
       map.set(key, { name: clean, usageCount: 1 });
       changed = true;

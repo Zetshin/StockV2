@@ -1174,6 +1174,31 @@
   color: #86efac;
 }
 
+:root[data-theme='dark'] .unit-combo__delete-btn {
+  color: #64748b;
+}
+
+:root[data-theme='dark'] .unit-combo__delete-btn:hover,
+:root[data-theme='dark'] .unit-combo__delete-btn:focus-visible {
+  background-color: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .unit-combo__removed-note {
+  background-color: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .unit-combo__undo-btn {
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .unit-combo__undo-btn:hover {
+  color: #dbeafe;
+}
+
 /* ==========================================================================
    Product Name Combobox (Duplicate Prevention)
    ========================================================================== */
