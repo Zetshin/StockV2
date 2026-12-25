@@ -11,7 +11,7 @@ import {
   deleteManagedUserApi,
   fetchManagedUsers,
   setManagedUserActiveApi,
-  toggleManagedUserStockAssignment,
+  setManagedUserStockAccessApi,
   updateManagedUserApi,
   updateManagedUserPasswordApi,
 } from '../../services/userService';
@@ -260,22 +260,29 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleToggleStockAssignment = (target: ManagedUser) => {
+  const handleToggleStockAssignment = async (target: ManagedUser) => {
+    if (isUpdatingStatus) return;
     const wasAssigned = target.role === 'staff';
-    const updated = toggleManagedUserStockAssignment(users, target.id);
-    setUsers(updated);
-    setActionTarget(null);
-
-    const updatedTarget = updated.find((u) => u.id === target.id);
-    if (!wasAssigned) {
-      showToast(
-        `มอบหมายหน้าที่อัปเดตสต๊อกให้ "${target.name}" แล้ว (ล็อกอินชื่อนี้จะเข้าหน้า staff)`,
+    setIsUpdatingStatus(true);
+    try {
+      const updated = await setManagedUserStockAccessApi(target.id, !wasAssigned);
+      setUsers((prev) =>
+        sortManagedUsers(prev.map((item) => (item.id === updated.id ? updated : item))),
       );
-    } else {
-      const restoredLabel = USER_ROLE_LABELS[updatedTarget?.role ?? 'user'];
+      setActionTarget(null);
+      if (!wasAssigned) {
+        showToast(`มอบหมายหน้าที่อัปเดตสต๊อกให้ "${updated.name}" แล้ว`);
+      } else {
+        showToast(
+          `ยกเลิกการมอบหมายของ "${updated.name}" แล้ว (กลับเป็น${USER_ROLE_LABELS[updated.role]})`,
+        );
+      }
+    } catch (err) {
       showToast(
-        `ยกเลิกการมอบหมายของ "${target.name}" แล้ว (กลับเป็น${restoredLabel})`,
+        err instanceof Error ? err.message : 'ไม่สามารถอัปเดตสิทธิ์อัปเดตสต๊อกได้',
       );
+    } finally {
+      setIsUpdatingStatus(false);
     }
   };
 
@@ -475,15 +482,18 @@ export default function AdminUsersPage() {
                       ? 'user-action-item--assigned'
                       : 'user-action-item--primary'
                   }`}
-                  onClick={() => handleToggleStockAssignment(actionTarget)}
+                  disabled={isUpdatingStatus}
+                  onClick={() => void handleToggleStockAssignment(actionTarget)}
                 >
                   <span className="user-action-item__icon">
                     <AssignCheckIcon />
                   </span>
                   <span className="user-action-item__label">
-                    {actionTarget.role === 'staff'
-                      ? 'ยกเลิกมอบหมายอัปเดตสต๊อก'
-                      : 'มอบหมายอัปเดตสต๊อก'}
+                    {isUpdatingStatus
+                      ? 'กำลังบันทึก...'
+                      : actionTarget.role === 'staff'
+                        ? 'ยกเลิกมอบหมายอัปเดตสต๊อก'
+                        : 'มอบหมายอัปเดตสต๊อก'}
                   </span>
                 </button>
               )}

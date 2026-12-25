@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -6,6 +7,15 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  getCategoryInputLabel,
+  incrementCategoryUsage,
+  loadCategories,
+  resolveCategorySelection,
+  syncCategoriesFromProducts,
+  type CategoryOption,
+} from '../services/categoryService';
 import {
   normalizeProductNameExact,
   type ProductNameCandidate,
@@ -33,6 +43,7 @@ import CameraCaptureModal, {
   isAcceptedImageFile,
   isLikelyMobileDevice,
 } from './CameraCaptureModal';
+import CategoryCombobox from './CategoryCombobox';
 import CustomSelect, { type CustomSelectOption } from './CustomSelect';
 import ImageCropModal from './ImageCropModal';
 import ProductNameCombobox from './ProductNameCombobox';
@@ -40,9 +51,175 @@ import UnitCombobox from './UnitCombobox';
 import './ProductFormModal.css';
 
 const MAX_BULK_ITEMS = 100;
+const ADD_PRODUCT_DRAFT_STORAGE_KEY = 'siamit_add_product_draft_v1';
+const MODAL_HISTORY_GUARD_KEY = '__productFormModalGuard';
+
+const VALID_CATEGORIES = new Set<ProductCategory>([
+  'uncategorized',
+  ...PRODUCT_CATEGORY_OPTIONS,
+]);
+const VALID_TRACKING_TYPES = new Set<TrackingType>(['quantity', 'status']);
+const VALID_STATUSES = new Set<StockStatus>(['in_stock', 'low', 'out']);
 
 interface DraftProductItem extends ProductFormValues {
   localId: string;
+}
+
+interface StoredAddProductDraft {
+  name: string;
+  category: ProductCategory;
+  categoryLabel?: string;
+  trackingType: TrackingType;
+  quantity: string;
+  minStock: string;
+  unit: string;
+  manualStatus: StockStatus;
+  imageUrl: string | null;
+  draftItems: DraftProductItem[];
+  editingDraftId: string | null;
+}
+
+function sanitizeDraftItem(raw: unknown): DraftProductItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Record<string, unknown>;
+  if (typeof item.localId !== 'string' || !item.localId) return null;
+  if (typeof item.name !== 'string' || !item.name.trim()) return null;
+  const category = VALID_CATEGORIES.has(item.category as ProductCategory)
+    ? (item.category as ProductCategory)
+    : 'uncategorized';
+  const trackingType = VALID_TRACKING_TYPES.has(item.trackingType as TrackingType)
+    ? (item.trackingType as TrackingType)
+    : 'quantity';
+  const manualStatus = VALID_STATUSES.has(item.manualStatus as StockStatus)
+    ? (item.manualStatus as StockStatus)
+    : 'in_stock';
+  const quantity = Number.isFinite(Number(item.quantity))
+    ? Math.max(0, Math.floor(Number(item.quantity)))
+    : 0;
+  const minStock = Number.isFinite(Number(item.minStock))
+    ? Math.max(0, Math.floor(Number(item.minStock)))
+    : 0;
+  return {
+    localId: item.localId,
+    name: item.name,
+    category,
+    categoryLabel:
+      typeof item.categoryLabel === 'string' && item.categoryLabel.trim()
+        ? item.categoryLabel
+        : undefined,
+    trackingType,
+    quantity,
+    minStock,
+    unit: typeof item.unit === 'string' && item.unit.trim() ? item.unit : 'ชิ้น',
+    manualStatus,
+    imageUrl: typeof item.imageUrl === 'string' && item.imageUrl ? item.imageUrl : null,
+  };
+}
+
+function isStoredDraftDirty(draft: StoredAddProductDraft): boolean {
+  return (
+    draft.draftItems.length > 0 ||
+    draft.name.trim().length > 0 ||
+    draft.quantity.trim().length > 0 ||
+    draft.minStock.trim().length > 0 ||
+    draft.unit.trim().length > 0 ||
+    Boolean(draft.categoryLabel?.trim()) ||
+    Boolean(draft.imageUrl)
+  );
+}
+
+function loadAddProductDraft(): StoredAddProductDraft | null {
+  try {
+    const raw = sessionStorage.getItem(ADD_PRODUCT_DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAddProductDraft> | null;
+    if (!parsed || typeof parsed !== 'object') return null;
+
+    const draftItems = Array.isArray(parsed.draftItems)
+      ? parsed.draftItems
+          .map(sanitizeDraftItem)
+          .filter((item): item is DraftProductItem => item !== null)
+      : [];
+    const editingDraftId =
+      typeof parsed.editingDraftId === 'string' &&
+      draftItems.some((item) => item.localId === parsed.editingDraftId)
+        ? parsed.editingDraftId
+        : null;
+
+    const restored: StoredAddProductDraft = {
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      category: VALID_CATEGORIES.has(parsed.category as ProductCategory)
+        ? (parsed.category as ProductCategory)
+        : 'uncategorized',
+      categoryLabel:
+        typeof parsed.categoryLabel === 'string' && parsed.categoryLabel.trim()
+          ? parsed.categoryLabel
+          : undefined,
+      trackingType: VALID_TRACKING_TYPES.has(parsed.trackingType as TrackingType)
+        ? (parsed.trackingType as TrackingType)
+        : 'quantity',
+      quantity: typeof parsed.quantity === 'string' ? parsed.quantity : '',
+      minStock: typeof parsed.minStock === 'string' ? parsed.minStock : '',
+      unit: typeof parsed.unit === 'string' ? parsed.unit : '',
+      manualStatus: VALID_STATUSES.has(parsed.manualStatus as StockStatus)
+        ? (parsed.manualStatus as StockStatus)
+        : 'in_stock',
+      imageUrl:
+        typeof parsed.imageUrl === 'string' && parsed.imageUrl ? parsed.imageUrl : null,
+      draftItems,
+      editingDraftId,
+    };
+
+    return isStoredDraftDirty(restored) ? restored : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveAddProductDraft(draft: StoredAddProductDraft): void {
+  try {
+    sessionStorage.setItem(ADD_PRODUCT_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Quota exceeded (typically due to base64 images): keep all text fields & queued items
+    try {
+      const textOnly: StoredAddProductDraft = {
+        ...draft,
+        imageUrl: null,
+        draftItems: draft.draftItems.map((item) => ({ ...item, imageUrl: null })),
+      };
+      sessionStorage.setItem(ADD_PRODUCT_DRAFT_STORAGE_KEY, JSON.stringify(textOnly));
+    } catch {
+      // Ignore storage write errors
+    }
+  }
+}
+
+function clearAddProductDraft(): void {
+  try {
+    sessionStorage.removeItem(ADD_PRODUCT_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function getCurrentHistoryGuardId(): string | null {
+  if (typeof window === 'undefined') return null;
+  const state = window.history.state as Record<string, unknown> | null;
+  const value = state?.[MODAL_HISTORY_GUARD_KEY];
+  return typeof value === 'string' ? value : null;
+}
+
+function pushHistoryGuard(guardId: string): void {
+  if (typeof window === 'undefined') return;
+  const currentState =
+    window.history.state && typeof window.history.state === 'object'
+      ? (window.history.state as Record<string, unknown>)
+      : {};
+  window.history.pushState(
+    { ...currentState, [MODAL_HISTORY_GUARD_KEY]: guardId },
+    '',
+    window.location.href,
+  );
 }
 
 interface ProductFormErrors {
@@ -205,6 +382,10 @@ export default function ProductFormModal({
 }: ProductFormModalProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ProductCategory>(defaultCategory);
+  const [categoryLabel, setCategoryLabel] = useState<string | undefined>(undefined);
+  const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>(() =>
+    loadCategories(),
+  );
   const [trackingType, setTrackingType] = useState<TrackingType>('quantity');
   const [quantity, setQuantity] = useState('');
   const [minStock, setMinStock] = useState('');
@@ -220,6 +401,9 @@ export default function ProductFormModal({
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [draftItems, setDraftItems] = useState<DraftProductItem[]>([]);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [restoredFromDraft, setRestoredFromDraft] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -228,9 +412,88 @@ export default function ProductFormModal({
   const draftListRef = useRef<HTMLUListElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const guardIdRef = useRef<string>(
+    `pfm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  );
+  const guardActiveRef = useRef(false);
+  const cleanupBackTimerRef = useRef<number | null>(null);
+
+  const isEditMode = Boolean(editingProduct);
+
+  const isDirty = useMemo(() => {
+    if (!isOpen) return false;
+    if (editingProduct) {
+      return (
+        name !== editingProduct.name ||
+        category !== editingProduct.category ||
+        (categoryLabel ?? '') !== (editingProduct.categoryLabel ?? '') ||
+        trackingType !== editingProduct.trackingType ||
+        quantity !== String(editingProduct.quantity) ||
+        minStock !== String(editingProduct.minStock) ||
+        unit !== (editingProduct.unit || '') ||
+        manualStatus !== (editingProduct.manualStatus ?? 'in_stock') ||
+        (imageUrl ?? null) !== (editingProduct.imageUrl ?? null)
+      );
+    }
+    return (
+      draftItems.length > 0 ||
+      name.trim().length > 0 ||
+      quantity.trim().length > 0 ||
+      minStock.trim().length > 0 ||
+      unit.trim().length > 0 ||
+      Boolean(categoryLabel?.trim()) ||
+      Boolean(imageUrl)
+    );
+  }, [
+    isOpen,
+    editingProduct,
+    draftItems.length,
+    name,
+    category,
+    categoryLabel,
+    trackingType,
+    quantity,
+    minStock,
+    unit,
+    manualStatus,
+    imageUrl,
+  ]);
+
+  const latestRef = useRef({
+    isCameraOpen,
+    cropSource,
+    isSubmitting,
+    discardConfirmOpen,
+    isDirty,
+    onClose,
+  });
+  latestRef.current = {
+    isCameraOpen,
+    cropSource,
+    isSubmitting,
+    discardConfirmOpen,
+    isDirty,
+    onClose,
+  };
+
+  const requestClose = useCallback(() => {
+    if (latestRef.current.isSubmitting) return;
+    if (latestRef.current.isDirty) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    setDraftReady(false);
+    setRestoredFromDraft(false);
+    latestRef.current.onClose();
+  }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setDraftReady(false);
+      setRestoredFromDraft(false);
+      setDiscardConfirmOpen(false);
+      return;
+    }
     setError(null);
     setImageError(null);
     setRawImageSource(null);
@@ -238,13 +501,17 @@ export default function ProductFormModal({
     setIsCameraOpen(false);
     setCaptureOrigin(null);
     setFieldErrors({});
-    setDraftItems([]);
-    setEditingDraftId(null);
+    setDiscardConfirmOpen(false);
     setUnitOptions(loadUnits());
 
     if (editingProduct) {
+      setDraftReady(false);
+      setRestoredFromDraft(false);
+      setDraftItems([]);
+      setEditingDraftId(null);
       setName(editingProduct.name);
       setCategory(editingProduct.category);
+      setCategoryLabel(editingProduct.categoryLabel);
       setTrackingType(editingProduct.trackingType);
       setQuantity(String(editingProduct.quantity));
       setMinStock(String(editingProduct.minStock));
@@ -252,42 +519,192 @@ export default function ProductFormModal({
       setManualStatus(editingProduct.manualStatus ?? 'in_stock');
       setImageUrl(editingProduct.imageUrl ?? null);
     } else {
-      const initialTracking: TrackingType =
-        defaultCategory === 'supply' ? 'status' : 'quantity';
-      setName('');
-      setCategory(defaultCategory);
-      setTrackingType(initialTracking);
-      setQuantity('');
-      setMinStock('');
-      setUnit('');
-      setManualStatus('in_stock');
-      setImageUrl(null);
+      const savedDraft = loadAddProductDraft();
+      if (savedDraft) {
+        setName(savedDraft.name);
+        setCategory(savedDraft.category);
+        setCategoryLabel(savedDraft.categoryLabel);
+        setTrackingType(savedDraft.trackingType);
+        setQuantity(savedDraft.quantity);
+        setMinStock(savedDraft.minStock);
+        setUnit(savedDraft.unit);
+        setManualStatus(savedDraft.manualStatus);
+        setImageUrl(savedDraft.imageUrl);
+        setDraftItems(savedDraft.draftItems);
+        setEditingDraftId(savedDraft.editingDraftId);
+        setRestoredFromDraft(true);
+      } else {
+        const initialTracking: TrackingType =
+          defaultCategory === 'supply' ? 'status' : 'quantity';
+        setDraftItems([]);
+        setEditingDraftId(null);
+        setName('');
+        setCategory(defaultCategory);
+        setCategoryLabel(undefined);
+        setTrackingType(initialTracking);
+        setQuantity('');
+        setMinStock('');
+        setUnit('');
+        setManualStatus('in_stock');
+        setImageUrl(null);
+        setRestoredFromDraft(false);
+      }
+      setDraftReady(true);
     }
   }, [isOpen, editingProduct, defaultCategory]);
+
+  // Keep category suggestion list synced with products without resetting the open form
+  useEffect(() => {
+    if (!isOpen) return;
+    setCategoryOptions(
+      existingProducts.length > 0
+        ? syncCategoriesFromProducts(existingProducts)
+        : loadCategories(),
+    );
+  }, [isOpen, existingProducts]);
+
+  // Persist unsaved Add-mode draft in sessionStorage so accidental navigation/refresh never loses items
+  useEffect(() => {
+    if (!isOpen || isEditMode || !draftReady) return;
+    if (isDirty) {
+      saveAddProductDraft({
+        name,
+        category,
+        categoryLabel,
+        trackingType,
+        quantity,
+        minStock,
+        unit,
+        manualStatus,
+        imageUrl,
+        draftItems,
+        editingDraftId,
+      });
+    } else {
+      clearAddProductDraft();
+    }
+  }, [
+    isOpen,
+    isEditMode,
+    draftReady,
+    isDirty,
+    name,
+    category,
+    categoryLabel,
+    trackingType,
+    quantity,
+    minStock,
+    unit,
+    manualStatus,
+    imageUrl,
+    draftItems,
+    editingDraftId,
+  ]);
+
+  // Intercept browser/mobile Back button while the modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (cleanupBackTimerRef.current !== null) {
+      window.clearTimeout(cleanupBackTimerRef.current);
+      cleanupBackTimerRef.current = null;
+    }
+
+    const guardId = guardIdRef.current;
+    if (getCurrentHistoryGuardId() !== guardId) {
+      pushHistoryGuard(guardId);
+    }
+    guardActiveRef.current = true;
+
+    const handlePopState = () => {
+      if (!guardActiveRef.current) return;
+      const current = latestRef.current;
+
+      if (current.isCameraOpen) {
+        pushHistoryGuard(guardId);
+        setIsCameraOpen(false);
+        return;
+      }
+      if (current.cropSource) {
+        pushHistoryGuard(guardId);
+        setCropSource(null);
+        return;
+      }
+      if (current.isSubmitting) {
+        pushHistoryGuard(guardId);
+        return;
+      }
+      if (current.discardConfirmOpen) {
+        pushHistoryGuard(guardId);
+        return;
+      }
+      if (current.isDirty) {
+        pushHistoryGuard(guardId);
+        setDiscardConfirmOpen(true);
+        return;
+      }
+
+      guardActiveRef.current = false;
+      setDraftReady(false);
+      setRestoredFromDraft(false);
+      current.onClose();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (guardActiveRef.current) {
+        cleanupBackTimerRef.current = window.setTimeout(() => {
+          cleanupBackTimerRef.current = null;
+          if (guardActiveRef.current && getCurrentHistoryGuardId() === guardId) {
+            guardActiveRef.current = false;
+            window.history.back();
+          }
+        }, 0);
+      }
+    };
+  }, [isOpen]);
+
+  // Warn before closing tab or reloading page with unsaved changes
+  useEffect(() => {
+    if (!isOpen || !isDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isOpen, isDirty]);
 
   useEffect(() => {
     if (!isOpen || cropSource || isCameraOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isSubmitting) {
-        onClose();
+      if (event.key !== 'Escape') return;
+      if (discardConfirmOpen) {
+        setDiscardConfirmOpen(false);
+        return;
+      }
+      if (!isSubmitting) {
+        requestClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, cropSource, isCameraOpen, isSubmitting, onClose]);
+  }, [isOpen, cropSource, isCameraOpen, discardConfirmOpen, isSubmitting, requestClose]);
 
   const productNameCandidates = useMemo<ProductNameCandidate[]>(() => {
     const items: ProductNameCandidate[] = [];
 
     for (const draft of draftItems) {
       if (draft.localId === editingDraftId) continue;
+      const draftCatLabel = draft.categoryLabel?.trim() || CATEGORY_LABELS[draft.category];
       items.push({
         id: draft.localId,
         name: draft.name,
         subtitle:
           draft.trackingType === 'quantity'
-            ? `${CATEGORY_LABELS[draft.category]} · ${draft.quantity} ${draft.unit}`
-            : `${CATEGORY_LABELS[draft.category]} · ${STATUS_DETAIL_LABELS[draft.manualStatus]}`,
+            ? `${draftCatLabel} · ${draft.quantity} ${draft.unit}`
+            : `${draftCatLabel} · ${STATUS_DETAIL_LABELS[draft.manualStatus]}`,
         badge: 'เตรียมเพิ่ม',
         source: 'draft',
       });
@@ -315,26 +732,12 @@ export default function ProductFormModal({
 
   if (!isOpen) return null;
 
-  const isEditMode = Boolean(editingProduct);
   const isMultiAddEnabled = !isEditMode && Boolean(onSubmitMultiple);
   const lockAdminFields = isEditMode && !canEditAdminFields;
   const editingDraftIndex = editingDraftId
     ? draftItems.findIndex((item) => item.localId === editingDraftId)
     : -1;
   const editingDraftItem = editingDraftIndex >= 0 ? draftItems[editingDraftIndex] : null;
-
-  const categorySelectOptions: CustomSelectOption<ProductCategory>[] = [
-    {
-      value: 'uncategorized',
-      label: editingProduct?.categoryLabel
-        ? `${editingProduct.categoryLabel} (หมวดเดิม)`
-        : 'เลือกประเภทสินค้า',
-    },
-    ...PRODUCT_CATEGORY_OPTIONS.map((cat) => ({
-      value: cat,
-      label: CATEGORY_LABELS[cat],
-    })),
-  ];
 
   const clearFieldError = (field: keyof ProductFormErrors) => {
     setFieldErrors((prev) =>
@@ -395,12 +798,12 @@ export default function ProductFormModal({
       }
     }
 
-    const existingCustomLabel =
-      editingProduct && category === 'uncategorized'
-        ? editingProduct.categoryLabel
+    const resolvedCustomLabel =
+      category === 'uncategorized'
+        ? categoryLabel?.trim() || undefined
         : undefined;
-    if (category === 'uncategorized' && !existingCustomLabel) {
-      nextErrors.category = 'กรุณาเลือกประเภทสินค้า';
+    if (category === 'uncategorized' && !resolvedCustomLabel) {
+      nextErrors.category = 'กรุณาเลือกหรือเพิ่มประเภทสินค้า';
     }
 
     setFieldErrors(nextErrors);
@@ -412,7 +815,7 @@ export default function ProductFormModal({
     return {
       name: trimmedName,
       category,
-      categoryLabel: existingCustomLabel,
+      categoryLabel: resolvedCustomLabel,
       trackingType,
       quantity: trackingType === 'quantity' ? parsedQty : 0,
       minStock: trackingType === 'quantity' ? parsedMin : 0,
@@ -502,6 +905,13 @@ export default function ProductFormModal({
     if (validValues.trackingType === 'quantity') {
       setUnitOptions((prev) => incrementUnitUsage(prev, validValues.unit));
     }
+    const usedCategoryLabel = getCategoryInputLabel(
+      validValues.category,
+      validValues.categoryLabel,
+    );
+    if (usedCategoryLabel) {
+      setCategoryOptions((prev) => incrementCategoryUsage(prev, usedCategoryLabel));
+    }
 
     if (editingDraftId) {
       setDraftItems((prev) =>
@@ -533,6 +943,7 @@ export default function ProductFormModal({
     setEditingDraftId(item.localId);
     setName(item.name);
     setCategory(item.category);
+    setCategoryLabel(item.categoryLabel);
     setTrackingType(item.trackingType);
     setQuantity(String(item.quantity));
     setMinStock(String(item.minStock));
@@ -565,6 +976,45 @@ export default function ProductFormModal({
     }
   };
 
+  const handleResetRestoredDraft = () => {
+    if (isSubmitting) return;
+    clearAddProductDraft();
+    setRestoredFromDraft(false);
+    setDraftItems([]);
+    setEditingDraftId(null);
+    const initialTracking: TrackingType =
+      defaultCategory === 'supply' ? 'status' : 'quantity';
+    setName('');
+    setCategory(defaultCategory);
+    setCategoryLabel(undefined);
+    setTrackingType(initialTracking);
+    setQuantity('');
+    setMinStock('');
+    setUnit('');
+    setManualStatus('in_stock');
+    setImageUrl(null);
+    setRawImageSource(null);
+    setCropSource(null);
+    setIsCameraOpen(false);
+    setCaptureOrigin(null);
+    setImageError(null);
+    setFieldErrors({});
+    setError(null);
+    window.requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+    });
+  };
+
+  const handleConfirmDiscard = () => {
+    setDiscardConfirmOpen(false);
+    if (!isEditMode) {
+      clearAddProductDraft();
+      setRestoredFromDraft(false);
+    }
+    setDraftReady(false);
+    onClose();
+  };
+
   const handleClearDrafts = () => {
     if (isSubmitting) return;
     setDraftItems([]);
@@ -591,6 +1041,13 @@ export default function ProductFormModal({
 
       if (validValues.trackingType === 'quantity') {
         setUnitOptions((prev) => incrementUnitUsage(prev, validValues.unit));
+      }
+      const usedEditCategory = getCategoryInputLabel(
+        validValues.category,
+        validValues.categoryLabel,
+      );
+      if (usedEditCategory) {
+        setCategoryOptions((prev) => incrementCategoryUsage(prev, usedEditCategory));
       }
 
       setIsSubmitting(true);
@@ -639,6 +1096,16 @@ export default function ProductFormModal({
       }
       return next;
     });
+    setCategoryOptions((prev) => {
+      let next = prev;
+      for (const item of finalItems) {
+        const label = getCategoryInputLabel(item.category, item.categoryLabel);
+        if (label) {
+          next = incrementCategoryUsage(next, label);
+        }
+      }
+      return next;
+    });
 
     setIsSubmitting(true);
     setError(null);
@@ -652,6 +1119,9 @@ export default function ProductFormModal({
           await onSubmit(item);
         }
       }
+      clearAddProductDraft();
+      setRestoredFromDraft(false);
+      setDraftReady(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลสินค้าได้');
     } finally {
@@ -691,7 +1161,7 @@ export default function ProductFormModal({
       aria-modal="true"
       aria-labelledby="product-modal-title"
       onClick={(event) => {
-        if (event.target === event.currentTarget && !isSubmitting) onClose();
+        if (event.target === event.currentTarget && !isSubmitting) requestClose();
       }}
     >
       <div
@@ -735,6 +1205,23 @@ export default function ProductFormModal({
         </div>
 
         <form className="modal-form" onSubmit={handleSubmit} noValidate>
+          {!isEditMode && restoredFromDraft && (
+            <div className="modal-restored-banner" role="status">
+              <span>
+                กู้คืนข้อมูลที่ยังไม่ได้บันทึกไว้แล้ว
+                {draftItems.length > 0 ? ` (${draftItems.length} รายการ)` : ''}
+              </span>
+              <button
+                type="button"
+                className="modal-restored-banner__clear"
+                onClick={handleResetRestoredDraft}
+                disabled={isSubmitting}
+              >
+                ล้างฟอร์ม
+              </button>
+            </div>
+          )}
+
           {editingDraftItem && (
             <div className="modal-draft-editing-banner" role="status">
               <span>
@@ -901,6 +1388,9 @@ export default function ProductFormModal({
                   (item) => item.id === candidate.id,
                 );
                 if (targetProduct) {
+                  clearAddProductDraft();
+                  setRestoredFromDraft(false);
+                  setDraftReady(false);
                   onSelectExistingProduct(targetProduct);
                 }
               }}
@@ -1050,20 +1540,20 @@ export default function ProductFormModal({
             <label htmlFor="product-category">
               ประเภทสินค้า <span className="modal-required">*</span>
             </label>
-            <CustomSelect
+            <CategoryCombobox
               id="product-category"
-              value={category}
-              options={categorySelectOptions}
-              onChange={(nextCat) => {
-                setCategory(nextCat);
+              value={getCategoryInputLabel(category, categoryLabel)}
+              categories={categoryOptions}
+              hasError={Boolean(fieldErrors.category)}
+              disabled={isSubmitting}
+              onChange={(nextLabel) => {
+                const resolved = resolveCategorySelection(nextLabel);
+                setCategory(resolved.category);
+                setCategoryLabel(resolved.categoryLabel);
                 clearFieldError('category');
                 if (error) setError(null);
               }}
-              ariaLabel="ประเภทสินค้า"
-              variant="soft"
-              hasError={Boolean(fieldErrors.category)}
-              disabled={isSubmitting}
-              preferredPlacement="top"
+              onCategoriesChange={setCategoryOptions}
             />
             {fieldErrors.category && (
               <span className="modal-field-error" role="alert">
@@ -1145,7 +1635,7 @@ export default function ProductFormModal({
                             <span className="modal-draft-item__num">{index + 1}.</span>
                             <strong>{item.name}</strong>
                             <span className="modal-draft-cat-pill">
-                              {CATEGORY_LABELS[item.category]}
+                              {item.categoryLabel?.trim() || CATEGORY_LABELS[item.category]}
                             </span>
                           </div>
                           <span className="modal-draft-item__meta">
@@ -1195,7 +1685,7 @@ export default function ProductFormModal({
             <button
               type="button"
               className="modal-btn modal-btn--cancel"
-              onClick={onClose}
+              onClick={requestClose}
               disabled={isSubmitting}
             >
               ยกเลิก
@@ -1258,6 +1748,45 @@ export default function ProductFormModal({
           setImageError(null);
         }}
       />
+
+      {discardConfirmOpen &&
+        createPortal(
+          <div
+            className="modal-discard-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-discard-title"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setDiscardConfirmOpen(false);
+            }}
+          >
+            <div className="modal-discard-dialog">
+              <h2 id="product-discard-title">ยังไม่ได้บันทึกข้อมูลสินค้า</h2>
+              <p>
+                {!isEditMode && draftItems.length > 0
+                  ? `มีรายการสินค้าที่เตรียมเพิ่มไว้ ${draftItems.length} รายการ หากออกตอนนี้ข้อมูลที่ยังไม่บันทึกจะถูกล้าง`
+                  : 'มีการแก้ไขข้อมูลที่ยังไม่ได้บันทึก หากออกตอนนี้ข้อมูลที่กรอกไว้จะหายไป'}
+              </p>
+              <div className="modal-discard-dialog__actions">
+                <button
+                  type="button"
+                  className="modal-discard-dialog__btn modal-discard-dialog__btn--stay"
+                  onClick={() => setDiscardConfirmOpen(false)}
+                >
+                  อยู่หน้านี้ต่อ
+                </button>
+                <button
+                  type="button"
+                  className="modal-discard-dialog__btn modal-discard-dialog__btn--leave"
+                  onClick={handleConfirmDiscard}
+                >
+                  ออกโดยไม่บันทึก
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

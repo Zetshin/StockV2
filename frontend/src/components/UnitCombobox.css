@@ -292,3 +292,76 @@
 .unit-combo__added-note svg {
   flex-shrink: 0;
 }
+
+/* Option Row with Optional Delete Button (Custom Categories) */
+.unit-combo__option-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.unit-combo__option-row .unit-combo__option {
+  flex: 1;
+  min-width: 0;
+}
+
+.unit-combo__delete-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background-color: transparent;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.unit-combo__delete-btn:hover {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.unit-combo__delete-btn:focus-visible {
+  outline: none;
+  border-color: #f87171;
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+/* Subtle Removed Pill with Undo */
+.unit-combo__removed-note {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #b91c1c;
+  line-height: 1.3;
+}
+
+.unit-combo__undo-btn {
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.unit-combo__undo-btn:hover {
+  color: #1e40af;
+}

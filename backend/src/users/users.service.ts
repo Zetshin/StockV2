@@ -30,6 +30,7 @@ export class UsersService {
       passwordHash,
       fullName: dto.full_name,
       role: dto.role,
+      canManageStock: dto.role === 'ADMIN' ? false : dto.can_manage_stock,
     });
     this.events.emit('users');
     return created;
@@ -73,9 +74,15 @@ export class UsersService {
       }
     }
 
+    const nextCanManageStock =
+      nextRole === 'ADMIN'
+        ? false
+        : (dto.can_manage_stock ?? target.can_manage_stock);
+
     const updated = await this.repo.updateById(id, {
       fullName: dto.full_name,
       role: dto.role,
+      canManageStock: nextCanManageStock,
       isActive: dto.is_active,
     });
     if (dto.is_active === false) {

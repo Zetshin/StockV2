@@ -11,6 +11,7 @@ const sampleUser: PublicUser = {
   username: 'admin',
   full_name: 'แอดมิน',
   role: 'ADMIN',
+  can_manage_stock: false,
   is_active: true,
   avatar_url: null,
   created_at: new Date().toISOString(),

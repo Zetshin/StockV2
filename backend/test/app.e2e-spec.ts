@@ -1092,6 +1092,69 @@ describe('StockSiamIT 6-Table API (e2e)', () => {
     ).toBe(true);
   });
 
+  it('persists stock-management delegation (can_manage_stock) across login and /api/auth/me', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/api/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        username: 'delegate_tong',
+        password: 'password123',
+        full_name: 'น้องตอง',
+        role: 'STAFF',
+      })
+      .expect(201);
+    expect(created.body.can_manage_stock).toBe(false);
+    const userId = created.body.id as string;
+
+    const granted = await request(app.getHttpServer())
+      .patch(`/api/users/${userId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ can_manage_stock: true })
+      .expect(200);
+    expect(granted.body.can_manage_stock).toBe(true);
+
+    const tongLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'delegate_tong', password: 'password123' })
+      .expect(200);
+    expect(tongLogin.body.user.can_manage_stock).toBe(true);
+
+    const tongMe = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tongLogin.body.accessToken}`)
+      .expect(200);
+    expect(tongMe.body.can_manage_stock).toBe(true);
+
+    // Renaming must preserve delegation
+    const renamed = await request(app.getHttpServer())
+      .patch(`/api/users/${userId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ full_name: 'น้องตอง (สต๊อก)' })
+      .expect(200);
+    expect(renamed.body.can_manage_stock).toBe(true);
+
+    // Revoking delegation persists immediately
+    const revoked = await request(app.getHttpServer())
+      .patch(`/api/users/${userId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ can_manage_stock: false })
+      .expect(200);
+    expect(revoked.body.can_manage_stock).toBe(false);
+
+    // Promoting to ADMIN clears can_manage_stock
+    await request(app.getHttpServer())
+      .patch(`/api/users/${userId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ can_manage_stock: true })
+      .expect(200);
+    const promoted = await request(app.getHttpServer())
+      .patch(`/api/users/${userId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ role: 'ADMIN' })
+      .expect(200);
+    expect(promoted.body.can_manage_stock).toBe(false);
+  });
+
   it('rate-limits repeated login attempts with HTTP 429 and Retry-After', async () => {
     for (let i = 0; i < 10; i += 1) {
       await request(app.getHttpServer())
