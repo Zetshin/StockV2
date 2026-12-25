@@ -6,6 +6,7 @@ import {
   type StockStatus,
 } from '../types/product';
 import { apiRequest } from './apiClient';
+import { syncCategoriesFromProducts } from './categoryService';
 import { syncUnitsFromProducts } from './unitService';
 
 export type BackendCountMethod = 'QUANTITY' | 'STATUS';
@@ -226,6 +227,7 @@ export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
   const rows = await apiRequest<BackendProductDto[]>('/products', { signal });
   const mapped = (Array.isArray(rows) ? rows : []).map(mapBackendProduct);
   syncUnitsFromProducts(mapped);
+  syncCategoriesFromProducts(mapped);
   return mapped;
 }
 
@@ -265,6 +267,7 @@ export async function createProductApi(
 
   const mapped = mapBackendProduct(created);
   syncUnitsFromProducts([mapped]);
+  syncCategoriesFromProducts([mapped]);
   return mapped;
 }
 
@@ -297,6 +300,7 @@ export async function createProductsBulkApi(
 
   const mapped = rows.map(mapBackendProduct);
   syncUnitsFromProducts(mapped);
+  syncCategoriesFromProducts(mapped);
   return mapped;
 }
 
@@ -348,6 +352,7 @@ export async function updateProductApi(
 
   const mapped = mapBackendProduct(updated);
   syncUnitsFromProducts([mapped]);
+  syncCategoriesFromProducts([mapped]);
   return mapped;
 }
 

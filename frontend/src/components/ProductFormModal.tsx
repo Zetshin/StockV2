@@ -9,6 +9,14 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  getCategoryInputLabel,
+  incrementCategoryUsage,
+  loadCategories,
+  resolveCategorySelection,
+  syncCategoriesFromProducts,
+  type CategoryOption,
+} from '../services/categoryService';
+import {
   normalizeProductNameExact,
   type ProductNameCandidate,
 } from '../services/productNameMatchService';
@@ -35,6 +43,7 @@ import CameraCaptureModal, {
   isAcceptedImageFile,
   isLikelyMobileDevice,
 } from './CameraCaptureModal';
+import CategoryCombobox from './CategoryCombobox';
 import CustomSelect, { type CustomSelectOption } from './CustomSelect';
 import ImageCropModal from './ImageCropModal';
 import ProductNameCombobox from './ProductNameCombobox';
@@ -59,6 +68,7 @@ interface DraftProductItem extends ProductFormValues {
 interface StoredAddProductDraft {
   name: string;
   category: ProductCategory;
+  categoryLabel?: string;
   trackingType: TrackingType;
   quantity: string;
   minStock: string;
@@ -113,6 +123,7 @@ function isStoredDraftDirty(draft: StoredAddProductDraft): boolean {
     draft.quantity.trim().length > 0 ||
     draft.minStock.trim().length > 0 ||
     draft.unit.trim().length > 0 ||
+    Boolean(draft.categoryLabel?.trim()) ||
     Boolean(draft.imageUrl)
   );
 }
@@ -140,6 +151,10 @@ function loadAddProductDraft(): StoredAddProductDraft | null {
       category: VALID_CATEGORIES.has(parsed.category as ProductCategory)
         ? (parsed.category as ProductCategory)
         : 'uncategorized',
+      categoryLabel:
+        typeof parsed.categoryLabel === 'string' && parsed.categoryLabel.trim()
+          ? parsed.categoryLabel
+          : undefined,
       trackingType: VALID_TRACKING_TYPES.has(parsed.trackingType as TrackingType)
         ? (parsed.trackingType as TrackingType)
         : 'quantity',
@@ -367,6 +382,10 @@ export default function ProductFormModal({
 }: ProductFormModalProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ProductCategory>(defaultCategory);
+  const [categoryLabel, setCategoryLabel] = useState<string | undefined>(undefined);
+  const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>(() =>
+    loadCategories(),
+  );
   const [trackingType, setTrackingType] = useState<TrackingType>('quantity');
   const [quantity, setQuantity] = useState('');
   const [minStock, setMinStock] = useState('');
@@ -407,6 +426,7 @@ export default function ProductFormModal({
       return (
         name !== editingProduct.name ||
         category !== editingProduct.category ||
+        (categoryLabel ?? '') !== (editingProduct.categoryLabel ?? '') ||
         trackingType !== editingProduct.trackingType ||
         quantity !== String(editingProduct.quantity) ||
         minStock !== String(editingProduct.minStock) ||
@@ -421,6 +441,7 @@ export default function ProductFormModal({
       quantity.trim().length > 0 ||
       minStock.trim().length > 0 ||
       unit.trim().length > 0 ||
+      Boolean(categoryLabel?.trim()) ||
       Boolean(imageUrl)
     );
   }, [
@@ -429,6 +450,7 @@ export default function ProductFormModal({
     draftItems.length,
     name,
     category,
+    categoryLabel,
     trackingType,
     quantity,
     minStock,
@@ -489,6 +511,7 @@ export default function ProductFormModal({
       setEditingDraftId(null);
       setName(editingProduct.name);
       setCategory(editingProduct.category);
+      setCategoryLabel(editingProduct.categoryLabel);
       setTrackingType(editingProduct.trackingType);
       setQuantity(String(editingProduct.quantity));
       setMinStock(String(editingProduct.minStock));
@@ -500,6 +523,7 @@ export default function ProductFormModal({
       if (savedDraft) {
         setName(savedDraft.name);
         setCategory(savedDraft.category);
+        setCategoryLabel(savedDraft.categoryLabel);
         setTrackingType(savedDraft.trackingType);
         setQuantity(savedDraft.quantity);
         setMinStock(savedDraft.minStock);
@@ -516,6 +540,7 @@ export default function ProductFormModal({
         setEditingDraftId(null);
         setName('');
         setCategory(defaultCategory);
+        setCategoryLabel(undefined);
         setTrackingType(initialTracking);
         setQuantity('');
         setMinStock('');
@@ -528,6 +553,16 @@ export default function ProductFormModal({
     }
   }, [isOpen, editingProduct, defaultCategory]);
 
+  // Keep category suggestion list synced with products without resetting the open form
+  useEffect(() => {
+    if (!isOpen) return;
+    setCategoryOptions(
+      existingProducts.length > 0
+        ? syncCategoriesFromProducts(existingProducts)
+        : loadCategories(),
+    );
+  }, [isOpen, existingProducts]);
+
   // Persist unsaved Add-mode draft in sessionStorage so accidental navigation/refresh never loses items
   useEffect(() => {
     if (!isOpen || isEditMode || !draftReady) return;
@@ -535,6 +570,7 @@ export default function ProductFormModal({
       saveAddProductDraft({
         name,
         category,
+        categoryLabel,
         trackingType,
         quantity,
         minStock,
@@ -554,6 +590,7 @@ export default function ProductFormModal({
     isDirty,
     name,
     category,
+    categoryLabel,
     trackingType,
     quantity,
     minStock,
@@ -660,13 +697,14 @@ export default function ProductFormModal({
 
     for (const draft of draftItems) {
       if (draft.localId === editingDraftId) continue;
+      const draftCatLabel = draft.categoryLabel?.trim() || CATEGORY_LABELS[draft.category];
       items.push({
         id: draft.localId,
         name: draft.name,
         subtitle:
           draft.trackingType === 'quantity'
-            ? `${CATEGORY_LABELS[draft.category]} · ${draft.quantity} ${draft.unit}`
-            : `${CATEGORY_LABELS[draft.category]} · ${STATUS_DETAIL_LABELS[draft.manualStatus]}`,
+            ? `${draftCatLabel} · ${draft.quantity} ${draft.unit}`
+            : `${draftCatLabel} · ${STATUS_DETAIL_LABELS[draft.manualStatus]}`,
         badge: 'เตรียมเพิ่ม',
         source: 'draft',
       });
@@ -700,19 +738,6 @@ export default function ProductFormModal({
     ? draftItems.findIndex((item) => item.localId === editingDraftId)
     : -1;
   const editingDraftItem = editingDraftIndex >= 0 ? draftItems[editingDraftIndex] : null;
-
-  const categorySelectOptions: CustomSelectOption<ProductCategory>[] = [
-    {
-      value: 'uncategorized',
-      label: editingProduct?.categoryLabel
-        ? `${editingProduct.categoryLabel} (หมวดเดิม)`
-        : 'เลือกประเภทสินค้า',
-    },
-    ...PRODUCT_CATEGORY_OPTIONS.map((cat) => ({
-      value: cat,
-      label: CATEGORY_LABELS[cat],
-    })),
-  ];
 
   const clearFieldError = (field: keyof ProductFormErrors) => {
     setFieldErrors((prev) =>
@@ -773,12 +798,12 @@ export default function ProductFormModal({
       }
     }
 
-    const existingCustomLabel =
-      editingProduct && category === 'uncategorized'
-        ? editingProduct.categoryLabel
+    const resolvedCustomLabel =
+      category === 'uncategorized'
+        ? categoryLabel?.trim() || undefined
         : undefined;
-    if (category === 'uncategorized' && !existingCustomLabel) {
-      nextErrors.category = 'กรุณาเลือกประเภทสินค้า';
+    if (category === 'uncategorized' && !resolvedCustomLabel) {
+      nextErrors.category = 'กรุณาเลือกหรือเพิ่มประเภทสินค้า';
     }
 
     setFieldErrors(nextErrors);
@@ -790,7 +815,7 @@ export default function ProductFormModal({
     return {
       name: trimmedName,
       category,
-      categoryLabel: existingCustomLabel,
+      categoryLabel: resolvedCustomLabel,
       trackingType,
       quantity: trackingType === 'quantity' ? parsedQty : 0,
       minStock: trackingType === 'quantity' ? parsedMin : 0,
@@ -880,6 +905,13 @@ export default function ProductFormModal({
     if (validValues.trackingType === 'quantity') {
       setUnitOptions((prev) => incrementUnitUsage(prev, validValues.unit));
     }
+    const usedCategoryLabel = getCategoryInputLabel(
+      validValues.category,
+      validValues.categoryLabel,
+    );
+    if (usedCategoryLabel) {
+      setCategoryOptions((prev) => incrementCategoryUsage(prev, usedCategoryLabel));
+    }
 
     if (editingDraftId) {
       setDraftItems((prev) =>
@@ -911,6 +943,7 @@ export default function ProductFormModal({
     setEditingDraftId(item.localId);
     setName(item.name);
     setCategory(item.category);
+    setCategoryLabel(item.categoryLabel);
     setTrackingType(item.trackingType);
     setQuantity(String(item.quantity));
     setMinStock(String(item.minStock));
@@ -953,6 +986,7 @@ export default function ProductFormModal({
       defaultCategory === 'supply' ? 'status' : 'quantity';
     setName('');
     setCategory(defaultCategory);
+    setCategoryLabel(undefined);
     setTrackingType(initialTracking);
     setQuantity('');
     setMinStock('');
@@ -1008,6 +1042,13 @@ export default function ProductFormModal({
       if (validValues.trackingType === 'quantity') {
         setUnitOptions((prev) => incrementUnitUsage(prev, validValues.unit));
       }
+      const usedEditCategory = getCategoryInputLabel(
+        validValues.category,
+        validValues.categoryLabel,
+      );
+      if (usedEditCategory) {
+        setCategoryOptions((prev) => incrementCategoryUsage(prev, usedEditCategory));
+      }
 
       setIsSubmitting(true);
       setError(null);
@@ -1051,6 +1092,16 @@ export default function ProductFormModal({
       for (const item of finalItems) {
         if (item.trackingType === 'quantity') {
           next = incrementUnitUsage(next, item.unit);
+        }
+      }
+      return next;
+    });
+    setCategoryOptions((prev) => {
+      let next = prev;
+      for (const item of finalItems) {
+        const label = getCategoryInputLabel(item.category, item.categoryLabel);
+        if (label) {
+          next = incrementCategoryUsage(next, label);
         }
       }
       return next;
@@ -1489,20 +1540,20 @@ export default function ProductFormModal({
             <label htmlFor="product-category">
               ประเภทสินค้า <span className="modal-required">*</span>
             </label>
-            <CustomSelect
+            <CategoryCombobox
               id="product-category"
-              value={category}
-              options={categorySelectOptions}
-              onChange={(nextCat) => {
-                setCategory(nextCat);
+              value={getCategoryInputLabel(category, categoryLabel)}
+              categories={categoryOptions}
+              hasError={Boolean(fieldErrors.category)}
+              disabled={isSubmitting}
+              onChange={(nextLabel) => {
+                const resolved = resolveCategorySelection(nextLabel);
+                setCategory(resolved.category);
+                setCategoryLabel(resolved.categoryLabel);
                 clearFieldError('category');
                 if (error) setError(null);
               }}
-              ariaLabel="ประเภทสินค้า"
-              variant="soft"
-              hasError={Boolean(fieldErrors.category)}
-              disabled={isSubmitting}
-              preferredPlacement="top"
+              onCategoriesChange={setCategoryOptions}
             />
             {fieldErrors.category && (
               <span className="modal-field-error" role="alert">
@@ -1584,7 +1635,7 @@ export default function ProductFormModal({
                             <span className="modal-draft-item__num">{index + 1}.</span>
                             <strong>{item.name}</strong>
                             <span className="modal-draft-cat-pill">
-                              {CATEGORY_LABELS[item.category]}
+                              {item.categoryLabel?.trim() || CATEGORY_LABELS[item.category]}
                             </span>
                           </div>
                           <span className="modal-draft-item__meta">
