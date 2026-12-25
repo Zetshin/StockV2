@@ -12,6 +12,7 @@ export type PublicUser = {
   username: string;
   full_name: string;
   role: UserRow['role'];
+  can_manage_stock: boolean;
   is_active: boolean;
   avatar_url: string | null;
   created_at: string;
@@ -24,6 +25,7 @@ export function toPublicUser(row: UserRow): PublicUser {
     username: row.username,
     full_name: row.fullName,
     role: row.role,
+    can_manage_stock: row.canManageStock,
     is_active: row.isActive,
     avatar_url: row.avatarUrl ?? null,
     created_at: row.createdAt.toISOString(),

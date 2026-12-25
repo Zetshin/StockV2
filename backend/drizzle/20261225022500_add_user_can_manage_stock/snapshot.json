@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a4d91f28-6b3e-4c72-9e15-3f8b0c62d41e",
+  "prevIds": [
+    "7fe80c0c-ad8f-4d5c-9654-b05ca5a4dbcc"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "can_manage_stock"
+      ],
+      "writes": [
+        "s|col|public.users.can_manage_stock",
+        "n|col|public.users.can_manage_stock",
+        "e|col|public.users.can_manage_stock"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "can_manage_stock",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

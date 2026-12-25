@@ -6,6 +6,7 @@ export interface BackendPublicUser {
   username: string;
   full_name: string;
   role: 'ADMIN' | 'STAFF';
+  can_manage_stock?: boolean;
   is_active?: boolean;
   avatar_url?: string | null;
   created_at: string;
@@ -41,45 +42,9 @@ export interface ProfileUpdatePayload {
   avatarTouched?: boolean;
 }
 
-export const DELEGATED_STAFF_STORAGE_KEY = 'siamit_delegated_staff_ids_v1';
-export const DELEGATION_CHANGE_EVENT = 'siamit:delegation-changed';
-
-export function loadDelegatedStaffIds(): Set<string> {
-  try {
-    const raw = localStorage.getItem(DELEGATED_STAFF_STORAGE_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed)) {
-      return new Set(parsed.filter((id): id is string => typeof id === 'string' && id.length > 0));
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return new Set();
-}
-
-export function isUserDelegatedStaff(userId: string | number | undefined): boolean {
-  if (userId === undefined || userId === null) return false;
-  return loadDelegatedStaffIds().has(String(userId));
-}
-
-export function setUserDelegatedStaff(userId: string, delegated: boolean): void {
-  const ids = loadDelegatedStaffIds();
-  if (delegated) ids.add(userId);
-  else ids.delete(userId);
-  try {
-    localStorage.setItem(DELEGATED_STAFF_STORAGE_KEY, JSON.stringify(Array.from(ids)));
-  } catch {
-    // Ignore storage write errors
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(DELEGATION_CHANGE_EVENT));
-  }
-}
-
-export function mapBackendRole(role?: string, userId?: string | number): UserRole {
+export function mapBackendRole(role?: string, canManageStock?: boolean): UserRole {
   if (role?.toUpperCase() === 'ADMIN') return 'admin';
-  if (isUserDelegatedStaff(userId)) return 'staff';
+  if (canManageStock) return 'staff';
   return 'user';
 }
 
@@ -88,7 +53,7 @@ export function mapBackendUser(user: BackendPublicUser): AuthUser {
     id: user.id,
     username: user.username,
     name: user.full_name || user.username,
-    role: mapBackendRole(user.role, user.id),
+    role: mapBackendRole(user.role, user.can_manage_stock),
     avatarUrl: user.avatar_url || undefined,
   };
 }

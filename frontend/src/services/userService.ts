@@ -1,13 +1,9 @@
 import type { ManagedUser, NewUserInput, UpdateUserInput } from '../types/managedUser';
 import { apiRequest } from './apiClient';
-import {
-  mapBackendRole,
-  setUserDelegatedStaff,
-  type BackendPublicUser,
-} from './authService';
+import { mapBackendRole, type BackendPublicUser } from './authService';
 
 function mapManagedUser(dto: BackendPublicUser): ManagedUser {
-  const role = mapBackendRole(dto.role, dto.id);
+  const role = mapBackendRole(dto.role, dto.can_manage_stock);
   return {
     id: dto.id,
     username: dto.username,
@@ -33,9 +29,9 @@ export async function createManagedUserApi(input: NewUserInput): Promise<Managed
       password: input.password,
       full_name: input.name.trim(),
       role: input.role === 'admin' ? 'ADMIN' : 'STAFF',
+      can_manage_stock: input.role === 'staff',
     },
   });
-  setUserDelegatedStaff(created.id, input.role === 'staff');
   return mapManagedUser(created);
 }
 
@@ -48,44 +44,21 @@ export async function updateManagedUserApi(
     body: {
       full_name: input.name.trim(),
       role: input.role === 'admin' ? 'ADMIN' : 'STAFF',
+      can_manage_stock: input.role === 'staff',
     },
   });
-  setUserDelegatedStaff(updated.id, input.role === 'staff');
   return mapManagedUser(updated);
 }
 
-export function toggleManagedUserStockAssignment(
-  existing: ManagedUser[],
+export async function setManagedUserStockAccessApi(
   userId: string,
-): ManagedUser[] {
-  const now = new Date().toISOString();
-  return existing.map((item) => {
-    if (item.id !== userId || item.role === 'admin') {
-      return item;
-    }
-
-    if (item.role === 'staff') {
-      setUserDelegatedStaff(item.id, false);
-      const restoredRole =
-        item.previousRole && item.previousRole !== 'staff'
-          ? item.previousRole
-          : 'user';
-      return {
-        ...item,
-        role: restoredRole,
-        previousRole: undefined,
-        updatedAt: now,
-      };
-    }
-
-    setUserDelegatedStaff(item.id, true);
-    return {
-      ...item,
-      role: 'staff',
-      previousRole: item.role,
-      updatedAt: now,
-    };
+  canManageStock: boolean,
+): Promise<ManagedUser> {
+  const updated = await apiRequest<BackendPublicUser>(`/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: { can_manage_stock: canManageStock },
   });
+  return mapManagedUser(updated);
 }
 
 export async function updateManagedUserPasswordApi(
@@ -113,5 +86,4 @@ export async function deleteManagedUserApi(userId: string): Promise<void> {
   await apiRequest<void>(`/users/${encodeURIComponent(userId)}`, {
     method: 'DELETE',
   });
-  setUserDelegatedStaff(userId, false);
 }

@@ -95,6 +95,7 @@ export class UsersRepository {
     passwordHash: string;
     fullName: string;
     role: UserRole;
+    canManageStock?: boolean;
   }): Promise<PublicUser> {
     const now = new Date();
     try {
@@ -106,6 +107,7 @@ export class UsersRepository {
           passwordHash: input.passwordHash,
           fullName: input.fullName.trim(),
           role: input.role,
+          canManageStock: input.role === 'ADMIN' ? false : (input.canManageStock ?? false),
           createdAt: now,
           updatedAt: now,
         })
@@ -176,11 +178,17 @@ export class UsersRepository {
 
   async updateById(
     id: string,
-    input: { fullName?: string; role?: UserRole; isActive?: boolean },
+    input: {
+      fullName?: string;
+      role?: UserRole;
+      canManageStock?: boolean;
+      isActive?: boolean;
+    },
   ): Promise<PublicUser> {
     const updates: {
       fullName?: string;
       role?: UserRole;
+      canManageStock?: boolean;
       isActive?: boolean;
       tokenVersion?: ReturnType<typeof sql<number>>;
       updatedAt: Date;
@@ -192,6 +200,9 @@ export class UsersRepository {
     }
     if (input.role !== undefined) {
       updates.role = input.role;
+    }
+    if (input.canManageStock !== undefined) {
+      updates.canManageStock = input.canManageStock;
     }
     if (input.isActive !== undefined) {
       updates.isActive = input.isActive;
