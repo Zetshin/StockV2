@@ -4431,3 +4431,57 @@
       0 16px 32px -12px rgba(37, 99, 235, 0.45);
   }
 }
+
+/* ==========================================================================
+   ProductFormModal Restored Draft Banner & Unsaved Changes Dialog
+   ========================================================================== */
+
+:root[data-theme='dark'] .modal-restored-banner {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+:root[data-theme='dark'] .modal-restored-banner__clear {
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .modal-restored-banner__clear:hover:not(:disabled) {
+  color: #fef3c7;
+}
+
+:root[data-theme='dark'] .modal-discard-backdrop {
+  background-color: rgba(2, 6, 23, 0.76);
+}
+
+:root[data-theme='dark'] .modal-discard-dialog {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 28px 60px -14px rgba(0, 0, 0, 0.72);
+}
+
+:root[data-theme='dark'] .modal-discard-dialog h2 {
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .modal-discard-dialog p {
+  color: #94a3b8;
+}
+
+:root[data-theme='dark'] .modal-discard-dialog__btn--stay {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .modal-discard-dialog__btn--stay:hover {
+  background-color: #1d4ed8;
+}
+
+:root[data-theme='dark'] .modal-discard-dialog__btn--leave {
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .modal-discard-dialog__btn--leave:hover {
+  background-color: rgba(239, 68, 68, 0.26);
+}
